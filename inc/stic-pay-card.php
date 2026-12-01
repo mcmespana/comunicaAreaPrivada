@@ -542,3 +542,40 @@ function sticpa_payment_state_ui($pago, $metodos = array(), $esperando = false)
     }
     return $out;
 }
+
+/* ---- Esperar al banco sin que nadie tenga que volver (01/12/2026) ------- */
+
+/*
+ * La sustitución (sticpa_pay_claim()) y el atado de una inscripción
+ * (sticpa_registration_claim_card_commitment()) se hacen al ENTRAR: a la vuelta
+ * del banco, en la ficha de la inscripción o en «Pagos». Pero el aviso del banco
+ * al CRM llega uno o dos minutos DESPUÉS que la persona, así que a la vuelta casi
+ * nunca estaba cobrado; y si nadie volvía (la app ya no abre este plugin, o pagó
+ * la madre con su ficha), el cobro se quedaba suelto. El 01/12/2026 había 11.
+ *
+ * Dos arreglos: la ficha recién vuelta del TPV se recarga sola unos minutos y en
+ * cada vuelta reclama (aquí abajo), y la red de cada noche es la tarea diaria
+ * del middleware (`/internal/cron/close-card-attempts`, comunicaMiddleware
+ * src/app/card-sweep.ts), que ata los cobrados con marca viva aunque nadie entre.
+ */
+
+/** Veces que se recarga sola la ficha recién vuelta del TPV (cada 15 s: dos minutos). */
+function sticpa_pay_wait_reloads()
+{
+    return max(0, (int) apply_filters('sticpa_pay_wait_reloads', 8));
+}
+
+/**
+ * El script que recarga la ficha recién vuelta del TPV mientras el pago siga
+ * sin cobrar. Cada recarga vuelve a reclamar (sticpa_registration_payment_state()).
+ * Nada si no se viene del TPV, si ya está cobrado o si se han agotado las vueltas.
+ */
+function sticpa_pay_wait_reload_html($esperando, $estado, $intento)
+{
+    $intento = max(0, (int) $intento);
+    if (!$esperando || !in_array((string) $estado, array('pendiente', 'sin_compromiso'), true) || $intento >= sticpa_pay_wait_reloads()) {
+        return '';
+    }
+    return '<script>setTimeout(function(){var u=new URL(window.location.href);u.searchParams.set("intento","'
+        . ($intento + 1) . '");window.location.replace(u.toString());},15000);</script>';
+}
