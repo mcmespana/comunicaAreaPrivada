@@ -947,6 +947,16 @@ class RegistrationManageTest extends TestCase
         $this->assertSame(array(), $this->crm->writes);
     }
 
+    /** Recién vuelto del TPV y sin cobrar, la ficha se recarga sola (y vuelve a reclamar) unas cuantas veces; luego para. */
+    public function test_la_vuelta_del_tpv_se_recarga_mientras_espera_al_banco()
+    {
+        $this->assertStringContainsString('"intento","1"', sticpa_pay_wait_reload_html(true, 'pendiente', 0));
+        $this->assertStringContainsString('"intento","8"', sticpa_pay_wait_reload_html(true, 'sin_compromiso', 7));
+        $this->assertSame('', sticpa_pay_wait_reload_html(true, 'pendiente', 8), 'a los dos minutos deja de insistir');
+        $this->assertSame('', sticpa_pay_wait_reload_html(true, 'pagado', 0), 'ya cobrado: nada que esperar');
+        $this->assertSame('', sticpa_pay_wait_reload_html(false, 'pendiente', 0), 'sin venir del TPV, no');
+    }
+
     /** El estado del pago de una inscripción, en una palabra. */
     public function test_el_estado_del_pago_de_una_inscripcion()
     {

@@ -96,6 +96,11 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
         'derechos'  => $derechos,
         'gestion'   => sticpa_registration_manage_html($registrationId, $derechos),
     ));
+    // Recién vuelto del TPV y aún sin cobrar: el aviso del banco al CRM llega
+    // uno o dos minutos DESPUÉS que la persona. La página se recarga sola cada
+    // 15 s (hasta 2 min) y en cada vuelta se reclama otra vez: así se ata en
+    // cuanto llega, sin esperar a la pasada de la noche.
+    $html .= sticpa_pay_wait_reload_html(($_REQUEST['msg'] ?? '') === 'pagado', (string) ($pago['estado'] ?? ''), (int) ($_REQUEST['intento'] ?? 0));
     return;
 }
 
