@@ -4,8 +4,8 @@ name: Guardián Nocturno del CRM
 # puede permitirse en caliente, y canta si algo va mal.
 #
 # Hoy: recuentos y monitores de cada grupo, revisión de los datos que rompen
-# Pasar Lista, y dejar la caché del área privada hecha para que el primero que
-# entre el sábado no la pague. Para añadir tareas, mira la cabecera de
+# Pasar Lista y la familia al derecho. La caché del área privada ya no va cada
+# noche (01/12/2026: casi todo se lee por SQL); a mano, con --tareas=calentar-cache. Para añadir tareas, mira la cabecera de
 # .github/scripts/guardian/guardian.mjs — está pensado para crecer.
 #
 # ── Dos modos, y por qué ─────────────────────────────────────────────────────
