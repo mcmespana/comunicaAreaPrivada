@@ -1032,9 +1032,9 @@ la definición del CRM. Si tienen otro nombre, apúntalo aquí y cámbialo en
 
 | Módulo | Campo | Tipo | Para qué |
 |---|---|---|---|
-| `stic_Events` | `ajmcm_pregunta_1_c` | texto (255) | «Pregunta simple 1»: `¿Pregunta? \| opción 1; opción 2`. La pregunta (antes de la `\|`) es opcional; opciones separadas por `;`, dos como mínimo |
+| `stic_Events` | `ajmcm_pregunta_1_c` | texto (255) | «Pregunta simple 1»: `¿Pregunta? \| opción 1; opción 2`. La pregunta (antes de la `\|`) es opcional; opciones separadas por `;`, dos como mínimo. **Sin `;`** (o con la `\|` y nada detrás) es una **pregunta abierta**: respuesta libre y opcional (01/12/2026). Una lista de una sola opción (`Sí;`) se ignora |
 | `stic_Events` | `ajmcm_pregunta_2_c` | texto (255) | «Pregunta simple 2», igual |
-| `stic_Registrations` | `ajmcm_respuesta_1_c` | texto (255) | La respuesta a la 1: el TEXTO de la opción elegida (no un número), para leerla en el CRM sin ir al evento |
+| `stic_Registrations` | `ajmcm_respuesta_1_c` | texto (255) | La respuesta a la 1: el TEXTO de la opción elegida (no un número), para leerla en el CRM sin ir al evento; en una abierta, lo que escribió (vacío si nada) |
 | `stic_Registrations` | `ajmcm_respuesta_2_c` | texto (255) | La respuesta a la 2 |
 
 Van por parejas y en campos separados (no todo junto en un texto largo) para que

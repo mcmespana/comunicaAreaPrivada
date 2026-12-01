@@ -208,11 +208,12 @@ class MiddlewareFamiliasTest extends TestCase
         $this->assertArrayNotHasKey('delegacion', $this->peticiones[0]);
     }
 
-    public function testOtraConsultaDeEventosOElCuerpoEnLaListaSiguenPorLaApi()
+    public function testOtraConsultaDeEventosOUnCampoDesconocidoSiguenPorLaApi()
     {
         require_once __DIR__ . '/../inc/stic-events.php';
         $this->assertNull(sticpa_mw_events_window(new CrmDeFamilias(), 'stic_Events', '(stic_events_cstm.ajmcm_ocultar_area_c = 1)', array('id')));
-        $this->assertNull(sticpa_mw_events_window(new CrmDeFamilias(), 'stic_Events', sticpa_events_window_filter(), array('id', 'web_cuerpo_html_c')));
+        // El cuerpo de la web SÍ va por el middleware desde el 01/12/2026 (la lista enseña un trozo); un campo que no sabe dar, no.
+        $this->assertNull(sticpa_mw_events_window(new CrmDeFamilias(), 'stic_Events', sticpa_events_window_filter(), array('id', 'campo_que_no_existe_c')));
         $this->assertNull(sticpa_mw_events_window(new CrmDeFamilias(), 'stic_Sessions', sticpa_events_window_filter(), array('id')));
         $this->assertNull(sticpa_mw_events_window(new CrmDeFamilias(), 'stic_Events', sticpa_events_window_filter(), array('id'), array(array('name' => 'x'))));
         $this->assertSame(array(), $this->peticiones);

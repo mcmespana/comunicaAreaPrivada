@@ -95,6 +95,7 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
             : '',
         'derechos'  => $derechos,
         'gestion'   => sticpa_registration_manage_html($registrationId, $derechos),
+        'preguntas' => $eventNvl ? sticpa_event_questions($eventNvl, $definition) : array(),
     ));
     // Recién vuelto del TPV y aún sin cobrar: el aviso del banco al CRM llega
     // uno o dos minutos DESPUÉS que la persona. La página se recarga sola cada
@@ -177,11 +178,9 @@ if (($_REQUEST['action'] ?? '') === 'edit') {
         ),
     );
     $editFields = array_merge($editFields, sticpa_event_question_form_fields(sticpa_event_questions($eventNvl, $definition), $regNvl));
-    $editFields[] = array('name' => 'special_needs', 'type' => 'enum', 'required' => 'false');
-    $editFields[] = array('name' => 'special_needs_description', 'required' => 'false');
+    $editFields[] = sticpa_registration_comments_field(trim((string) ($regNvl->special_needs_description->value ?? '')));
 
     $html .= makeForm($editFields, $formSettings, $regNvl, 'edit');
-    $html .= sticpa_registration_special_needs_js();
     return;
 }
 
@@ -359,7 +358,8 @@ if (!empty($_REQUEST['id']) && $_REQUEST['action'] !== 'create') {
 $eventNvl = null;
 if (!empty($eventId) && $_REQUEST['action'] !== 'edit' && $_REQUEST['action'] !== 'detail') {
     $eventFields = function_exists('sticpa_event_fields_to_request')
-        ? sticpa_event_fields_to_request($objSCP)
+        // Con los de la web: la tarjeta enseña un trozo y «Leer más».
+        ? sticpa_event_fields_to_request($objSCP, true)
         : null;
     $eventDetail = $objSCP->getRecordDetail($eventId, 'stic_Events', $eventFields);
     $eventNvl = $eventDetail->entry_list[0]->name_value_list ?? null;
@@ -389,7 +389,19 @@ if ($eventId && $_REQUEST['action'] !== 'edit' && $_REQUEST['action'] !== 'detai
     // igual al final del bloque, para no perder la relación al guardar.
     $event = $eventNvl ?: new stdClass();
     $evName  = $event->name->value ?? '';
-    $evDesc  = $event->description->value ?? '';
+    // Un trozo de la información (la de la web o la descripción) y, si hay
+    // más, «Leer más» con todo, sin salir del formulario (01/12/2026).
+    $evDesc  = ($eventNvl && function_exists('sticpa_event_excerpt')) ? sticpa_event_excerpt($eventNvl, 220) : (string) ($event->description->value ?? '');
+    $evMore  = '';
+    if ($eventNvl && function_exists('sticpa_event_web_view')) {
+        $evWeb = sticpa_event_web_view($objSCP, $eventId, $eventNvl);
+        if (sticpa_event_web_has_content($evWeb)) {
+            $evMore = sticpa_event_web_section_html($evWeb);
+        }
+    }
+    if ($evMore === '' && $eventNvl && mb_substr($evDesc, -1, 1, 'UTF-8') === '…') {
+        $evMore = '<p>' . nl2br(esc_html(trim(html_entity_decode((string) ($event->description->value ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')))) . '</p>';
+    }
     // La fecha en palabras, como en la ficha y en el formulario de cambiar
     // (FAM-a5): «31-10-2026 – 02-11-2026» es el formato que design.md §6.1
     // prohíbe.
@@ -407,7 +419,7 @@ if ($eventId && $_REQUEST['action'] !== 'edit' && $_REQUEST['action'] !== 'detai
                 /* translators: %s: nombre de pila del participante */
                 ? sprintf(__('Inscribes a %s en', 'sticpa'), sticpa_viendo_a_nombre())
                 : __('Te inscribes a', 'sticpa'),
-            $evName, $dateLine, $evDesc, $eventId, $calSvg
+            $evName, $dateLine, $evDesc, $eventId, $calSvg, $evMore
         ),
     );
     $fieldList[] = array('name' => 'stic_registrations_stic_eventsstic_events_ida', 'type' => 'hidden', 'defaultValue' => $eventId);
@@ -529,19 +541,12 @@ if ($blockedText !== '') {
         $fieldList = array_merge($fieldList, sticpa_event_question_form_fields(sticpa_event_questions($eventNvl, $regDefinition)));
         $precio = sticpa_event_price($eventNvl);
         if ($precio > 0) {
-            $fieldList = array_merge($fieldList, sticpa_registration_payment_form_fields($precio, sticpa_registration_payment_methods($objSCP)));
+            $metodosPago = sticpa_registration_payment_methods($objSCP);
+            $fieldList = array_merge($fieldList, sticpa_registration_payment_form_fields($precio, $metodosPago,
+                isset($metodosPago['direct_debit']) ? sticpa_registration_saved_account($objSCP) : null));
         }
     }
-    $fieldList[] = array(
-        'name' => 'special_needs',
-        'type' => 'enum',
-        'required' => 'false',
-    );
-    
-    $fieldList[] = array(
-        'name' => 'special_needs_description',
-        'required' => 'false',
-    );
+    $fieldList[] = sticpa_registration_comments_field();
 }
 
 // If it's only detailview, disable fields

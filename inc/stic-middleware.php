@@ -183,7 +183,8 @@ function sticpa_mw_events_window($objSCP, $module, $query, $fields, $relationshi
         || !function_exists('sticpa_events_window_filter') || (string) $query !== sticpa_events_window_filter()) {
         return null;
     }
-    $campos = sticpa_mw_campos_validos($fields, sticpa_mw_event_fields(false));
+    // Con el cuerpo de la web desde el 01/12/2026: la lista enseña un trozo.
+    $campos = sticpa_mw_campos_validos($fields, sticpa_mw_event_fields(true));
     if ($campos === null) {
         return null;
     }

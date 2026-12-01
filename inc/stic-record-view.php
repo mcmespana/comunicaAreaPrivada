@@ -260,6 +260,12 @@ function sticpa_record_card_html($card)
     $inner = sticpa_record_date_badge($card['ts'] ?? null, $isPast, $card['icon'] ?? 'calendar', $card['kind'] ?? '');
     $inner .= "<span class='stic-rec-body'>";
     $inner .= "<span class='stic-rec-name'>" . esc_html($name) . "</span>";
+    // Un trozo de la descripción (eventos, 01/12/2026): dos líneas como mucho;
+    // el resto, en la ficha (la tarjeta entera lleva a ella).
+    $excerpt = trim((string) ($card['excerpt'] ?? ''));
+    if ($excerpt !== '') {
+        $inner .= "<span class='stic-rec-excerpt'>" . esc_html($excerpt) . "</span>";
+    }
     foreach ((array) ($card['lines'] ?? array()) as $line) {
         $text = trim((string) ($line['text'] ?? ''));
         if ($text === '') {

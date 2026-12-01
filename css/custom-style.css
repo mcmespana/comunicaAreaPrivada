@@ -5319,6 +5319,16 @@ span.stic-field {
 .stic-rec-where svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--primary-color); }
 .stic-rec-where span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stic-rec-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.15rem; }
+/* Un trozo de la descripción del evento: dos líneas y «…» (01/12/2026). */
+.stic-rec-excerpt {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    color: var(--gray-600);
+}
 
 .stic-rec-chip {
     display: inline-flex;
@@ -7273,6 +7283,59 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
    quedaba a mitad de la fila en vez de a la derecha de la pregunta. */
 .stic-form li.stic-choice .stic-choice-head > .stic-choice-label { flex: 1 1 auto; width: auto; }
 .stic-form li.stic-choice .stic-choice-head > .stic-choice-price { flex: 0 0 auto; width: auto; margin-left: auto; text-align: right; }
+
+/* «Leer más» en la tarjeta del evento del formulario de inscripción: toda la
+   información de la actividad sin salir del formulario (01/12/2026). */
+.stic-event-card-more { margin-top: 0.4rem; }
+.stic-event-card-more > summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--primary-color);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.stic-event-card-more > summary::-webkit-details-marker { display: none; }
+.stic-event-card-more[open] > summary { display: none; }
+.stic-event-card-more .stic-evweb { margin-top: 0.5rem; font-size: 0.92rem; }
+
+/* «Pagar de otra forma» (01/12/2026): con la cuenta ya guardada, la
+   domiciliación va elegida y el resto de medios, plegados debajo. Un enlace
+   discreto, no un botón: es la opción menor. */
+.stic-choice-more { margin-top: 0.5rem; }
+.stic-choice-more > summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--primary-color);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.stic-choice-more > summary::-webkit-details-marker { display: none; }
+/* Las preguntas abiertas y los comentarios: el mismo cuadro que el de sí/no. */
+.stic-form li.stic-text-question { display: grid; gap: 0.4rem; }
+/* Con la misma fuerza que «¿Cómo pagas?»: la regla base de `label` le gana a la clase suelta. */
+.stic-form li.stic-text-question > label.stic-choice-label { font-size: 0.92rem; font-weight: 700; color: var(--gray-800); }
+/* La domiciliación con la cuenta guardada, sola y a lo ancho: la cuenta y el titular caben en una línea. */
+.stic-option-grid.stic-choice-grid.stic-choice-grid--one { grid-template-columns: 1fr; }
+.stic-form li.stic-text-question textarea {
+    width: 100%;
+    min-height: 64px;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+}
 
 /* La tarjeta del evento del formulario: el icono de la fecha a su tamaño (sin
    esto, el de sticpa_record_icon() no trae medidas y crecía hasta llenarla) y

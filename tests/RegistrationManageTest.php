@@ -307,8 +307,63 @@ class RegistrationManageTest extends TestCase
             sticpa_event_question_parse(' ¿Cómo vienes? |  En autobús ;; Por mi cuenta; En autobús '));
         $this->assertSame('«Comida» incluida', sticpa_event_question_parse('Sí; &quot;No&quot;;&laquo;Comida&raquo; incluida')['opciones'][2],
             'las entidades con las que guarda SuiteCRM se deshacen');
-        $this->assertNull(sticpa_event_question_parse('Solo una opción'), 'una sola opción no es una pregunta');
+        $this->assertNull(sticpa_event_question_parse('Sí;'), 'una lista de una sola opción no es una pregunta');
+        $this->assertNull(sticpa_event_question_parse('¿Vienes? | Sí'), 'ni con la pregunta delante');
         $this->assertNull(sticpa_event_question_parse(''));
+    }
+
+    /** La salida a Tortosa (01/12/2026): dos preguntas sin opciones que no salían. */
+    public function test_un_texto_sin_opciones_es_una_pregunta_abierta()
+    {
+        $this->assertSame(array('pregunta' => '¿Vendrán familiares? Indicar número', 'opciones' => array(), 'libre' => true),
+            sticpa_event_question_parse('¿Vendrán familiares? Indicar número'));
+        $this->assertSame(array('pregunta' => '¿Algo más?', 'opciones' => array(), 'libre' => true),
+            sticpa_event_question_parse('¿Algo más? | '), 'con la barra y nada detrás, también');
+    }
+
+    public function test_la_pregunta_abierta_no_es_obligatoria_y_se_guarda_limpia()
+    {
+        $q = array(array('n' => 1, 'campo' => 'ajmcm_respuesta_1_c', 'pregunta' => '¿Cuántos?', 'opciones' => array(), 'libre' => true));
+        $data = array();
+        $this->assertTrue(sticpa_event_questions_resolve($q, $data), 'en blanco vale');
+        $this->assertSame('', $data['ajmcm_respuesta_1_c']);
+        $data = array('ajmcm_respuesta_1_c' => "  <b>3</b>\x07 personas  " . str_repeat('x', 400));
+        $this->assertTrue(sticpa_event_questions_resolve($q, $data));
+        $this->assertStringStartsWith('3 personas', $data['ajmcm_respuesta_1_c']);
+        $this->assertSame(255, mb_strlen($data['ajmcm_respuesta_1_c']), 'lo que cabe en el campo');
+        $html = sticpa_event_question_form_fields($q)[0]['html'];
+        $this->assertStringContainsString('<textarea', $html);
+        $this->assertStringNotContainsString('required', $html);
+    }
+
+    /** Comentarios (01/12/2026): un cuadro en vez de «necesidades especiales sí/no» + descripción. */
+    public function test_los_comentarios_ponen_las_necesidades_especiales()
+    {
+        $d = array('sticpa_comentarios' => '  Alérgica al huevo ');
+        sticpa_registration_take_comments($d);
+        $this->assertSame(array('special_needs' => '1', 'special_needs_description' => 'Alérgica al huevo'), $d);
+        $d = array('sticpa_comentarios' => '   ');
+        sticpa_registration_take_comments($d);
+        $this->assertSame(array('special_needs' => '0', 'special_needs_description' => ''), $d);
+        $d = array('special_needs' => '1');
+        sticpa_registration_take_comments($d);
+        $this->assertSame(array('special_needs' => '1'), $d, 'un formulario viejo sigue igual');
+    }
+
+    /** Domiciliación sin escribir IBAN: la cuenta guardada (la lee el servidor). */
+    public function test_domiciliacion_con_la_cuenta_guardada()
+    {
+        $metodos = array('direct_debit' => 'Domiciliación', 'card' => 'Tarjeta');
+        $d = array('sticpa_pago_metodo' => 'direct_debit');
+        $this->assertNull(sticpa_registration_take_payment_choice($d, $metodos), 'sin cuenta guardada hace falta el IBAN');
+        $d = array('sticpa_pago_metodo' => 'direct_debit');
+        $this->assertSame(array('metodo' => 'direct_debit', 'iban' => 'ES9121000418450200051332'),
+            sticpa_registration_take_payment_choice($d, $metodos, array('iban' => 'ES9121000418450200051332', 'titular' => 'Marta')));
+        $d = array('sticpa_pago_metodo' => 'direct_debit', 'sticpa_pago_iban' => 'ES76 2077 0024 0031 0257 5766');
+        $this->assertSame('ES7620770024003102575766',
+            sticpa_registration_take_payment_choice($d, $metodos, array('iban' => 'ES9121000418450200051332'))['iban'], 'la escrita manda');
+        $d = array('sticpa_pago_metodo' => 'card');
+        $this->assertSame('', sticpa_registration_take_payment_choice($d, $metodos, array('iban' => 'ES9121000418450200051332'))['iban']);
     }
 
     public function test_sin_el_campo_de_respuesta_en_el_crm_no_hay_pregunta()
