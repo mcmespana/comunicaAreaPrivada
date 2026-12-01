@@ -542,3 +542,110 @@ function sticpa_payment_state_ui($pago, $metodos = array(), $esperando = false)
     }
     return $out;
 }
+
+/* ---- La pasada que no espera a nadie (01/12/2026) ---------------------- */
+
+/**
+ * ATAR LOS PAGOS CON TARJETA COBRADOS AUNQUE NADIE VUELVA AL ÁREA.
+ *
+ * La sustitución (sticpa_pay_claim()) y el atado de una inscripción
+ * (sticpa_registration_claim_card_commitment()) solo se hacían al ENTRAR: a la
+ * vuelta del banco, en la ficha de la inscripción o en «Pagos». Pero:
+ *
+ *   · La vuelta del banco llega ANTES que su aviso al CRM (el pago se queda
+ *     `pending` uno o dos minutos), así que a la vuelta casi nunca está cobrado.
+ *   · Desde el 14/11/2026 la MCM App es nativa y ya no abre este plugin.
+ *   · Paga muchas veces la madre o el padre, con SU ficha: luego no entra nadie
+ *     a la inscripción del crío.
+ *
+ * Resultado (visto el 01/12/2026): 11 pagos cobrados por el banco que se
+ * quedaron sueltos, en la ficha de quien pagó, y la inscripción con su pago
+ * «pendiente» al lado. Comunica Tools lee el pago por la inscripción, así que
+ * no los veía, y alguno se marcó a mano como Bizum (contado dos veces).
+ *
+ * Esta pasada (cada hora, sticpa_pay_sweep_cron()) busca los compromisos con la
+ * marca viva y SOLO actúa en los que ya tienen un pago COBRADO: hace lo mismo
+ * que habría hecho la persona al volver (sticpa_payments_settle()). Lo que no
+ * está cobrado no se toca aquí: cerrar un intento abandonado lo siguen haciendo
+ * la entrada al área y la tarea diaria del middleware, que guarda los intentos
+ * de la app y sabe cuáles hay que revisar antes de cerrar.
+ */
+
+/** Cuántos días hacia atrás mira la pasada. */
+function sticpa_pay_sweep_days()
+{
+    return max(1, (int) apply_filters('sticpa_pay_sweep_days', 120));
+}
+
+/** La consulta de la pasada: compromisos vivos con una marca de tarjeta sin atar. Entre paréntesis, como toda consulta al CRM. */
+function sticpa_pay_sweep_query($now = null)
+{
+    $desde = gmdate('Y-m-d', ($now ?? time()) - sticpa_pay_sweep_days() * 86400);
+    $d = 'stic_payment_commitments.description';
+    return "((" . $d . " LIKE '%[pago:%' OR " . $d . " LIKE '%[insc:%' OR " . $d . " LIKE '%[pagado:%')"
+        . " AND (stic_payment_commitments.end_date IS NULL OR stic_payment_commitments.end_date = '')"
+        . " AND stic_payment_commitments.date_entered >= '" . $desde . "')";
+}
+
+/**
+ * La pasada sobre unas filas de compromisos (id, name, payment_type,
+ * description, end_date). Solo los cobrados.
+ *
+ * @return int Cuántos se han atado.
+ */
+function sticpa_pay_sweep($objSCP, $rows)
+{
+    $n = 0;
+    foreach ((array) $rows as $row) {
+        $nvl = $row->name_value_list ?? null;
+        $cid = (string) ($row->id ?? ($nvl->id->value ?? ''));
+        $desc = (string) ($nvl->description->value ?? '');
+        if ($cid === '' || trim((string) ($nvl->end_date->value ?? '')) !== ''
+            || !preg_match('/\[(pago|insc):[0-9a-f-]{36}:[0-9a-f]{16}\]|\[pagado:[0-9a-f-]{36}\]/', $desc)) {
+            continue;
+        }
+        if (!sticpa_commitment_has_paid_payment($objSCP, $cid)) {
+            continue;
+        }
+        if (sticpa_payments_settle($objSCP, array($row))) {
+            $n++;
+        }
+    }
+    return $n;
+}
+
+/** La tarea de WordPress: cada hora, con la conexión del área, y sin pisarse con otra pasada a la vez. */
+function sticpa_pay_sweep_cron()
+{
+    if (get_transient('sticpa_pay_sweep_lock') || !class_exists('SugarRestApiCall') || !function_exists('sticpa_payments_settle')) {
+        return;
+    }
+    set_transient('sticpa_pay_sweep_lock', 1, 15 * MINUTE_IN_SECONDS);
+    try {
+        $objSCP = SugarRestApiCall::getObjSCP();
+        if (!$objSCP) {
+            return;
+        }
+        $rows = $objSCP->getRecordsModule('stic_Payment_Commitments', sticpa_pay_sweep_query(),
+            array('id', 'name', 'payment_type', 'description', 'end_date', 'date_entered'));
+        $n = sticpa_pay_sweep($objSCP, $rows);
+        if ($n > 0) {
+            // Sin datos de nadie: solo cuántos.
+            error_log('[sticpa] pagos con tarjeta atados por la pasada: ' . $n);
+        }
+    } catch (Throwable $e) {
+        error_log('[sticpa] la pasada de pagos con tarjeta ha fallado: ' . get_class($e));
+    } finally {
+        delete_transient('sticpa_pay_sweep_lock');
+    }
+}
+add_action('sticpa_pay_sweep', 'sticpa_pay_sweep_cron');
+
+/** Se programa sola la primera vez que carga WordPress. */
+function sticpa_pay_sweep_schedule()
+{
+    if (function_exists('wp_next_scheduled') && !wp_next_scheduled('sticpa_pay_sweep')) {
+        wp_schedule_event(time() + 300, 'hourly', 'sticpa_pay_sweep');
+    }
+}
+add_action('init', 'sticpa_pay_sweep_schedule');

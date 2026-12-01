@@ -947,6 +947,69 @@ class RegistrationManageTest extends TestCase
         $this->assertSame(array(), $this->crm->writes);
     }
 
+    /** La fila de un compromiso, como la da la consulta de la pasada. */
+    private function filaCompromiso($id, $desc, array $extra = array())
+    {
+        return (object) array('id' => $id, 'name_value_list' => $this->nvl(array_merge(array('id' => $id,
+            'name' => 'Isabel Rovira Trilles - Servicios - 35,00', 'payment_type' => 'services', 'end_date' => '',
+            'description' => $desc), $extra)));
+    }
+
+    /**
+     * LO QUE PASÓ CON CANDELA (01/12/2026): pagó su madre con tarjeta, el banco
+     * cobró, pero a la vuelta el CRM aún no lo tenía y nadie volvió a entrar.
+     * El pago se quedó suelto en la ficha de la madre y la inscripción, con su
+     * pendiente. La pasada lo ata sin que nadie entre.
+     */
+    public function test_la_pasada_ata_un_pago_cobrado_aunque_nadie_vuelva()
+    {
+        $this->pagoPendiente(array('payment_method' => 'card'));
+        $desc = 'Pago con tarjeta… ' . sticpa_pay_marker(self::PAGO);
+        $this->crm->commitmentsByDescription['pc-card'] = $desc;
+        $this->crm->paymentsOfCommitment['pc-card'] = array('paid');
+        $this->crm->paymentsOfCommitment['pc-orig'] = array(array('id' => self::PAGO, 'status' => 'pending'));
+
+        $this->assertSame(1, sticpa_pay_sweep($this->crm, array($this->filaCompromiso('pc-card', $desc))));
+        $this->assertContains(array('stic_Payment_Commitments', 'pc-card', 'stic_payment_commitments_stic_registrations', array('reg-1')), $this->crm->relations);
+        $datos = array_column($this->crm->writes, 'data');
+        $this->assertContains(array('id' => self::PAGO, 'status' => 'cancelled'), $datos, 'el pendiente de la inscripción, anulado');
+        $this->assertStringContainsString('[sustituido:' . self::PAGO . ']', end($datos)['description'], 'y no se vuelve a hacer');
+    }
+
+    /** Lo que no está cobrado no lo toca la pasada, ni aunque tenga días: cerrarlo es cosa de la entrada al área y del middleware. */
+    public function test_la_pasada_no_toca_lo_que_no_esta_cobrado()
+    {
+        $this->pagoPendiente();
+        $desc = 'Pago… ' . sticpa_pay_marker(self::PAGO);
+        $this->crm->commitmentsByDescription['pc-card'] = $desc;
+        $this->crm->commitmentMeta['pc-card'] = array('date_entered' => gmdate('Y-m-d H:i:s', time() - 3 * 86400));
+        $this->crm->paymentsOfCommitment['pc-card'] = array(array('id' => 'pay-intento', 'status' => 'pending'));
+
+        $filas = array(
+            $this->filaCompromiso('pc-card', $desc, array('date_entered' => gmdate('Y-m-d H:i:s', time() - 3 * 86400))),
+            $this->filaCompromiso('pc-cerrado', $desc, array('end_date' => '2026-11-20')),
+            $this->filaCompromiso('pc-sin-marca', 'Pago con tarjeta [sustituido:' . self::PAGO . ']'),
+        );
+        $this->crm->paymentsOfCommitment['pc-cerrado'] = array('paid');
+        $this->crm->paymentsOfCommitment['pc-sin-marca'] = array('paid');
+
+        $this->assertSame(0, sticpa_pay_sweep($this->crm, $filas));
+        $this->assertSame(array(), $this->crm->writes);
+        $this->assertSame(array(), $this->crm->relations);
+    }
+
+    /** La consulta: entre paréntesis, solo vivos, solo con marca y con una ventana de días. */
+    public function test_la_consulta_de_la_pasada()
+    {
+        $q = sticpa_pay_sweep_query(strtotime('2026-12-01 12:00:00 UTC'));
+        $this->assertStringStartsWith('((', $q);
+        $this->assertStringEndsWith(')', $q);
+        $this->assertStringContainsString("LIKE '%[pago:%'", $q);
+        $this->assertStringContainsString("LIKE '%[insc:%'", $q);
+        $this->assertStringContainsString('end_date IS NULL', $q);
+        $this->assertStringContainsString("date_entered >= '2026-08-03'", $q);
+    }
+
     /** El estado del pago de una inscripción, en una palabra. */
     public function test_el_estado_del_pago_de_una_inscripcion()
     {
