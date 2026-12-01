@@ -11,8 +11,8 @@
  *   · revision-datos    — mira y avisa de lo que rompe Pasar Lista
  *   · entorno-familias  — endereza las relaciones de tutor que el CRM crea al
  *                         revés al guardar una inscripción
- *   · calentar-cache    — deja hecha la caché del área privada, para que el
- *                         primero que entre el sábado no la pague
+ *   · calentar-cache    — (solo a mano, --tareas=calentar-cache) deja hecha la
+ *                         caché del área privada
  *
  * ── Añadir una tarea ───────────────────────────────────────────────────────
  * Crea `tareas/lo-tuyo.mjs` exportando `clave`, `titulo` y
@@ -61,9 +61,14 @@ import * as entornoFamilias from './tareas/entorno-familias.mjs';
 import { appendFile, writeFile } from 'node:fs/promises';
 
 /** El registro de tareas. El orden importa: `revision-datos` usa lo que calcula
- * la primera, y `calentar-cache` va LA ÚLTIMA para que la caché del área privada
- * se rellene con los recuentos ya escritos y no con los de antes de la pasada. */
-const TAREAS = [recuentosGrupos, revisionDatos, entornoFamilias, calentarCache];
+ * la primera.
+ *
+ * `calentar-cache` YA NO VA cada noche (01/12/2026): Pasar Lista lee casi todo por
+ * SQL (middleware), así que la caché ya no compensa, y era la que fallaba todas las
+ * noches (se pasaba de tiempo) hasta que el Guardián se apagó en octubre. Sigue
+ * disponible a mano: `--tareas=calentar-cache` (ver TAREAS_A_MANO). */
+const TAREAS = [recuentosGrupos, revisionDatos, entornoFamilias];
+const TAREAS_A_MANO = [calentarCache];
 
 const CAMPOS_GRUPO = ['id', 'name', 'code', 'level', 'cursos_c', 'assigned_user_id',
   'ajmcm_n_participantes_c', 'ajmcm_n_monitores_c', 'ajmcm_monitores_c', 'ajmcm_recuento_al_c'];
@@ -117,14 +122,14 @@ async function principal() {
   const modo = opciones.modo === 'auto' ? modoDeLaNoche(hoy) : opciones.modo;
 
   const elegidas = opciones.tareas.length
-    ? TAREAS.filter((t) => opciones.tareas.includes(t.clave))
+    ? [...TAREAS, ...TAREAS_A_MANO].filter((t) => opciones.tareas.includes(t.clave))
     : TAREAS;
 
   if (opciones.tareas.length) {
-    const desconocidas = opciones.tareas.filter((c) => !TAREAS.some((t) => t.clave === c));
+    const desconocidas = opciones.tareas.filter((c) => ![...TAREAS, ...TAREAS_A_MANO].some((t) => t.clave === c));
     if (desconocidas.length) {
       console.error(`Tareas que no existen: ${desconocidas.join(', ')}`);
-      console.error(`Las que hay: ${TAREAS.map((t) => t.clave).join(', ')}`);
+      console.error(`Las que hay: ${[...TAREAS, ...TAREAS_A_MANO].map((t) => t.clave).join(', ')}`);
       return 2;
     }
   }

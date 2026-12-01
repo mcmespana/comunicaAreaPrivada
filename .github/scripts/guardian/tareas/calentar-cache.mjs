@@ -28,7 +28,6 @@
  */
 
 import { createHmac } from 'node:crypto';
-import { fetchConReintentos } from '../crm.mjs';
 import { delegacionesDe } from '../logica.mjs';
 
 export const clave = 'calentar-cache';
@@ -68,64 +67,77 @@ export async function ejecutar(ctx) {
     };
   }
 
-  // El cuerpo se firma TAL CUAL se manda. Se serializa una vez y se usa la misma
-  // cadena para firmar y para enviar: volver a serializar podría cambiar el
-  // orden de las claves y la firma no cuadraría.
-  const cuerpo = JSON.stringify({ ts: Math.floor(Date.now() / 1000), delegaciones });
-  const firma = createHmac('sha256', secreto).update(cuerpo).digest('hex');
-
-  const resp = await fetchConReintentos(`${base}${RUTA}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Comunica-Firma': `sha256=${firma}` },
-    body: cuerpo,
-  }, 3, log);
-
-  const texto = await resp.text();
-  if (!resp.ok) {
-    // El 501 es "no lo has configurado en WordPress", que se arregla en dos
-    // minutos y merece decirse con esas palabras y no con un código.
-    if (resp.status === 501) {
-      throw new Error(
-        'El área privada no tiene el calentador configurado: falta STICPA_PL_WARM_SECRET'
-        + ' en wp-config.php (con el mismo valor que AREA_PRIVADA_CALENTAR_SECRET).',
-      );
-    }
-    throw new Error(`El área privada respondió HTTP ${resp.status}: ${texto.slice(0, 300)}`);
-  }
-
-  let datos;
-  try {
-    datos = JSON.parse(texto);
-  } catch {
-    throw new Error(`Respuesta no interpretable del área privada: ${texto.slice(0, 200)}`);
-  }
-
+  // UNA PETICIÓN POR DELEGACIÓN (01/12/2026). Antes iban todas en una: cada una hace varias llamadas al CRM y la petición
+  // pasaba de los 45 s, se cortaba y se REINTENTABA (el servidor seguía trabajando cada vez). Así falló todas las noches
+  // del 2 al 9/10/2026 y el Guardián se apagó. Ahora cada delegación tiene su margen, sin reintentos, y una que no llega a
+  // tiempo es un aviso, no un fallo: la caché es opcional y la pantalla sabe pedir sus datos sola.
   const detalles = [];
   const problemas = [];
-  for (const d of datos?.delegaciones ?? []) {
-    if (d.error) {
-      problemas.push(`la delegación ${corto(d.delegacion)} no se pudo calentar: ${d.error}`);
+  let ok = 0;
+  for (const delegacion of delegaciones) {
+    let resp;
+    try {
+      resp = await pedirUna(base, secreto, delegacion);
+    } catch (err) {
+      problemas.push(`la delegación ${corto(delegacion)} no se pudo calentar: ${err?.name === 'TimeoutError' ? `más de ${TIEMPO_POR_DELEGACION_MS / 1000} s` : err?.message ?? err}`);
       continue;
     }
-    detalles.push(
-      `${corto(d.delegacion)}: ${d.grupos ?? 0} grupos, ${d.relaciones ?? 0} relaciones, `
-      + `${d.eventos ?? 0} eventos, ${d.sesiones ?? 0} sesiones, `
-      + `${d.inscripciones ?? 0} inscripciones (${d.ms ?? '?'} ms)`,
-    );
+    const texto = await resp.text();
+    if (!resp.ok) {
+      // El 501 es "no lo has configurado en WordPress" y el 403, la firma: eso no es de una delegación, es de todas.
+      if (resp.status === 501) {
+        throw new Error(
+          'El área privada no tiene el calentador configurado: falta STICPA_PL_WARM_SECRET'
+          + ' en wp-config.php (con el mismo valor que AREA_PRIVADA_CALENTAR_SECRET).',
+        );
+      }
+      if (resp.status === 403) throw new Error(`El área privada rechaza la firma o la hora: ${texto.slice(0, 200)}`);
+      problemas.push(`la delegación ${corto(delegacion)} no se pudo calentar: HTTP ${resp.status}`);
+      continue;
+    }
+    let datos;
+    try {
+      datos = JSON.parse(texto);
+    } catch {
+      problemas.push(`la delegación ${corto(delegacion)}: respuesta no interpretable`);
+      continue;
+    }
+    for (const d of datos?.delegaciones ?? []) {
+      if (d.error) {
+        problemas.push(`la delegación ${corto(d.delegacion)} no se pudo calentar: ${d.error}`);
+        continue;
+      }
+      ok += 1;
+      detalles.push(
+        `${corto(d.delegacion)}: ${d.grupos ?? 0} grupos, ${d.relaciones ?? 0} relaciones, `
+        + `${d.eventos ?? 0} eventos, ${d.sesiones ?? 0} sesiones, `
+        + `${d.inscripciones ?? 0} inscripciones (${d.ms ?? '?'} ms)`,
+      );
+    }
   }
-  // Un tope alcanzado se dice: si no, "he calentado todo" habiendo calentado
-  // las primeras treinta.
-  if (Number(datos?.omitidas ?? 0) > 0) {
-    problemas.push(`${datos.omitidas} delegaciones se quedaron sin calentar por el tope de la petición`);
-  }
+  log(`   ${ok}/${delegaciones.length} delegaciones calentadas`);
 
-  const ok = detalles.length;
   return {
     resumen: ok === 1 ? '1 delegación calentada' : `${ok} delegaciones calentadas`,
     etiquetaDetalles: 'delegaciones calentadas',
     detalles,
     problemas,
   };
+}
+
+/** Margen de UNA delegación. Sin reintentos: si se corta, el servidor sigue trabajando y reintentar solo duplica la carga. */
+export const TIEMPO_POR_DELEGACION_MS = 120_000;
+
+async function pedirUna(base, secreto, delegacion) {
+  // El cuerpo se firma TAL CUAL se manda: se serializa una vez y se usa la misma cadena para firmar y enviar.
+  const cuerpo = JSON.stringify({ ts: Math.floor(Date.now() / 1000), delegaciones: [delegacion] });
+  const firma = createHmac('sha256', secreto).update(cuerpo).digest('hex');
+  return fetch(`${base}${RUTA}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Comunica-Firma': `sha256=${firma}` },
+    body: cuerpo,
+    signal: AbortSignal.timeout(TIEMPO_POR_DELEGACION_MS),
+  });
 }
 
 /** Un id de 36 caracteres en un informe no aporta nada: con el principio basta. */
