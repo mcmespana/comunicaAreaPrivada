@@ -817,6 +817,7 @@ function sticpa_events_list_html($events, $statusMap = array(), $mine = array())
         if (!$model || $model['is_past']) {
             continue;
         }
+        $model['excerpt'] = function_exists('sticpa_event_excerpt') ? sticpa_event_excerpt($nvl, 150) : '';
         if (isset($mine[$model['id']])) {
             $model['registration_id'] = (string) $mine[$model['id']];
             $mias[] = $model;
@@ -935,6 +936,7 @@ function sticpa_events_cards($models, $statusMap = array())
             'url'     => $detailUrl,
             'ts'      => $event['start_ts'],
             'name'    => $event['name'],
+            'excerpt' => (string) ($event['excerpt'] ?? ''),
             'lines'   => $lines,
             'chips'   => $chips,
             'is_past' => $event['is_past'],

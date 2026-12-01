@@ -29,7 +29,9 @@ $listSettings['title'] = __('Eventos', 'sticpa'); // list title
 # vienen y la tarjeta no los pinta. Así, crear el campo en el CRM basta para
 # que aparezca aquí (ver docs/comunica/EVENTOS.md).
 #########################################################
-$fields = sticpa_event_fields_to_request($objSCP);
+// Con los campos de la web (01/12/2026): la tarjeta enseña un trozo de la
+// descripción (sticpa_event_excerpt()). Son pocos eventos y poco texto.
+$fields = sticpa_event_fields_to_request($objSCP, true);
 
 // Ventana temporal compartida con el calendario (-3 … +12 meses por defecto).
 // Antes aquí no había filtro: se descargaba el histórico ENTERO de eventos del

@@ -594,19 +594,29 @@ function sticpa_registration_detail_html($reg, $definition = array(), $extra = a
     // Lo que contestó al inscribirse (EV-6). El texto de la opción ya se
     // entiende solo («Sí, voy en autobús»): no hace falta ir a buscar la
     // pregunta al evento.
+    // Una respuesta LIBRE («3», «Ana, 6 años») no se entiende sin su
+    // pregunta: esa sí lleva la pregunta del evento como etiqueta.
+    $libres = array();
+    foreach ((array) ($extra['preguntas'] ?? array()) as $q) {
+        if (!empty($q['libre'])) {
+            $libres[$q['campo']] = $q['pregunta'];
+        }
+    }
     $respuestas = array();
     foreach (sticpa_event_question_answer_fields() as $campo) {
         if ($val($campo) !== '') {
-            $respuestas[] = $val($campo);
+            $respuestas[$campo] = $val($campo);
         }
     }
-    foreach ($respuestas as $i => $respuesta) {
+    $i = 0;
+    foreach ($respuestas as $campo => $respuesta) {
+        $i++;
         $facts[] = array(
             'icon'  => 'check',
-            'label' => count($respuestas) > 1
+            'label' => isset($libres[$campo]) ? $libres[$campo] : (count($respuestas) > 1
                 /* translators: %d = número de la respuesta */
-                ? sprintf(__('Tu respuesta (%d)', 'sticpa'), $i + 1)
-                : __('Tu respuesta', 'sticpa'),
+                ? sprintf(__('Tu respuesta (%d)', 'sticpa'), $i)
+                : __('Tu respuesta', 'sticpa')),
             'text'  => $respuesta,
         );
     }
@@ -781,12 +791,20 @@ function sticpa_event_question_answer_fields()
  *
  *     Sí, voy en autobús;No, voy por mi cuenta
  *     ¿Cómo vienes? | Sí, voy en autobús; No, voy por mi cuenta
+ *     ¿Vendrán familiares? Indica cuántos            ← pregunta ABIERTA
  *
  * Las opciones van separadas por `;` (no por comas: «Sí, voy en autobús» lleva
- * una). La pregunta es opcional y va delante de una `|`. Una sola opción no es
- * una pregunta: se ignora, antes que obligar a contestar lo único que hay.
+ * una). La pregunta es opcional y va delante de una `|`.
  *
- * @return array|null pregunta (puede ser ''), opciones (2 o más).
+ * PREGUNTA ABIERTA (01/12/2026): un texto sin `;` (o con la `|` y nada
+ * detrás) es una pregunta de respuesta libre, OPCIONAL: «¿Vendrán familiares?
+ * Si no, déjalo en blanco». Antes se ignoraba y la pregunta no salía (la salida
+ * a Tortosa tenía dos así). Lo que sigue sin valer es una lista con una sola
+ * opción («Sí;» o «¿Vienes? | Sí»): se ignora, antes que obligar a contestar lo
+ * único que hay.
+ *
+ * @return array|null pregunta (puede ser ''), opciones (2 o más); o pregunta,
+ *                    opciones vacías y 'libre' => true.
  */
 function sticpa_event_question_parse($raw)
 {
@@ -798,8 +816,15 @@ function sticpa_event_question_parse($raw)
         return null;
     }
     $pregunta = '';
-    if (strpos($t, '|') !== false) {
+    $conBarra = strpos($t, '|') !== false;
+    if ($conBarra) {
         list($pregunta, $t) = explode('|', $t, 2);
+        $t = trim($t);
+    }
+    $libre = $conBarra ? $t === '' : strpos($t, ';') === false;
+    if ($libre) {
+        $pregunta = trim($conBarra ? $pregunta : $t);
+        return $pregunta === '' ? null : array('pregunta' => $pregunta, 'opciones' => array(), 'libre' => true);
     }
     $opciones = array();
     foreach (explode(';', $t) as $op) {
@@ -862,6 +887,17 @@ function sticpa_event_question_form_fields($questions, $regNvl = null)
 {
     $fields = array();
     foreach ($questions as $i => $q) {
+        if (!empty($q['libre'])) {
+            $campo = $q['campo'];
+            $fields[] = array(
+                'name' => $campo . '_row',
+                'type' => 'html',
+                'posts' => array($campo),
+                'html' => sticpa_registration_text_question_html($campo, $q['pregunta'],
+                    $regNvl ? trim((string) ($regNvl->$campo->value ?? '')) : ''),
+            );
+            continue;
+        }
         $opciones = array();
         foreach ($q['opciones'] as $k => $op) {
             $opciones[(string) ($k + 1)] = array('title' => $op);
@@ -920,15 +956,54 @@ function sticpa_registration_choice_html($name, $label, $options, $current = '',
 }
 
 /**
+ * Una pregunta ABIERTA: un cuadro de texto, opcional («si no, déjalo en
+ * blanco» lo escribe quien pone la pregunta). Cabe lo que cabe en el campo de
+ * la respuesta.
+ */
+function sticpa_registration_text_question_html($name, $label, $current = '')
+{
+    return "<li class='stic-option-row stic-choice stic-text-question'>"
+        . "<label class='stic-choice-label' for='" . esc_attr($name) . "'>" . esc_html($label) . "</label>"
+        . "<textarea id='" . esc_attr($name) . "' name='" . esc_attr($name) . "' rows='2' maxlength='" . (int) sticpa_registration_text_max() . "'"
+        . " placeholder='" . esc_attr__('Opcional', 'sticpa') . "'>" . esc_textarea($current) . "</textarea>"
+        . "</li>";
+}
+
+/** Lo que cabe en una respuesta libre y en los comentarios (varchar(255) en el CRM). */
+function sticpa_registration_text_max()
+{
+    return 255;
+}
+
+/**
+ * Un texto libre de la persona, listo para el CRM: sin etiquetas ni caracteres
+ * de control, sin espacios de más y cortado a lo que cabe.
+ */
+function sticpa_registration_clean_text($raw)
+{
+    $t = (string) $raw;
+    // Etiquetas fuera, pero sin comerse un «<3» (strip_tags se llevaba lo que sigue).
+    $t = preg_replace('#<[^<>]*>#', '', $t);
+    $t = function_exists('sanitize_textarea_field') ? sanitize_textarea_field($t) : $t;
+    $t = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $t));
+    $t = preg_replace("/[ \t]+/u", ' ', $t);
+    return function_exists('mb_substr') ? mb_substr($t, 0, sticpa_registration_text_max(), 'UTF-8') : substr($t, 0, sticpa_registration_text_max());
+}
+
+/**
  * Cambia el número de opción que llega del formulario por su TEXTO, que es lo
  * que se guarda (se lee en el CRM sin tener que ir al evento). Si alguna
  * pregunta se queda sin contestar o con un número que no existe, false: no se
- * guarda nada.
+ * guarda nada. Las preguntas abiertas no son obligatorias: su texto, limpio.
  */
 function sticpa_event_questions_resolve($questions, &$moduleData)
 {
     foreach ($questions as $q) {
         $campo = $q['campo'];
+        if (!empty($q['libre'])) {
+            $moduleData[$campo] = sticpa_registration_clean_text($moduleData[$campo] ?? '');
+            continue;
+        }
         $idx = isset($moduleData[$campo]) ? (int) $moduleData[$campo] : 0;
         if ($idx < 1 || $idx > count($q['opciones'])) {
             return false;
@@ -1044,14 +1119,58 @@ function sticpa_payment_method_icon($key)
 }
 
 /**
+ * LA CUENTA YA GUARDADA para domiciliar (01/12/2026): casi todas las familias
+ * pagan por recibo y su cuenta ya está en el CRM. Si quien paga —o, si no, la
+ * propia persona que se inscribe: en los menores la cuenta suele estar en su
+ * ficha, con el titular escrito— tiene «Domiciliación» y un IBAN SEPA válido,
+ * se ofrece por defecto con esa cuenta y no se pide el IBAN otra vez.
+ *
+ * La persona sale de la SESIÓN (sticpa_registration_payer()), nunca de la
+ * petición. La cuenta no sale entera de aquí: se pinta tapada y al guardar se
+ * vuelve a leer en el servidor.
+ *
+ * @return array|null iban, titular, contacto (de qué ficha sale).
+ */
+function sticpa_registration_saved_account($objSCP)
+{
+    if ($objSCP === null || !function_exists('sticpa_fp_read') || !function_exists('sticpa_fp_iban_is_sepa')) {
+        return null;
+    }
+    $personas = sticpa_registration_payer();
+    $ids = array_values(array_unique(array_filter(array(
+        (string) $personas['pagador'],
+        (string) ($_SESSION['scp_user_id'] ?? ''),
+    ))));
+    foreach ($ids as $id) {
+        $ficha = sticpa_fp_read($objSCP, $id);
+        if (!empty($ficha['ok']) && $ficha['forma'] === sticpa_fp_direct_debit_key() && sticpa_fp_iban_is_sepa($ficha['iban'])) {
+            return array('iban' => $ficha['iban'], 'titular' => $ficha['titular'], 'contacto' => $id);
+        }
+    }
+    return null;
+}
+
+/**
  * Los campos del formulario de inscripción para el pago: la pregunta con el
  * precio al lado y los medios como tarjetas. Nada más: el precio se ve, y lo
  * que pasa después se ve al elegir (el IBAN solo con domiciliación).
+ *
+ * Con una cuenta ya guardada (sticpa_registration_saved_account()), la
+ * domiciliación con esa cuenta sale ELEGIDA y sola; los demás medios, plegados
+ * bajo «Pagar de otra forma», por si alguien lo prefiere.
  */
-function sticpa_registration_payment_form_fields($price, $methods)
+function sticpa_registration_payment_form_fields($price, $methods, $cuenta = null)
 {
     if ($price <= 0 || empty($methods)) {
         return array();
+    }
+    if ($cuenta !== null && isset($methods['direct_debit'])) {
+        return array(array(
+            'name' => 'sticpa_pago_row',
+            'type' => 'html',
+            'posts' => array('sticpa_pago_metodo'),
+            'html' => sticpa_registration_saved_account_choice_html($price, $methods, $cuenta),
+        ));
     }
     $opciones = array();
     foreach ($methods as $key => $label) {
@@ -1095,6 +1214,40 @@ function sticpa_registration_payment_form_fields($price, $methods)
     return $fields;
 }
 
+/** «¿Cómo pagas?» con la domiciliación de la cuenta guardada elegida y el resto plegado. */
+function sticpa_registration_saved_account_choice_html($price, $methods, $cuenta)
+{
+    $mask = function_exists('sticpa_fp_mask') ? sticpa_fp_mask($cuenta['iban']) : '';
+    $desc = ($cuenta['titular'] ?? '') !== ''
+        /* translators: 1 = cuenta tapada, 2 = titular */
+        ? sprintf(__('Cuenta %1$s · %2$s', 'sticpa'), $mask, $cuenta['titular'])
+        /* translators: %s = cuenta tapada */
+        : sprintf(__('Cuenta %s', 'sticpa'), $mask);
+    $card = function ($key, $title, $desc, $checked) {
+        return "<label class='stic-option-card stic-choice-card'>"
+            . "<input type='radio' name='sticpa_pago_metodo' value='" . esc_attr($key) . "' required" . ($checked ? ' checked' : '') . ">"
+            . "<span class='stic-option-title'>" . sticpa_payment_method_icon($key) . "<span>" . esc_html($title) . "</span></span>"
+            . ($desc !== '' ? "<span class='stic-option-desc'>" . esc_html($desc) . "</span>" : '')
+            . "</label>";
+    };
+    $html = "<li class='stic-option-row stic-choice'>"
+        . "<div class='stic-choice-head'><span class='stic-choice-label' id='sticpa_pago_metodo_label'>" . esc_html__('¿Cómo pagas?', 'sticpa') . "</span>"
+        . "<span class='stic-choice-price'>" . esc_html((string) formatValue((string) $price, 'currency')) . "</span></div>"
+        . "<div class='stic-option-grid stic-choice-grid stic-choice-grid--one' role='radiogroup' aria-labelledby='sticpa_pago_metodo_label' id='sticpa_pago_metodo'>"
+        . $card('direct_debit', (string) $methods['direct_debit'], $desc, true)
+        . "</div>";
+    $otros = array_diff_key($methods, array('direct_debit' => true));
+    if (!empty($otros)) {
+        $html .= "<details class='stic-choice-more'><summary>" . esc_html__('Pagar de otra forma', 'sticpa') . "</summary>"
+            . "<div class='stic-option-grid stic-choice-grid' role='radiogroup' aria-labelledby='sticpa_pago_metodo_label'>";
+        foreach ($otros as $key => $label) {
+            $html .= $card($key, (string) $label, $key === 'card' ? __('Pago online', 'sticpa') : '', false);
+        }
+        $html .= "</div></details>";
+    }
+    return $html . "</li>";
+}
+
 /** El IBAN sin espacios y en mayúsculas (así se guarda, ver CAMPOS.md). */
 function sticpa_iban_normalize($iban)
 {
@@ -1128,13 +1281,18 @@ function sticpa_iban_is_valid($iban)
  *
  * @return array|null metodo, iban; null si falta o no vale.
  */
-function sticpa_registration_take_payment_choice(&$moduleData, $methods)
+function sticpa_registration_take_payment_choice(&$moduleData, $methods, $cuenta = null)
 {
     $metodo = (string) ($moduleData['sticpa_pago_metodo'] ?? '');
     $iban = sticpa_iban_normalize($moduleData['sticpa_pago_iban'] ?? '');
     unset($moduleData['sticpa_pago_metodo'], $moduleData['sticpa_pago_iban']);
     if ($metodo === '' || !isset($methods[$metodo])) {
         return null;
+    }
+    // Domiciliación sin escribir cuenta: la guardada, leída aquí en el
+    // servidor (sticpa_registration_saved_account()), nunca la del formulario.
+    if ($metodo === 'direct_debit' && $iban === '' && $cuenta !== null) {
+        $iban = (string) $cuenta['iban'];
     }
     if ($metodo === 'direct_debit' && !sticpa_iban_is_valid($iban)) {
         return null;
@@ -1685,7 +1843,7 @@ function sticpa_registration_saved_note($msg)
  * evento: el formulario solo enseña nombre y fechas, y lo que hace falta leer
  * antes de apuntarse (cartel, cuerpo de la web, documentos) está en la ficha.
  */
-function sticpa_registration_event_card_html($kicker, $name, $dateLine, $desc = '', $eventId = '', $iconSvg = '')
+function sticpa_registration_event_card_html($kicker, $name, $dateLine, $desc = '', $eventId = '', $iconSvg = '', $moreHtml = '')
 {
     if ($iconSvg === '') {
         $iconSvg = sticpa_record_icon('calendar');
@@ -1695,11 +1853,54 @@ function sticpa_registration_event_card_html($kicker, $name, $dateLine, $desc = 
         . '<div class="stic-event-card-title">' . esc_html($name) . '</div>'
         . ($dateLine !== '' ? '<div class="stic-event-card-meta">' . $iconSvg . '<span>' . esc_html($dateLine) . '</span></div>' : '')
         . ($desc !== '' ? '<p class="stic-event-card-desc">' . esc_html($desc) . '</p>' : '');
+    // «Leer más»: la información entera, aquí mismo (01/12/2026). Antes había
+    // que salir del formulario a la ficha para saber de qué iba la actividad.
+    if ($moreHtml !== '') {
+        $html .= '<details class="stic-event-card-more"><summary>' . esc_html__('Leer más', 'sticpa') . '</summary>'
+            . '<div class="stic-evweb">' . $moreHtml . '</div></details>';
+    }
     if (trim((string) $eventId) !== '') {
         $html .= '<a class="stic-event-card-link" href="?internalpage=single_stic_events&amp;action=detail&amp;id=' . esc_attr(rawurlencode((string) $eventId)) . '">'
             . esc_html__('Ver la actividad', 'sticpa') . sticpa_record_icon('go') . '</a>';
     }
     return $html . '</li>';
+}
+
+/**
+ * COMENTARIOS (01/12/2026): un solo cuadro de texto en lugar de «Necesidades
+ * especiales: sí/no» + su descripción. Se pedía decir que sí para poder
+ * escribir, y casi nadie lo hacía. Los campos del CRM son los mismos: el «sí»
+ * lo pone el área cuando hay texto (como ya hacía el evento de sí/no).
+ */
+function sticpa_registration_comments_field($current = '')
+{
+    return array(
+        'name' => 'sticpa_comentarios_row',
+        'type' => 'html',
+        'posts' => array('sticpa_comentarios'),
+        'html' => "<li class='stic-option-row stic-choice stic-text-question'>"
+            . "<label class='stic-choice-label' for='sticpa_comentarios'>" . esc_html__('Comentarios, necesidades, avisos…', 'sticpa') . "</label>"
+            . "<textarea id='sticpa_comentarios' name='sticpa_comentarios' rows='3' maxlength='" . (int) sticpa_registration_text_max() . "'"
+            . " placeholder='" . esc_attr__('Alergias, medicación, si llegáis tarde… lo que quieras que sepamos (opcional)', 'sticpa') . "'>"
+            . esc_textarea((string) $current) . "</textarea>"
+            . "</li>",
+    );
+}
+
+/**
+ * Los comentarios del formulario → `special_needs` (1 con texto, 0 sin él) y
+ * `special_needs_description`. Solo si el formulario los trae: uno viejo con
+ * los campos de antes sigue funcionando igual.
+ */
+function sticpa_registration_take_comments(&$moduleData)
+{
+    if (!array_key_exists('sticpa_comentarios', $moduleData)) {
+        return;
+    }
+    $texto = sticpa_registration_clean_text($moduleData['sticpa_comentarios']);
+    unset($moduleData['sticpa_comentarios']);
+    $moduleData['special_needs'] = $texto !== '' ? '1' : '0';
+    $moduleData['special_needs_description'] = $texto;
 }
 
 /** Enseña la descripción de las necesidades especiales solo si se marcan. */
@@ -1867,7 +2068,9 @@ function sticpa_event_answer_find($objSCP, $eventId, $fresh = false)
 /** El máximo de caracteres de los comentarios (cabe en `special_needs_description`). */
 function sticpa_event_answer_note_max()
 {
-    return (int) apply_filters('sticpa_event_answer_note_max', 500);
+    // 255: lo que cabe en `special_needs_description` (varchar(255)); con 500
+    // el CRM cortaba sin avisar.
+    return (int) apply_filters('sticpa_event_answer_note_max', 255);
 }
 
 /** El aviso de la ficha del evento después de contestar, según el `msg` con el que vuelve el handler. */
