@@ -780,15 +780,18 @@ en el Congreso de Monitores):
 >   «anulado», o se borra si el CRM no tiene ese estado;
 > - un intento que no se termina se cierra a las 24 h.
 >
-> **Desde el 01/12/2026 no espera a que vuelva nadie**: una tarea de WordPress
-> (`sticpa_pay_sweep`, cada hora) busca los compromisos con la marca viva
-> (`[pago:]`, `[insc:]`, `[pagado:]`) y **ata los que ya están cobrados**
-> (`sticpa_pay_sweep()` → `sticpa_payments_settle()`); lo no cobrado no lo toca
-> (cerrarlo sigue siendo cosa de la entrada al área y de la tarea diaria del
-> middleware). Hacía falta porque la vuelta del banco llega antes que su aviso
-> al CRM, la app ya no abre el plugin y muchas veces paga la madre o el padre
-> con su ficha: había 11 pagos cobrados sueltos en la ficha de quien pagó y la
-> inscripción con su pendiente al lado (caso de Candela Fuente, 08/11/2026).
+> **Desde el 01/12/2026 no espera a que vuelva nadie.** La vuelta del banco
+> llega antes que su aviso al CRM, la app ya no abre el plugin y muchas veces
+> paga la madre o el padre con su ficha: había 11 pagos cobrados sueltos en la
+> ficha de quien pagó y la inscripción con su pendiente al lado (caso de Candela
+> Fuente, 08/11/2026; atados a mano el 01/12). Ahora:
+> - la ficha recién vuelta del TPV (`msg=pagado`) se **recarga sola cada 15 s
+>   durante 2 min** mientras siga sin cobrar, y en cada vuelta reclama
+>   (`sticpa_pay_wait_reload_html()`): se ata en cuanto llega el aviso;
+> - la red de cada noche es la **tarea diaria del middleware**
+>   (`/internal/cron/close-card-attempts`, `src/app/card-sweep.ts` de
+>   comunicaMiddleware), que ata los cobrados con marca viva aunque nadie entre.
+>   Sin cron nuevo.
 >
 > Lo de abajo (la marca `[insc:…]`) sigue valiendo para las inscripciones sin
 > compromiso. Sin pago ni inscripción, **el formulario ya no deja hacer un
