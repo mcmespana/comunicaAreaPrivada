@@ -711,6 +711,7 @@ function prefix_admin_single_stic_registrations()
             wp_safe_redirect($detailUrl . '&msg=cerrada');
             exit;
         }
+        sticpa_registration_take_comments($moduleData);
         $editables = array_merge(array('id', 'special_needs', 'special_needs_description'), sticpa_event_question_answer_fields());
         $moduleData = array_intersect_key($moduleData, array_flip($editables));
         $questions = array_values(array_filter(sticpa_event_questions($eventNvl, $regDefinition), function ($q) use ($moduleData) {
@@ -809,7 +810,11 @@ function prefix_admin_single_stic_registrations()
         if ($precio > 0) {
             $metodos = sticpa_registration_payment_methods($objSCP);
             if (!empty($metodos)) {
-                $pago = sticpa_registration_take_payment_choice($moduleData, $metodos);
+                $cuenta = (($moduleData['sticpa_pago_metodo'] ?? '') === 'direct_debit'
+                    && sticpa_iban_normalize($moduleData['sticpa_pago_iban'] ?? '') === '')
+                    ? sticpa_registration_saved_account($objSCP)
+                    : null;
+                $pago = sticpa_registration_take_payment_choice($moduleData, $metodos, $cuenta);
                 if ($pago === null) {
                     wp_safe_redirect($formUrl . '&msg=error_pago');
                     exit;
@@ -817,6 +822,7 @@ function prefix_admin_single_stic_registrations()
             }
         }
         unset($moduleData['sticpa_pago_metodo'], $moduleData['sticpa_pago_iban']);
+        sticpa_registration_take_comments($moduleData);
 
         // DE QUIEN ORGANIZA EL EVENTO (plan 041, D-1, 01/10/2026): la
         // inscripción, su compromiso y sus pagos van al `assigned_user_id` del

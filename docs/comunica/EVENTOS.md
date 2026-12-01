@@ -864,6 +864,23 @@ desactiva la campaña, vuelve a pasar. ⚠️ El TPV del CRM está en **modo pru
 pago con tarjeta: con Bizum, transferencia, efectivo o domiciliación el
 compromiso lo crea el área directamente por la API, sin formulario ni campaña.
 
+### 10.2.1 Lo del 01/12/2026: domiciliación por defecto, preguntas abiertas, comentarios y un trozo de la información
+
+Revisando la salida a Tortosa (12/12/2026) salieron cuatro cosas, hechas en el área (aquí) y en la app (por el middleware):
+
+- **Domiciliación por defecto con la cuenta guardada** (`sticpa_registration_saved_account()`): si quien paga —o, si no, la propia persona que se
+  inscribe, que en los menores es donde suele estar la cuenta con el titular escrito— tiene `ajmcm_forma_pago_c = cargo_cuenta` y un IBAN SEPA válido,
+  «¿Cómo pagas?» sale con **Domiciliación elegida y su cuenta tapada** («Cuenta ES91 •••• 1332 · Marta…»), sin pedir el IBAN; los demás medios, plegados bajo
+  **«Pagar de otra forma»**. Al guardar, la cuenta se vuelve a leer en el servidor (nunca viaja del formulario). Sin cuenta guardada (p. ej. COM-LC), como
+  siempre: se elige el medio y, con domiciliación, se escribe el IBAN.
+- **Preguntas abiertas**: un `ajmcm_pregunta_N_c` sin `;` es una pregunta de respuesta libre y **opcional** (cuadro de texto, 255). Antes se ignoraba y
+  no salía. La ficha de la inscripción enseña la respuesta con su pregunta.
+- **Comentarios** en vez de «Necesidades especiales: sí/no» + descripción: un solo cuadro; con texto, `special_needs = 1` y el texto en
+  `special_needs_description`; sin texto, `0` (`sticpa_registration_take_comments()`). Igual al apuntarse y al modificar.
+- **Un trozo de la información** (`sticpa_event_excerpt()`): del cuerpo de la web (sin sus títulos) o de la descripción. En la tarjeta de Eventos, dos
+  líneas; en el formulario de inscripción, unas líneas y **«Leer más»**, que despliega toda la información sin salir. La lista pide ya el cuerpo de la web
+  (también por el middleware: 13 eventos y 18 KB en la ventana, medido ese día).
+
 ### 10.2.2 Eventos con formulario web avanzado (EV-3, 02/10/2026)
 
 Si el evento tiene relleno **`ajmcm_fwa_url_c`**, el área **no hace la
@@ -971,7 +988,7 @@ nadie: se contesta **sí o no**, y a la delegación le importa tanto saber quié
   (visto el 01/11/2026 en la primera prueba). Si el plazo está cerrado o no es para esa persona, solo se enseña lo contestado y el motivo, sin formulario.
 - **El guardado** (`stic-action=answer`, `sticpa_handle_event_answer()`; el guard de verdad): firma del formulario atada a la sesión, evento que existe y
   es de sí/no, **audiencia y plazo** (`sticpa_event_signup_block()`), y que el CRM tenga la clave del estado en su desplegable (si no, no se escribe una clave
-  rota). Los comentarios, 500 caracteres como mucho, van a `special_needs_description` (y `special_needs` = 1 si hay).
+  rota). Los comentarios, 255 caracteres como mucho (lo que cabe en el campo; hasta el 01/12/2026 eran 500 y el CRM cortaba), van a `special_needs_description` (y `special_needs` = 1 si hay).
 - **Cambiar de idea = modificar la misma inscripción** (decidido el 01/11/2026): se busca la inscripción de la persona del perfil activo para ese evento
   —la que cuenta, un «No participa» anterior o una baja— y se cambia su estado y sus comentarios. Solo si no hay ninguna se crea, **de la persona de la
   sesión** (con un hijo, el hijo) y asignada a quien organiza el evento. Nunca se toca la de otra persona: la búsqueda es solo entre las propias.

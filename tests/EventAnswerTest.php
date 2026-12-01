@@ -256,7 +256,7 @@ class EventAnswerTest extends TestCase
     {
         $this->crm->events['ev-1'] = $this->evento();
         $this->responder(array('sticpa_answer' => 'yes', 'sticpa_answer_note' => str_repeat('a', 900)));
-        $this->assertSame(500, strlen($this->crm->writesTo('stic_Registrations')[0]['data']['special_needs_description']));
+        $this->assertSame(255, strlen($this->crm->writesTo('stic_Registrations')[0]['data']['special_needs_description']), 'lo que cabe en special_needs_description');
     }
 
     /* ---- Cambiar de idea: la MISMA inscripción -------------------------- */

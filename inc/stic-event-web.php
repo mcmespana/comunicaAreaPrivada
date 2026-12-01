@@ -235,6 +235,58 @@ function sticpa_event_web_view($objSCP, $eventId, $nvl)
     return $vista;
 }
 
+/**
+ * UN TROZO DE LA DESCRIPCIÓN, para que se lea algo sin entrar (01/12/2026).
+ * Con la información en la web del evento, la lista y el formulario de
+ * inscripción no enseñaban nada de qué iba la actividad: había que entrar.
+ *
+ * Sale del texto de la web si lo hay (sin sus títulos: «¿Qué haremos?» no
+ * cuenta nada), y si no, de la descripción de siempre. Texto plano, cortado
+ * por una palabra y con «…» si sigue.
+ */
+function sticpa_event_excerpt($nvl, $max = 200)
+{
+    $val = function ($campo) use ($nvl) {
+        return isset($nvl->$campo->value) ? (string) $nvl->$campo->value : '';
+    };
+    $cuerpo = function_exists('mcm_cuerpo_campo') ? $val(mcm_cuerpo_campo()) : '';
+    $texto = sticpa_event_plain_text($cuerpo);
+    if ($texto === '') {
+        $texto = sticpa_event_plain_text($val('description'));
+    }
+    return sticpa_event_cut($texto, $max);
+}
+
+/** Un texto del CRM (con o sin HTML, con entidades) en una línea, sin títulos. */
+function sticpa_event_plain_text($raw)
+{
+    $t = (string) $raw;
+    // El CRM guarda el HTML codificado (`&lt;p&gt;`) y a veces dos veces.
+    for ($i = 0; $i < 2 && strpos($t, '&') !== false; $i++) {
+        $t = html_entity_decode($t, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    $t = preg_replace('#<(script|style|h[1-6])\b[^>]*>.*?</\1>#is', ' ', $t);
+    $t = preg_replace('#<(br|/p|/li|/div|/blockquote)[^>]*>#i', ' ', $t);
+    $t = strip_tags($t);
+    $t = str_replace("\xC2\xA0", ' ', $t);
+    return trim(preg_replace('/\s+/u', ' ', $t));
+}
+
+/** Corta un texto por una palabra: «…» si queda algo detrás. */
+function sticpa_event_cut($texto, $max)
+{
+    $texto = trim((string) $texto);
+    if ($texto === '' || mb_strlen($texto, 'UTF-8') <= $max) {
+        return $texto;
+    }
+    $corte = mb_substr($texto, 0, $max, 'UTF-8');
+    $espacio = mb_strrpos($corte, ' ', 0, 'UTF-8');
+    if ($espacio !== false && $espacio > $max * 0.6) {
+        $corte = mb_substr($corte, 0, $espacio, 'UTF-8');
+    }
+    return rtrim($corte, " \t.,;:—-") . '…';
+}
+
 /** ¿Hay algo de la web que enseñar? */
 function sticpa_event_web_has_content($vista)
 {
