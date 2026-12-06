@@ -12,6 +12,11 @@
  * formularios (el mismo mecanismo que `CAMPOS.md`). Lo que se toque en la copia
  * se pisa en la siguiente sincronización.
  *
+ * Y hay una TRADUCCIÓN a TypeScript en `comunicaTools/src/domain/event-body.ts`:
+ * la vista previa del editor de eventos de Comunica Tools, que tiene que salir
+ * igual que la web. Si cambias algo aquí, avisa allí: su test compara las dos
+ * salidas (`comunicaTools/docs/EDITOR-CUERPO.md`).
+ *
  * Existe para que el texto de un evento se lea IGUAL en los tres sitios donde
  * sale: la página pública (`/actividades`), el modal de la convivencia de los
  * formularios y la ficha del evento en el área privada.
