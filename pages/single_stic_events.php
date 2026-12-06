@@ -110,7 +110,8 @@ if (function_exists('sticpa_event_answer_is_si_no') && sticpa_event_answer_is_si
     } else {
         $respuesta = sticpa_event_answer_find($objSCP, $eventId);
         $panelHtml = ($modoEvento === 'si_no_pago')
-            ? sticpa_event_answer_pay_panel_html($eventId, $respuesta['answer'] ?? '', $respuesta['note'] ?? '', $abierto, sticpa_event_price($nvl), $abierto ? '' : (string) $block['texto'])
+            ? sticpa_event_answer_pay_panel_html($eventId, $respuesta['answer'] ?? '', $respuesta['note'] ?? '', $abierto, sticpa_event_price($nvl), $abierto ? '' : (string) $block['texto'],
+                $abierto ? sticpa_event_answer_quick_pay($objSCP, $nvl) : null)
             : sticpa_event_answer_panel_html($eventId, $respuesta['answer'] ?? '', $respuesta['note'] ?? '', $abierto, $abierto ? '' : (string) $block['texto']);
         $answerPanel = array(
             'html' => $panelHtml,
