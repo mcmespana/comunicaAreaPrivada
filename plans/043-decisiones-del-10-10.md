@@ -15,8 +15,8 @@ hallazgo (problema, evidencia fichero:línea, propuesta) están en
 ## Cómo trabajar (vale para todas las filas)
 
 - Rama nueva desde `main` actualizado. Un commit por fila, en español, al estilo
-  del repo. Al acabar: PR a `main` y, si el propietario lo pide, PR de `main` a
-  `production` (así se despliega: `.github/workflows/deploy-produccion.yml`).
+  del repo. Al acabar: PR a `main`, que al mergear despliega
+  (`.github/workflows/deploy-produccion.yml`; ya no hay rama `production`).
 - `composer lint` y `vendor/bin/phpunit` en verde antes de cada commit. Nunca se
   debilita ni se borra un test para ponerlo verde.
 - Lo visual se captura **antes y después** a 375 y 1280 px en claro y oscuro y

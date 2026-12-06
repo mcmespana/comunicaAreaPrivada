@@ -125,7 +125,7 @@ ensamblado del propio plugin, no por uno inventado. Está explicado en
 
 ## Desplegar
 
-`main` → merge a `production` → el workflow `deploy-produccion.yml` sube por
-FTPS. Detalles en [`../despliegue.md`](../despliegue.md).
+Merge a `main` → el workflow `deploy-produccion.yml` sube por FTPS (desde el
+06/12/2026 no hay rama `production`). Detalles en [`../despliegue.md`](../despliegue.md).
 
 Entorno de pruebas: `https://comunica.movimientoconsolacion.com/aptest/`.

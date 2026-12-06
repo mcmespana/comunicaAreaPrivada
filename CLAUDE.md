@@ -101,6 +101,9 @@ contexto**. Reglas:
 
 ## Convenciones del proyecto
 
+- **Mergear a `main` despliega a producción** (06/12/2026: ya no hay rama
+  `production`). Ver [`docs/despliegue.md`](docs/despliegue.md).
+
 - **Diseño**: **[`design.md`](design.md) es LA ley de diseño** (marca, jerarquía,
   tono, anti-patrones, cómo se verifica) y vale para las dos superficies —área
   privada y formularios públicos—. Léelo antes de tocar pantallas.

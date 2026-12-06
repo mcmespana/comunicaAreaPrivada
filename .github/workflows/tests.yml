@@ -14,16 +14,13 @@ name: Lint + tests
 #
 # El deploy SIGUE teniendo la suya. Es a propósito: son dos preguntas distintas
 # —«¿se puede mergear esto?» y «¿se puede subir esto?»— y la segunda tiene que
-# poder contestarse aunque alguien haga push directo a `production`.
+# poder contestarse aunque alguien haga push directo a `main`.
+#
+# Desde el 06/12/2026 `main` ES producción (se retiró la rama `production`): el
+# push a `main` lo cubre ya `deploy-produccion.yml`, con su propia puerta.
 
 on:
   pull_request:
-    branches:
-      - main
-      - production
-  # También en los push a `main`: así queda constancia del estado de la rama
-  # aunque algo entre sin PR (un merge local, un commit directo).
-  push:
     branches:
       - main
   workflow_dispatch: {}
