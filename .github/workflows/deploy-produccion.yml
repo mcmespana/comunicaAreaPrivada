@@ -1,15 +1,14 @@
 name: Deploy a producción (comunica.movimientoconsolacion.com)
 
-# Se ejecuta cuando se hace push a la rama de producción (`production`).
-# Mergear una Pull Request ahí cuenta como push -> dispara el deploy.
-# (Antes también escuchaba `produccion`, pero tener dos ramas de producción
-# provocaba despliegues duplicados; se dejó UNA sola: `production`.)
+# Se ejecuta en cada push a `main`: mergear una Pull Request ahí despliega.
+# Desde el 06/12/2026 no hay rama `production` aparte (decisión del propietario:
+# el plugin web se usa cada vez menos y todo va a producción sin esperar).
 # También se puede lanzar a mano desde la pestaña Actions (workflow_dispatch).
 
 on:
   push:
     branches:
-      - production
+      - main
   workflow_dispatch: {}
 
 # Evita que dos despliegues se pisen si se mergea varias veces seguidas.
@@ -24,7 +23,7 @@ jobs:
   # Esta puerta se repite en `tests.yml`, que corre en las PULL REQUESTS. No es
   # una duplicación por descuido: son dos preguntas distintas —«¿se puede
   # mergear esto?» y «¿se puede subir esto?»— y la de aquí tiene que seguir
-  # contestándose aunque alguien empuje directo a `production`.
+  # contestándose aunque alguien empuje directo a `main`.
   test:
     name: Lint + tests
     runs-on: ubuntu-latest

@@ -6,35 +6,32 @@ Cómo se publica el plugin en **comunica.movimientoconsolacion.com** automática
 
 ## 1. Cómo funciona
 
-- Hay una rama de **producción** (`production`) que representa lo que está
-  publicado en el sitio real.
-- Cuando se hace **push** a esa rama (normalmente al **mergear una Pull Request** ahí), se
-  dispara el workflow [`.github/workflows/deploy-produccion.yml`](../.github/workflows/deploy-produccion.yml).
+- **`main` es producción** (desde el 06/12/2026). Antes había una rama `production`
+  aparte y cada publicación era un PR de `main` a `production`; se retiró porque el
+  plugin web se usa cada vez menos y todo iba a producción igualmente.
+- Cada **push a `main`** (normalmente al **mergear una Pull Request**) dispara el workflow
+  [`.github/workflows/deploy-produccion.yml`](../.github/workflows/deploy-produccion.yml).
 - El workflow **sube el plugin por FTPS** a la carpeta del plugin en el hosting, de forma
   **incremental** (solo los archivos que han cambiado).
 - También se puede lanzar **a mano** desde la pestaña **Actions → Deploy a producción → Run workflow**.
 
 ```
-   PR aprobada ──merge──►  rama production  ──push──►  GitHub Action  ──FTPS──►  hosting WordPress
-                                                                                wp-content/plugins/<plugin>/
+   PR aprobada ──merge──►  main  ──push──►  GitHub Action  ──FTPS──►  hosting WordPress
+                                                                     wp-content/plugins/<plugin>/
 ```
 
-> El resto de ramas (`main`, ramas de trabajo) **no despliegan nada**. Solo `production`.
+> Las ramas de trabajo **no despliegan nada**. Solo `main`.
 
 ### La puerta de calidad corre DOS veces, y es a propósito
 
 | Workflow | Cuándo | Para qué |
 |---|---|---|
-| [`tests.yml`](../.github/workflows/tests.yml) | En cada **pull request** a `main` o `production`, y en los push a `main` | «¿Se puede mergear esto?» |
-| [`deploy-produccion.yml`](../.github/workflows/deploy-produccion.yml) | Al hacer **push a `production`** | «¿Se puede subir esto?» (y si falla, **no sube nada**) |
+| [`tests.yml`](../.github/workflows/tests.yml) | En cada **pull request** a `main` | «¿Se puede mergear esto?» |
+| [`deploy-produccion.yml`](../.github/workflows/deploy-produccion.yml) | Al hacer **push a `main`** | «¿Se puede subir esto?» (y si falla, **no sube nada**) |
 
 Los pasos son los mismos —mismo PHP, `composer lint`, `composer test`—, así que
-no hay dos verdades: es la misma comprobación en dos momentos.
-
-Hasta el 18/09/2026 solo existía la segunda, o sea que la primera noticia de que
-algo estaba roto llegaba **después** de mergear a `main` y **después** de
-mergear a `production`, y el arreglo era otro PR. Con varias sesiones trabajando
-a la vez sobre este repo, eso era cuestión de tiempo.
+no hay dos verdades: es la misma comprobación en dos momentos. Que un PR esté en
+verde no basta: si un merge rompe algo, el deploy no sube y se ve en **Actions**.
 
 ---
 
@@ -61,34 +58,11 @@ Crea estos **4 secretos** (método FTPS, el configurado por defecto):
 
 ---
 
-## 3. Crear la rama `production` (una sola vez)
-
-Si aún no existe, créala desde la rama que quieras publicar (normalmente `main`):
-
-- Desde la web de GitHub: selector de ramas → escribe `production` → *Create branch*.
-- O por consola:
-  ```bash
-  git checkout main
-  git pull
-  git checkout -b production
-  git push -u origin production
-  ```
-
-> ⚠️ La **primera vez** que hagas push a `production`, el workflow intentará desplegar. Asegúrate de
-> tener los 4 secretos creados **antes**, o ese primer run fallará (sin consecuencias: solo reintenta).
-
----
-
-## 4. Flujo de trabajo recomendado
+## 3. Flujo de trabajo
 
 1. Desarrollas en una rama de trabajo y abres PR hacia **`main`**.
-2. Se revisa y se mergea a `main` (esto **no** despliega).
-3. Cuando quieras **publicar**, llevas `main` a `production`:
-   - Abre una PR de `main` → `production` y mergéala, **o**
-   - lanza el deploy a mano desde **Actions** si ya tienes `production` al día.
-4. El push a `production` despliega por FTPS. Lo ves en la pestaña **Actions**.
-
-Así `production` siempre refleja exactamente lo que está publicado, y desplegar es **un merge**.
+2. `tests.yml` comprueba el PR.
+3. Al mergear a `main` se despliega por FTPS. Lo ves en la pestaña **Actions**.
 
 ---
 
