@@ -95,20 +95,37 @@ $event = null;
 if ($isReunion) {
     $event = sticpa_pl_reuniones_event($objSCP);
 } else {
-    // El sábado: se usa el evento de la etapa del alcance. Sin etapa marcada,
-    // el primero que haya, porque las sesiones son las mismas fechas.
-    $etapa = ($scope['etapa'] !== '') ? $scope['etapa'] : '';
-    if ($etapa !== '' && isset($events[$etapa])) {
-        $event = $events[$etapa];
-    } else {
-        foreach (array('COM', 'MIC', 'LC') as $e) {
-            if (isset($events[$e])) {
-                $event = $events[$e];
+    /* EL SÁBADO: UNA LISTA POR ETAPA (06/12/2026). Cada monitor va contra el
+     * evento de SU etapa —los del MIC, siempre contra el MIC—, porque MIC y COM
+     * tienen eventos y sesiones distintos y la ficha mira el de su etapa
+     * (sticpa_pl_monitor_event()). Quien coordina toda la delegación elige la
+     * etapa arriba; por defecto, la del alcance o la primera de COM, MIC, LC,
+     * que es donde salen también Apoyo y los demás sin grupo. Antes todos iban
+     * al primer evento que hubiera (COM) y los del MIC puntuaban en el COM. */
+    $listasEtapa = sticpa_pl_monitor_lists($scope, $events, $monitors);
+    $etapaPedida = isset($_REQUEST['etapa']) ? strtoupper(preg_replace('/[^a-z]/i', '', (string) $_REQUEST['etapa'])) : '';
+    $event = isset($listasEtapa[$etapaPedida]) ? $listasEtapa[$etapaPedida] : sticpa_pl_monitor_default_event($scope, $events);
+    if ($event !== null) {
+        $etapaLista = '';
+        foreach ($listasEtapa as $e => $ev) {
+            if ($ev['id'] === $event['id']) {
+                $etapaLista = $e;
                 break;
             }
         }
+        // Todos, para avisar de quien lleva grupo de esta etapa pero sale en otra lista.
+        $todosLosMonitores = $monitors;
+        $monitors = array_values(array_filter($monitors, function ($m) use ($scope, $events, $event) {
+            $ev = sticpa_pl_monitor_event($m, $scope, $events);
+            return $ev !== null && $ev['id'] === $event['id'];
+        }));
     }
 }
+$etapaLista = isset($etapaLista) ? $etapaLista : '';
+$listasEtapa = isset($listasEtapa) ? $listasEtapa : array();
+$todosLosMonitores = isset($todosLosMonitores) ? $todosLosMonitores : $monitors;
+// Lo que la etapa elegida añade a cada enlace de esta pantalla (la sesión es de su evento).
+$etapaQuery = (count($listasEtapa) > 1 && $etapaLista !== '') ? '&etapa=' . rawurlencode($etapaLista) : '';
 
 if ($event === null) {
     $html .= '<div class="pl-head"><a class="pl-back" href="?internalpage=single_stic_pasar_lista"'
@@ -377,6 +394,10 @@ $html .= '<div class="pl-head-titles">';
 // delegación entera: antes, quien coordinaba toda la delegación no veía nada y
 // no había forma de saber de quién era la lista.
 $scopeLabel = sticpa_pl_coord_scope_label($scopeVista);
+if (!$isReunion && count($listasEtapa) > 1 && $etapaLista !== '') {
+    // Con una lista por etapa, la cabecera dice de cuál es.
+    $scopeLabel = $etapaLista;
+}
 if ($isReunion) {
     // En una reunión, lo que identifica la lista es su NOMBRE («Programación
     // del 2.º trimestre»): va de título, y la fecha y el alcance detrás. Aquí
@@ -403,9 +424,31 @@ if (!$isReunion) {
     // El mismo desplegable nativo que la lista de participantes: la pregunta
     // "¿de qué día?" se contesta igual en las dos pantallas, y una interacción
     // que cambia de forma según la pantalla se aprende dos veces.
-    $html .= sticpa_pl_session_select_html($sessions, $session['id'], '', 'single_stic_pasar_lista_monitores');
+    $html .= sticpa_pl_session_select_html(
+        $sessions,
+        $session['id'],
+        '',
+        'single_stic_pasar_lista_monitores',
+        array(),
+        $etapaQuery . ($desdeCoord ? '&desde=coordinacion' : '')
+    );
 }
 $html .= '</div>';
+
+// El selector de etapa, solo si hay más de una lista (toda la delegación con
+// MIC y COM en eventos separados). Cambiar de etapa es cambiar de evento: la
+// sesión no viaja, cada lista abre en la suya.
+if (!$isReunion && count($listasEtapa) > 1) {
+    $html .= '<nav class="pl-etapa-tabs" aria-label="' . esc_attr__('Etapa', 'sticpa') . '">';
+    foreach ($listasEtapa as $e => $ev) {
+        $actual = ($e === $etapaLista);
+        $html .= '<a class="pl-etapa-tab' . ($actual ? ' is-current' : '') . '"'
+            . ' href="' . esc_url('?internalpage=single_stic_pasar_lista_monitores&etapa=' . rawurlencode($e)
+                . ($desdeCoord ? '&desde=coordinacion' : '')) . '"'
+            . ($actual ? ' aria-current="page"' : '') . '>' . esc_html($e) . '</a>';
+    }
+    $html .= '</nav>';
+}
 
 $html .= sticpa_pl_notice_html($pick);
 
@@ -492,22 +535,43 @@ usort($deOtros, 'sticpa_pl_cmp_joven_a_mayor');
  * monitores». Por eso los prestados se calculan ANTES de decidir qué secciones
  * se pintan: una sección con gente prestada se pinta igual, aunque no tenga ni
  * una fila propia, y CUENTA para decidir si hay que poner cabeceras. */
+// Con una lista por etapa (06/12/2026), el prestado puede estar en OTRA lista:
+// se mira entre todos, y se dice dónde sale. Solo las secciones de esta lista.
+$deEstaLista = array();
+foreach ($monitors as $m) {
+    $deEstaLista[$m['id']] = true;
+}
+$seccionDeLaLista = function ($etapa) use ($isReunion, $listasEtapa, $events, $event) {
+    if ($isReunion || count($listasEtapa) < 2 || $etapa === '?') {
+        return true;
+    }
+    return isset($events[$etapa]) && $events[$etapa]['id'] === $event['id'];
+};
 $prestadosPor = array();
+$prestadosFuera = array();
 foreach (array('MIC', 'COM', 'LC', '?') as $etapa) {
     $prestadosPor[$etapa] = array();
-    foreach ($monitors as $m) {
+    $prestadosFuera[$etapa] = array();
+    if (!$seccionDeLaLista($etapa)) {
+        continue;
+    }
+    foreach ($todosLosMonitores as $m) {
         if (empty($m['etapas']) || $m['etapa'] === $etapa) {
             continue;   // o no tiene etapas, o esta ES su sección
         }
         if (in_array($etapa, $m['etapas'], true)) {
-            $prestadosPor[$etapa][] = $m['name'] . ' (' . $m['etapa'] . ')';
+            if (isset($deEstaLista[$m['id']])) {
+                $prestadosPor[$etapa][] = $m['name'] . ' (' . $m['etapa'] . ')';
+            } else {
+                $prestadosFuera[$etapa][] = $m['name'] . ' (' . $m['etapa'] . ')';
+            }
         }
     }
 }
 
 $conFilas = array();
 foreach (array('MIC', 'COM', 'LC', '?') as $etapa) {
-    if (!empty($porEtapa[$etapa]) || !empty($prestadosPor[$etapa])) {
+    if (!empty($porEtapa[$etapa]) || !empty($prestadosPor[$etapa]) || !empty($prestadosFuera[$etapa])) {
         $conFilas[] = $etapa;
     }
 }
@@ -545,6 +609,18 @@ foreach ($conFilas as $etapa) {
                 'sticpa'
             ),
             implode(', ', $prestados)
+        )) . '</span></p>';
+    }
+    if (!empty($prestadosFuera[$etapa])) {
+        $html .= '<p class="pl-hint pl-hint--rule"><span>' . esc_html(sprintf(
+            /* translators: %s: lista de nombres con la etapa de la lista donde sí salen */
+            _n(
+                'También lleva grupo de esta etapa: %s. Se le pasa lista en la de su etapa.',
+                'También llevan grupo de esta etapa: %s. Se les pasa lista en la de su etapa.',
+                count($prestadosFuera[$etapa]),
+                'sticpa'
+            ),
+            implode(', ', $prestadosFuera[$etapa])
         )) . '</span></p>';
     }
 

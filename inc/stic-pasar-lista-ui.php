@@ -894,8 +894,10 @@ function sticpa_pl_when_pill($pick, $done = false)
  * porque el número es como se habla de ellas ("la tercera") y la fecha es como
  * se comprueba que es la que toca. Las dos juntas caben de sobra.
  */
-function sticpa_pl_session_select_html($sessions, $currentId, $groupId = '', $page = 'single_stic_pasar_lista_marcar', $marks = array())
+function sticpa_pl_session_select_html($sessions, $currentId, $groupId = '', $page = 'single_stic_pasar_lista_marcar', $marks = array(), $extraQuery = '')
 {
+    // `$extraQuery` («&etapa=MIC…»): lo que la pantalla necesita conservar al
+    // cambiar de día (la lista de monitores de una etapa, 06/12/2026).
     // `$marks`: sesión => 'ok' | 'gap' | 'skip' (sticpa_pl_list_mark()). Con
     // él, cada opción dice si esa lista está pasada, falta o es «sin registro»
     // (plan 042, PL-8): sin eso, encontrar el sábado olvidado era ir abriendo
@@ -952,7 +954,8 @@ function sticpa_pl_session_select_html($sessions, $currentId, $groupId = '', $pa
         // pregunta —"¿de qué día?"— pero de una pantalla que no tiene grupo.
         $url = '?internalpage=' . $page
             . (($groupId !== '') ? '&grupo=' . rawurlencode($groupId) : '')
-            . '&sesion=' . rawurlencode($s['id']);
+            . '&sesion=' . rawurlencode($s['id'])
+            . (string) $extraQuery;
         $selected = ($s['id'] === $currentId);
         if ($selected) {
             // La pastilla se queda con el número y la fecha: el estado de la

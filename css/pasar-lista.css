@@ -1006,6 +1006,31 @@ body.sticpa-app-mode .pl-sheet { padding-bottom: calc(var(--stic-app-bottom) + 1
     cursor: pointer;
 }
 
+/* ---- Selector de etapa de la lista de monitores (06/12/2026) -----------
+   Solo con más de una lista: quien coordina toda la delegación, con MIC y COM
+   en eventos separados. Pastillas como la del día, la actual rellena. */
+.pl-etapa-tabs { display: flex; gap: 0.4rem; padding: 0.75rem 0.25rem 0; }
+.pl-etapa-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 64px;
+    padding: 0 1rem;
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    border: 1px solid var(--gray-200);
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--gray-700) !important;
+    text-decoration: none !important;
+}
+.pl-etapa-tab.is-current {
+    background: var(--primary-50);
+    border-color: var(--primary-color);
+    color: var(--primary-color) !important;
+}
+
 /* ---- Árbol de etapas y grupos ------------------------------------------ */
 
 .pl-etapa-title {

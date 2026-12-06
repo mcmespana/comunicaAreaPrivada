@@ -170,23 +170,15 @@ if ($ficha === null) {
 // ---------------------------------------------------------------------------
 
 $events = sticpa_pl_etapa_events($objSCP);
-// Quien solo acompaña no tiene alcance, así que no hay etapa de la que tirar:
-// se coge el primer evento que haya. Es el evento contra el que la lista
-// semanal de monitores guarda sus asistencias (mismo criterio en
-// single_stic_pasar_lista_monitores.php): si aquí se mirara otro, la ficha no
-// encontraría lo que la lista escribe. OJO: este evento es para los SÁBADOS del
-// monitor; las LISTAS de cada grupo se buscan en las sesiones de la etapa de
-// ese grupo (sticpa_pl_seguimiento_monitor, 31/10/2026).
-$etapaKey = ($scope !== null && $scope['etapa'] !== '') ? $scope['etapa'] : '';
-$event = ($etapaKey !== '' && isset($events[$etapaKey])) ? $events[$etapaKey] : null;
-if ($event === null) {
-    foreach (array('COM', 'MIC', 'LC') as $e) {
-        if (isset($events[$e])) {
-            $event = $events[$e];
-            break;
-        }
-    }
-}
+// Los SÁBADOS del monitor: el evento de SU etapa (06/12/2026), el mismo contra
+// el que lo marca la lista semanal de monitores, la pase quien la pase
+// (sticpa_pl_monitor_event(), y getMonitor del middleware hace igual). Antes
+// era el del alcance de quien mira —o el primero, COM—, y la ficha de un
+// monitor del MIC abierta desde toda la delegación no veía lo que le había
+// marcado la coordinación del MIC. Sin etapa (Apoyo, sin grupo), el de la
+// lista por defecto, que es donde salen. Las LISTAS de cada grupo se buscan en
+// las sesiones de la etapa de ese grupo (sticpa_pl_seguimiento_monitor, 31/10/2026).
+$event = sticpa_pl_monitor_event($mine, $scope, $events);
 $reunion = sticpa_pl_reuniones_event($objSCP);
 
 $grupos = sticpa_pl_monitor_grupos($objSCP, $monitorId);
