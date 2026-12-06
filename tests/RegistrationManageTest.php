@@ -1248,4 +1248,118 @@ class RegistrationManageTest extends TestCase
         $this->assertSame('', sticpa_viendo_a_nombre());
         $this->assertSame('Listo: ya tienes tu plaza.', sticpa_registration_saved_note('inscrita')['text']);
     }
+
+    /* ---- Sí/no con precio: el «sí» de UN SOLO TOQUE (06/12/2026) ----------- */
+
+    private function eventoSiNoDePago(array $extra = array())
+    {
+        return $this->evento(array_merge(array(
+            'price' => '10.00', 'ajmcm_modo_respuesta_c' => 'si_no', 'ajmcm_pregunta_1_c' => '',
+        ), $extra));
+    }
+
+    private function conCuentaGuardada()
+    {
+        require_once __DIR__ . '/../inc/stic-forma-pago.php';
+        $this->crm->contacts['c1'] = array('id' => 'c1', 'first_name' => 'Lucía', 'last_name' => 'Pérez',
+            'ajmcm_forma_pago_c' => 'cargo_cuenta', 'ajmcm_iban_c' => 'ES9121000418450200051332', 'ajmcm_iban_titular_c' => 'Marta Pérez');
+    }
+
+    /** Manda el formulario del panel TAL CUAL lo pinta (sus hidden y su firma), como el navegador. */
+    private function pulsarSiDelPanel($html, $comentario = '')
+    {
+        preg_match('/<form class=\'stic-sino-form stic-sino-rapido\'.*?<\/form>/s', $html, $m);
+        $this->assertNotEmpty($m, 'el panel trae el formulario de un toque');
+        preg_match_all("/<input type='hidden' name='([^']+)' value='([^']*)'>/", $m[0], $inputs, PREG_SET_ORDER);
+        $_REQUEST = array();
+        foreach ($inputs as $i) {
+            $_REQUEST[$i[1]] = html_entity_decode($i[2], ENT_QUOTES);
+        }
+        $_REQUEST['sticpa_comentarios'] = $comentario;
+        try {
+            prefix_admin_single_stic_registrations();
+        } catch (StiRedirect $r) {
+            return $r->url;
+        }
+        $this->fail('el handler no redirigió');
+    }
+
+    public function test_sin_preguntas_y_con_la_domiciliacion_guardada_el_si_es_de_un_solo_toque()
+    {
+        $this->conCuentaGuardada();
+        $this->crm->events['ev-1'] = $this->eventoSiNoDePago();
+        $rapido = sticpa_event_answer_quick_pay($this->crm, $this->nvl($this->crm->events['ev-1']));
+        $this->assertNotNull($rapido);
+        $this->assertStringContainsString('1332', $rapido['mask']);
+        $this->assertStringNotContainsString('0418', $rapido['mask'], 'la cuenta, tapada');
+
+        $html = sticpa_event_answer_pay_panel_html('ev-1', '', '', true, 10.0, '', $rapido);
+        $this->assertStringContainsString('se pagan 10 € por domiciliación', $html);
+        $this->assertStringContainsString('Marta Pérez', $html);
+        $this->assertStringContainsString('Pagar de otra forma', $html);
+        $this->assertStringNotContainsString('ES9121000418450200051332', $html, 'el IBAN no viaja en el formulario');
+
+        $url = $this->pulsarSiDelPanel($html, 'Celiaca');
+        $this->assertStringContainsString('msg=inscrita_pago', $url);
+        $regs = $this->crm->writesTo('stic_Registrations');
+        $this->assertCount(1, $regs);
+        $this->assertSame('confirmed', $regs[0]['data']['status']);
+        $this->assertSame('c1', $regs[0]['data']['stic_registrations_contactscontacts_ida']);
+        $this->assertSame('Celiaca', $regs[0]['data']['special_needs_description']);
+        $this->assertSame('del-cs', $regs[0]['data']['assigned_user_id']);
+        $coms = $this->crm->writesTo('stic_Payment_Commitments');
+        $this->assertCount(1, $coms, 'un compromiso, y solo uno');
+        $this->assertSame('direct_debit', $coms[0]['data']['payment_method']);
+        $this->assertSame('ES9121000418450200051332', $coms[0]['data']['bank_account'], 'la cuenta la lee el servidor');
+        $this->assertSame('10', $coms[0]['data']['amount']);
+    }
+
+    public function test_un_toque_tras_un_no_reaprovecha_la_inscripcion_y_cobra()
+    {
+        $this->conCuentaGuardada();
+        $this->crm->events['ev-1'] = $this->eventoSiNoDePago();
+        $this->crm->registrations['r-no'] = array('id' => 'r-no', 'status' => 'not_participate', 'stic_registrations_stic_eventsstic_events_ida' => 'ev-1');
+        $this->crm->myRegs['r-no'] = 'not_participate';
+        $rapido = sticpa_event_answer_quick_pay($this->crm, $this->nvl($this->crm->events['ev-1']));
+        $html = sticpa_event_answer_pay_panel_html('ev-1', 'no', '', true, 10.0, '', $rapido);
+        $this->assertStringContainsString('He cambiado de idea: vamos', $html);
+        $this->pulsarSiDelPanel($html);
+        $regs = $this->crm->writesTo('stic_Registrations');
+        $this->assertCount(1, $regs);
+        $this->assertSame('r-no', $regs[0]['id']);
+        $this->assertSame('confirmed', $regs[0]['data']['status']);
+        $this->assertCount(1, $this->crm->writesTo('stic_Payment_Commitments'));
+    }
+
+    public function test_sin_un_toque_si_hay_preguntas_fwa_otra_forma_de_pago_o_no_es_sino()
+    {
+        $this->conCuentaGuardada();
+        $nvl = function ($extra) { return $this->nvl($this->eventoSiNoDePago($extra)); };
+        $this->assertNotNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array())));
+        $this->assertNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array('ajmcm_pregunta_1_c' => '¿Vendrán familiares?'))), 'con preguntas, el formulario');
+        $this->assertNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array('ajmcm_fwa_url_c' => 'https://crm.example/form'))), 'con FWA, el FWA');
+        $this->assertNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array('ajmcm_modo_respuesta_c' => 'inscripcion'))), 'Tortosa y los normales, nada');
+        $this->assertNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array('price' => '0'))), 'sin precio no hay nada que cobrar');
+        $this->assertNotNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array('ajmcm_fwa_url_c' => 'http://'))), 'un «http://» suelto no es un FWA');
+
+        $this->crm->contacts['c1']['ajmcm_forma_pago_c'] = 'bizum';
+        $this->assertNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array())), 'sin domiciliación guardada, se elige');
+        $this->crm->contacts['c1']['ajmcm_forma_pago_c'] = 'cargo_cuenta';
+        $this->crm->contacts['c1']['ajmcm_iban_c'] = 'ES9121000418450200051333';
+        $this->assertNull(sticpa_event_answer_quick_pay($this->crm, $nvl(array())), 'con un IBAN malo, se elige');
+
+        $html = sticpa_event_answer_pay_panel_html('ev-1', '', '', true, 10.0, '', null);
+        $this->assertStringNotContainsString('stic-sino-rapido', $html);
+        $this->assertStringContainsString('Sí, vamos: apuntarme', $html);
+    }
+
+    public function test_con_preguntas_como_tortosa_el_formulario_de_siempre_trae_la_domiciliacion_guardada_elegida()
+    {
+        $this->conCuentaGuardada();
+        $cuenta = sticpa_registration_saved_account($this->crm);
+        $this->assertNotNull($cuenta);
+        $campos = sticpa_registration_payment_form_fields(10.0, sticpa_registration_payment_methods($this->crm), $cuenta);
+        $this->assertStringContainsString("value='direct_debit' required checked", $campos[0]['html']);
+        $this->assertStringContainsString('Pagar de otra forma', $campos[0]['html']);
+    }
 }

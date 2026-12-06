@@ -2192,6 +2192,52 @@ function sticpa_event_answer_panel_html($eventId, $answer, $note, $abierto, $mot
     return $html . "</div>";
 }
 
+/** Los campos que manda el «Sí, vamos» de un solo toque (se firman tal cual). */
+function sticpa_event_answer_quick_fields()
+{
+    return array('id', 'stic_registrations_stic_eventsstic_events_ida', 'status', 'participation_type', 'attendees',
+        'sticpa_pago_metodo', 'sticpa_comentarios');
+}
+
+/**
+ * ¿Se puede decir «sí» de UN SOLO TOQUE en un sí/no con precio? (06/12/2026)
+ *
+ * Solo si no hay nada que preguntar: el evento no tiene preguntas ni formulario
+ * web avanzado, el CRM tiene la domiciliación y quien paga (o la persona) ya
+ * tiene guardada «Domiciliación» con un IBAN SEPA válido. Entonces el «sí» se
+ * guarda directamente por el alta de siempre (`stic-action=create`), que vuelve
+ * a comprobarlo todo y lee la cuenta en el servidor. Si falta cualquier cosa,
+ * null: el «sí» lleva al formulario de inscripción.
+ *
+ * @return array|null mask (cuenta tapada), titular.
+ */
+function sticpa_event_answer_quick_pay($objSCP, $eventNvl)
+{
+    if ($objSCP === null || !$eventNvl || sticpa_event_answer_mode($eventNvl) !== 'si_no_pago') {
+        return null;
+    }
+    if (!empty(sticpa_event_questions($eventNvl, sticpa_registration_definition($objSCP)))) {
+        return null;
+    }
+    if (function_exists('sticpa_event_fwa_field') && function_exists('sticpa_event_fwa_url')) {
+        $campoFwa = sticpa_event_fwa_field();
+        if (sticpa_event_fwa_url($eventNvl->$campoFwa->value ?? '') !== '') {
+            return null;
+        }
+    }
+    if (!isset(sticpa_registration_payment_methods($objSCP)['direct_debit'])) {
+        return null;
+    }
+    $cuenta = sticpa_registration_saved_account($objSCP);
+    if ($cuenta === null) {
+        return null;
+    }
+    return array(
+        'mask' => function_exists('sticpa_fp_mask') ? (string) sticpa_fp_mask($cuenta['iban']) : '',
+        'titular' => (string) ($cuenta['titular'] ?? ''),
+    );
+}
+
 /**
  * El panel de un sí/no CON PRECIO (`si_no_pago`): «Sí, vamos» no guarda nada,
  * lleva a la inscripción de siempre (donde se elige cómo pagar); «No podemos»
@@ -2201,7 +2247,7 @@ function sticpa_event_answer_panel_html($eventId, $answer, $note, $abierto, $mot
  * @param string $answer `no` o `` (el «sí» es una inscripción de verdad).
  * @param float  $price  El precio, para decirlo antes de que pulse.
  */
-function sticpa_event_answer_pay_panel_html($eventId, $answer, $note, $abierto, $price, $motivo = '')
+function sticpa_event_answer_pay_panel_html($eventId, $answer, $note, $abierto, $price, $motivo = '', $rapido = null)
 {
     $viendoA = function_exists('sticpa_viendo_a_nombre') ? sticpa_viendo_a_nombre() : '';
     if ($answer === 'no') {
@@ -2230,14 +2276,45 @@ function sticpa_event_answer_pay_panel_html($eventId, $answer, $note, $abierto, 
     $precio = sticpa_event_answer_price_label($price);
     $apuntarse = '?internalpage=single_stic_registrations&action=create&from=stic_events&id=' . rawurlencode((string) $eventId);
     $base = strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '?');
-    $html .= "<p class='stic-sino-cambiar'>"
-        . esc_html(sprintf(
-            /* translators: %s: precio, p. ej. «10 €» */
-            __('Esta actividad cuesta %s: si vienes, te apuntas y eliges cómo pagar.', 'sticpa'),
-            $precio
-        )) . "</p>";
-    $html .= "<a class='stic-rec-btn stic-rec-btn--primary stic-sino-si' href='" . esc_url($apuntarse) . "'>"
-        . esc_html($answer === 'no' ? __('He cambiado de idea: apuntarme', 'sticpa') : __('Sí, vamos: apuntarme', 'sticpa')) . "</a>";
+    if (is_array($rapido)) {
+        // UN SOLO TOQUE: sin preguntas y con la domiciliación ya guardada, el
+        // «sí» se guarda aquí mismo por el alta de siempre (que lo comprueba todo
+        // otra vez y lee la cuenta en el servidor, nunca de este formulario).
+        $cuentaTxt = $rapido['mask'] . (($rapido['titular'] ?? '') !== '' ? ' · ' . $rapido['titular'] : '');
+        $html .= "<form class='stic-sino-form stic-sino-rapido' method='post' action='" . esc_url(home_url() . '/wp-admin/admin-post.php') . "'>"
+            . "<input type='hidden' name='action' value='single_stic_registrations'>"
+            . "<input type='hidden' name='stic-action' value='create'>"
+            . "<input type='hidden' name='id' value=''>"
+            . "<input type='hidden' name='stic_registrations_stic_eventsstic_events_ida' value='" . esc_attr((string) $eventId) . "'>"
+            . "<input type='hidden' name='status' value='confirmed'>"
+            . "<input type='hidden' name='participation_type' value='attendant'>"
+            . "<input type='hidden' name='attendees' value='1'>"
+            . "<input type='hidden' name='sticpa_pago_metodo' value='direct_debit'>"
+            . "<input type='hidden' name='scp_current_url' value='" . esc_attr($base . '?internalpage=single_stic_registrations') . "'>"
+            . sticpa_form_fields_input('single_stic_registrations', sticpa_event_answer_quick_fields())
+            . "<p class='stic-sino-cambiar'>" . esc_html(sprintf(
+                /* translators: 1: precio («10 €»), 2: cuenta tapada y titular */
+                __('Si vienes, se pagan %1$s por domiciliación en tu cuenta %2$s.', 'sticpa'),
+                $precio, $cuentaTxt
+            )) . "</p>"
+            . "<label class='stic-sino-label' for='sticpa_comentarios'>" . esc_html__('Comentarios, necesidades, avisos…', 'sticpa') . "</label>"
+            . "<textarea id='sticpa_comentarios' name='sticpa_comentarios' rows='2' maxlength='" . (int) sticpa_registration_text_max() . "'"
+            . " placeholder='" . esc_attr__('Alergias, medicación… (opcional)', 'sticpa') . "'></textarea>"
+            . "<div class='stic-sino-botones stic-sino-botones--uno'>"
+            . "<button type='submit' class='stic-rec-btn stic-rec-btn--primary stic-sino-si'>"
+            . esc_html($answer === 'no' ? __('He cambiado de idea: vamos', 'sticpa') : __('Sí, vamos', 'sticpa')) . "</button>"
+            . "</div></form>"
+            . "<p class='stic-sino-cambiar'><a href='" . esc_url($apuntarse) . "'>" . esc_html__('Pagar de otra forma', 'sticpa') . "</a></p>";
+    } else {
+        $html .= "<p class='stic-sino-cambiar'>"
+            . esc_html(sprintf(
+                /* translators: %s: precio, p. ej. «10 €» */
+                __('Esta actividad cuesta %s: si vienes, te apuntas y eliges cómo pagar.', 'sticpa'),
+                $precio
+            )) . "</p>";
+        $html .= "<a class='stic-rec-btn stic-rec-btn--primary stic-sino-si' href='" . esc_url($apuntarse) . "'>"
+            . esc_html($answer === 'no' ? __('He cambiado de idea: apuntarme', 'sticpa') : __('Sí, vamos: apuntarme', 'sticpa')) . "</a>";
+    }
     // El «no» va plegado: lo normal es apuntarse, y no hay que pulsar «no» sin querer.
     $html .= "<details class='stic-sino-modificar'><summary class='stic-rec-btn stic-rec-btn--ghost'>"
         . "<span>" . esc_html($answer === 'no' ? __('Cambiar mi comentario', 'sticpa') : __('No podemos venir', 'sticpa')) . "</span></summary>"
