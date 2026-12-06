@@ -837,6 +837,25 @@ function prefix_admin_single_stic_registrations()
         if ($delegacion !== '') {
             $moduleData['assigned_user_id'] = $delegacion;
         }
+
+        // SÍ/NO DE PAGO (06/12/2026, EVENTOS.md §10.7): quien dijo «no» y ahora
+        // se apunta reaprovecha SU inscripción (que pasa a confirmada y sigue
+        // por el cobro de siempre) en vez de crear una segunda. Solo un «No
+        // participa» y solo de la persona de la sesión (la búsqueda es entre las
+        // suyas); una baja vieja sigue como en cualquier evento (alta nueva).
+        if ($regId === '' && $eventId !== '' && $eventNvl
+            && function_exists('sticpa_event_answer_mode') && sticpa_event_answer_mode($eventNvl) === 'si_no_pago') {
+            $previa = sticpa_event_answer_find($objSCP, $eventId, true);
+            if ($previa && strtolower(trim((string) $previa['status'])) === 'not_participate') {
+                $moduleData['id'] = $previa['id'];
+                $moduleData['status'] = 'confirmed';
+                unset(
+                    $moduleData['stic_registrations_contactscontacts_ida'],
+                    $moduleData['stic_registrations_accountsaccounts_ida'],
+                    $moduleData['stic_registrations_stic_eventsstic_events_ida']
+                );
+            }
+        }
     }
 
     $isUpdate = $objSCP->set_entry($moduleName, $moduleData);

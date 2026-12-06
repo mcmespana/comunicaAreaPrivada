@@ -925,7 +925,7 @@ function sticpa_events_cards($models, $statusMap = array())
             // Fuera del plazo no se ofrece «Inscribirme»: el botón que lleva a
             // un formulario que va a rechazarte es peor que no tener botón.
             // Un evento de sí/no no se «inscribe»: se contesta en su ficha.
-            if (($event['modo'] ?? '') === 'si_no') {
+            if (function_exists('sticpa_event_answer_is_si_no') && sticpa_event_answer_is_si_no($event['modo'] ?? '')) {
                 $actions[] = array('label' => __('Responder', 'sticpa'), 'url' => $detailUrl, 'primary' => true);
             } else {
                 $actions[] = array('label' => __('Inscribirme', 'sticpa'), 'url' => $signUpUrl, 'primary' => true);
@@ -1034,7 +1034,12 @@ function sticpa_event_detail_html($event, $statusLabel = '', $canSignUp = true, 
     $blockNote = trim((string) $blockNote);
     $notes = array();
     $panelSection = null;
-    if (is_array($answerPanel) && !$event['is_past']) {
+    if (is_array($answerPanel) && !$event['is_past'] && !empty($answerPanel['solo_nota'])) {
+        // Sí/no de pago con plaza: no hay panel (se ve la inscripción), solo el aviso.
+        if (!empty($answerPanel['note'])) {
+            $notes[] = $answerPanel['note'];
+        }
+    } elseif (is_array($answerPanel) && !$event['is_past']) {
         // Sí/no: el panel sustituye al botón «Inscribirme».
         $canSignUp = true;
         $blockNote = '';

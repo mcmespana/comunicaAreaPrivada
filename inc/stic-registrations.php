@@ -1713,7 +1713,10 @@ function sticpa_registration_manage_rights($status, $eventNvl, $regDefinition)
     // (§10.6): se cambia la respuesta, y los comentarios con ella, en la ficha de
     // la actividad. Por eso ni el formulario de modificar ni cancelar valen
     // aquí —también lo rechaza el handler, que usa esta misma función—.
-    if (($event['modo'] ?? '') === 'si_no' && !empty($event['id'])) {
+    // En el sí/no de pago, la inscripción que cuenta se gestiona como siempre
+    // (con su pago); solo el «No participa» se cambia desde la ficha.
+    $esNoDePago = ($event['modo'] ?? '') === 'si_no_pago' && strtolower(trim((string) $status)) === 'not_participate';
+    if ((($event['modo'] ?? '') === 'si_no' || $esNoDePago) && !empty($event['id'])) {
         return array(
             'editar' => false,
             'cancelar' => false,
@@ -1940,8 +1943,10 @@ document.addEventListener("DOMContentLoaded", function(event) {
        crea otra (una sola por persona y evento).
      · Las necesidades especiales se llaman «Comentarios, necesidades,
        avisos…» y se piden con el sí y con el no.
-     · Con PRECIO no hay modo sí/no: un «sí» no tiene por dónde pagar, así que
-       se vuelve a la inscripción de siempre (el pago no se toca desde aquí).
+     · Con PRECIO es el sí/no «de pago» (`si_no_pago`, 06/12/2026): el «no» se
+       anota aquí sin cobro; el «sí» lleva a la inscripción de siempre, que es
+       la que cobra (el pago no se toca desde aquí). Quien dijo «no» y luego
+       dice «sí» reaprovecha SU inscripción (sin duplicar).
    El guard de verdad (audiencia, plazo, firma) está en
    sticpa_handle_event_answer(); la pantalla es cortesía.
    ========================================================================== */
@@ -1968,7 +1973,24 @@ function sticpa_event_answer_mode($eventNvl)
     if ($valor !== 'si_no') {
         return 'inscripcion';
     }
-    return sticpa_event_price($eventNvl) > 0 ? 'inscripcion' : 'si_no';
+    // Con PRECIO (decidido el 06/12/2026): sí/no «de pago». El «no» se anota
+    // aquí, sin cobro; el «sí» pasa por la inscripción de siempre (que es la
+    // que sabe cobrar). Antes, un evento con precio volvía a la inscripción
+    // normal y no se podía recoger el «no».
+    return sticpa_event_price($eventNvl) > 0 ? 'si_no_pago' : 'si_no';
+}
+
+/** ¿Es un evento de sí/no, con o sin precio? (`si_no` o `si_no_pago`). */
+function sticpa_event_answer_is_si_no($modo)
+{
+    return in_array((string) $modo, array('si_no', 'si_no_pago'), true);
+}
+
+/** «10» o «12,50»: el precio como se lee en pantalla. */
+function sticpa_event_answer_price_label($price)
+{
+    $txt = number_format((float) $price, 2, ',', '');
+    return preg_replace('/,00$/', '', $txt) . ' €';
 }
 
 /** El estado de inscripción de cada respuesta: el sí, `confirmed`; el no, `not_participate` («No participa»). */
@@ -2088,6 +2110,8 @@ function sticpa_event_answer_saved_note($msg)
                 /* translators: %s: nombre de pila del participante */
                 ? sprintf(__('Anotado: %s no puede venir. Gracias por avisar.', 'sticpa'), $viendoA)
                 : __('Anotado: no puedes venir. Gracias por avisar.', 'sticpa'));
+        case 'sino_inscrita':
+            return array('tone' => 'warn', 'text' => __('Ya tienes plaza en esta actividad. Para decir que no puedes venir, cancela tu inscripción desde «Mi inscripción».', 'sticpa'));
         case 'sino_cerrada':
             return array('tone' => 'warn', 'text' => __('No se ha podido guardar: el plazo ya ha terminado o esta actividad no es para ti. Si lo necesitas, habla con tu delegación.', 'sticpa'));
         case 'sino_error':
@@ -2169,6 +2193,72 @@ function sticpa_event_answer_panel_html($eventId, $answer, $note, $abierto, $mot
 }
 
 /**
+ * El panel de un sí/no CON PRECIO (`si_no_pago`): «Sí, vamos» no guarda nada,
+ * lleva a la inscripción de siempre (donde se elige cómo pagar); «No podemos»
+ * anota el no, sin cobro, con sus comentarios. Quien ya tiene plaza no ve este
+ * panel (ve su inscripción), y quien dijo «no» puede apuntarse hasta el cierre.
+ *
+ * @param string $answer `no` o `` (el «sí» es una inscripción de verdad).
+ * @param float  $price  El precio, para decirlo antes de que pulse.
+ */
+function sticpa_event_answer_pay_panel_html($eventId, $answer, $note, $abierto, $price, $motivo = '')
+{
+    $viendoA = function_exists('sticpa_viendo_a_nombre') ? sticpa_viendo_a_nombre() : '';
+    if ($answer === 'no') {
+        $estado = ($viendoA !== '')
+            /* translators: %s: nombre de pila del participante */
+            ? sprintf(__('%s no puede venir.', 'sticpa'), $viendoA)
+            : __('Has dicho que no puedes venir.', 'sticpa');
+    } else {
+        $estado = ($viendoA !== '')
+            /* translators: %s: nombre de pila del participante */
+            ? sprintf(__('¿Viene %s? Contéstanos, nos ayuda a organizarlo.', 'sticpa'), $viendoA)
+            : __('¿Vienes? Contéstanos, nos ayuda a organizarlo.', 'sticpa');
+    }
+    $html = "<div class='stic-sino stic-sino--pago' data-answer='" . esc_attr($answer) . "'>";
+    $html .= "<p class='stic-sino-estado" . ($answer !== '' ? ' stic-sino-estado--' . esc_attr($answer) : '') . "'>" . esc_html($estado) . "</p>";
+    if ($answer === 'no' && $note !== '') {
+        $html .= "<p class='stic-sino-nota-leida'>" . esc_html($note) . "</p>";
+    }
+    if (!$abierto) {
+        if ($motivo !== '') {
+            $html .= "<p class='stic-sino-motivo'>" . esc_html($motivo) . "</p>";
+        }
+        return $html . "</div>";
+    }
+
+    $precio = sticpa_event_answer_price_label($price);
+    $apuntarse = '?internalpage=single_stic_registrations&action=create&from=stic_events&id=' . rawurlencode((string) $eventId);
+    $base = strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '?');
+    $html .= "<p class='stic-sino-cambiar'>"
+        . esc_html(sprintf(
+            /* translators: %s: precio, p. ej. «10 €» */
+            __('Esta actividad cuesta %s: si vienes, te apuntas y eliges cómo pagar.', 'sticpa'),
+            $precio
+        )) . "</p>";
+    $html .= "<a class='stic-rec-btn stic-rec-btn--primary stic-sino-si' href='" . esc_url($apuntarse) . "'>"
+        . esc_html($answer === 'no' ? __('He cambiado de idea: apuntarme', 'sticpa') : __('Sí, vamos: apuntarme', 'sticpa')) . "</a>";
+    // El «no» va plegado: lo normal es apuntarse, y no hay que pulsar «no» sin querer.
+    $html .= "<details class='stic-sino-modificar'><summary class='stic-rec-btn stic-rec-btn--ghost'>"
+        . "<span>" . esc_html($answer === 'no' ? __('Cambiar mi comentario', 'sticpa') : __('No podemos venir', 'sticpa')) . "</span></summary>"
+        . "<form class='stic-sino-form' method='post' action='" . esc_url(home_url() . '/wp-admin/admin-post.php') . "'>"
+        . "<input type='hidden' name='action' value='single_stic_registrations'>"
+        . "<input type='hidden' name='stic-action' value='answer'>"
+        . "<input type='hidden' name='sticpa_event_id' value='" . esc_attr((string) $eventId) . "'>"
+        . "<input type='hidden' name='scp_current_url' value='" . esc_attr($base . '?internalpage=single_stic_events') . "'>"
+        . sticpa_form_fields_input('single_stic_registrations', array())
+        . "<label class='stic-sino-label' for='sticpa_answer_note'>" . esc_html__('Comentarios, avisos…', 'sticpa') . "</label>"
+        . "<textarea id='sticpa_answer_note' name='sticpa_answer_note' rows='3' maxlength='" . (int) sticpa_event_answer_note_max() . "'"
+        . " placeholder='" . esc_attr__('Si quieres contarnos por qué no podéis venir (opcional)', 'sticpa') . "'>"
+        . esc_textarea($answer === 'no' ? $note : '') . "</textarea>"
+        . "<div class='stic-sino-botones'>"
+        . "<button type='submit' name='sticpa_answer' value='no' class='stic-rec-btn stic-rec-btn--ghost stic-sino-no' aria-pressed='" . ($answer === 'no' ? 'true' : 'false') . "'>"
+        . esc_html__('No podemos', 'sticpa') . "</button>"
+        . "</div></form></details>";
+    return $html . "</div>";
+}
+
+/**
  * EL GUARD Y EL GUARDADO de «Sí, vamos» / «No podemos». Siempre termina en una
  * redirección a la ficha del evento (con `msg`).
  *
@@ -2206,8 +2296,15 @@ function sticpa_handle_event_answer($objSCP)
         exit;
     }
     // Un evento que no es de sí/no se contesta inscribiéndose, como siempre.
-    if (sticpa_event_answer_mode($eventNvl) !== 'si_no') {
-        wp_safe_redirect(sticpa_return_path() . '?internalpage=single_stic_registrations&action=create&from=stic_events&id=' . urlencode($eventId));
+    $modo = sticpa_event_answer_mode($eventNvl);
+    $inscribirseUrl = sticpa_return_path() . '?internalpage=single_stic_registrations&action=create&from=stic_events&id=' . urlencode($eventId);
+    if (!sticpa_event_answer_is_si_no($modo)) {
+        wp_safe_redirect($inscribirseUrl);
+        exit;
+    }
+    // Sí/no de PAGO: el «sí» no se guarda aquí (no sabe cobrar), es la inscripción de siempre.
+    if ($modo === 'si_no_pago' && $answer === 'yes') {
+        wp_safe_redirect($inscribirseUrl);
         exit;
     }
     // Audiencia y plazo: el guard de verdad.
@@ -2228,6 +2325,12 @@ function sticpa_handle_event_answer($objSCP)
         'special_needs_description' => $note,
     );
     $existente = sticpa_event_answer_find($objSCP, $eventId, true);
+    // Con pago, quien YA tiene plaza no la pierde por un «no» suelto: tiene
+    // un compromiso y pagos colgando. Para eso, «Cancelar mi inscripción».
+    if ($modo === 'si_no_pago' && $existente && $existente['answer'] === 'yes') {
+        wp_safe_redirect($fichaUrl . '&msg=sino_inscrita');
+        exit;
+    }
     if ($existente) {
         $datos['id'] = $existente['id'];
     } else {
