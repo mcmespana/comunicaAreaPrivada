@@ -679,6 +679,88 @@ function sticpa_pl_coord_scope_label($scope)
     return ($etapa !== '') ? $etapa : $segmento;
 }
 
+/*
+ * UNA LISTA DE MONITORES POR ETAPA (06/12/2026).
+ *
+ * MIC y COM tienen cada uno su evento y sus sesiones. Hasta hoy, quien coordina
+ * toda la delegación pasaba la lista de monitores del sábado sobre el primer
+ * evento que hubiera (COM), así que los monitores del MIC acababan inscritos y
+ * puntuando en el COM, y su ficha —que mira el evento de quien la abre— no
+ * encontraba las asistencias que les había marcado la coordinación del MIC.
+ *
+ * Ahora cada monitor va SIEMPRE contra el evento de su etapa (la de su grupo de
+ * curso más bajo, la misma que le da su sección en la lista), lo pase quien lo
+ * pase y lo mire quien lo mire. Quien coordina toda la delegación elige la
+ * etapa en un selector. Los que no van por grupos (Apoyo, Najar, sin grupo…)
+ * no tienen etapa: salen en la lista por defecto —la del alcance, o la primera
+ * de COM, MIC, LC—, como hace la MCM App (`getMonitorsRoll` del middleware).
+ *
+ * Lógica pura: entran el alcance, los eventos y los monitores, salen eventos.
+ */
+
+/** El evento de la lista por defecto: el de la etapa del alcance o, sin ella, el primero de COM, MIC, LC. */
+function sticpa_pl_monitor_default_event($scope, $events)
+{
+    $etapa = (is_array($scope) && isset($scope['etapa'])) ? (string) $scope['etapa'] : '';
+    if ($etapa !== '' && isset($events[$etapa])) {
+        return $events[$etapa];
+    }
+    foreach (array('COM', 'MIC', 'LC') as $e) {
+        if (isset($events[$e])) {
+            return $events[$e];
+        }
+    }
+    return null;
+}
+
+/**
+ * El evento contra el que se pasa lista de un monitor los sábados: el de SU
+ * etapa; sin etapa (o sin evento de su etapa), el de la lista por defecto.
+ * `$m` es una fila de sticpa_pl_coord_monitors().
+ */
+function sticpa_pl_monitor_event($m, $scope, $events)
+{
+    $etapa = '';
+    if (is_array($m) && !empty($m['groups']) && empty($m['opcional'])) {
+        $etapa = isset($m['etapa']) ? (string) $m['etapa'] : '';
+    }
+    if ($etapa !== '' && isset($events[$etapa])) {
+        return $events[$etapa];
+    }
+    return sticpa_pl_monitor_default_event($scope, $events);
+}
+
+/**
+ * Las listas semanales de monitores que hay para este alcance: etapa => evento,
+ * en el orden MIC, COM, LC y una sola por evento (con el modelo antiguo, un
+ * evento para MIC y COM, sale una lista). Solo las etapas con algún monitor, y
+ * siempre la de por defecto, que es donde van los que no tienen etapa.
+ */
+function sticpa_pl_monitor_lists($scope, $events, $monitors)
+{
+    $default = sticpa_pl_monitor_default_event($scope, $events);
+    if ($default === null) {
+        return array();
+    }
+    $hace = array($default['id'] => true);
+    foreach ((array) $monitors as $m) {
+        $ev = sticpa_pl_monitor_event($m, $scope, $events);
+        if ($ev !== null) {
+            $hace[$ev['id']] = true;
+        }
+    }
+    $out = array();
+    $puestos = array();
+    foreach (array('MIC', 'COM', 'LC') as $e) {
+        if (!isset($events[$e]) || !isset($hace[$events[$e]['id']]) || isset($puestos[$events[$e]['id']])) {
+            continue;
+        }
+        $puestos[$events[$e]['id']] = true;
+        $out[$e] = $events[$e];
+    }
+    return $out;
+}
+
 // ===========================================================================
 // SEGUIMIENTOS DE MONITORES
 // ---------------------------------------------------------------------------

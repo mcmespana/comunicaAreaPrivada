@@ -194,21 +194,12 @@ if ($ultima['total'] > 0) {
     $metaResumen = implode(' · ', $bits);
 }
 
-/* La lista de monitores de la última sesión celebrada: del evento de la etapa
- * del alcance, o del primero que haya, como la propia pantalla de la lista. */
+/* La lista de monitores de la última sesión celebrada: la de por defecto, la
+ * que abre la pantalla de la lista (con una lista por etapa, la del alcance o
+ * la primera de COM, MIC, LC; ver sticpa_pl_monitor_lists()). */
 $metaMonitores = __('Quién ha venido el sábado', 'sticpa');
 if ($isCoord) {
-    $evMon = null;
-    if ($scope['etapa'] !== '' && isset($events[$scope['etapa']])) {
-        $evMon = $events[$scope['etapa']];
-    } else {
-        foreach (array('COM', 'MIC', 'LC') as $e) {
-            if (isset($events[$e])) {
-                $evMon = $events[$e];
-                break;
-            }
-        }
-    }
+    $evMon = sticpa_pl_monitor_default_event($scope, $events);
     $pasadas = $evMon ? sticpa_pl_elapsed_sessions(sticpa_pl_event_sessions($objSCP, $evMon['id'])) : array();
     $ultimaMon = empty($pasadas) ? null : end($pasadas);
     if ($ultimaMon !== null) {

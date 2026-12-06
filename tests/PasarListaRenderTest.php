@@ -108,6 +108,8 @@ class FakeSCP
      *  y Burriana: mismo sábado, sesiones distintas). Por defecto un solo evento
      *  para las dos etapas. La lista del MIC (g3) cuelga de la sesión `mi1`. */
     public $eventosSeparados = false;
+    /** De qué eventos se han pedido las inscripciones (la lista por etapa, 06/12/2026). */
+    public $inscripcionesPedidas = array();
 
     /** Cuando es true, la delegación tiene además EVENTOS de salida (pasar
      *  lista en el autobús, inc/stic-pasar-lista-eventos.php): una convivencia
@@ -1127,6 +1129,7 @@ class FakeSCP
 
             case 'stic_Events:stic_registrations_stic_events':
                 $evento = isset($p['module_id']) ? (string) $p['module_id'] : '';
+                $this->inscripcionesPedidas[$evento] = true;
                 // Las que ha creado el plugin, con la forma real: el contacto
                 // en el campo plano (esta instancia no devuelve el anidado).
                 $creadas = array();
@@ -4506,6 +4509,104 @@ final class PasarListaRenderTest extends TestCase
         $this->assertStringContainsString('Listas del M1', $html);
         $this->assertMatchesRegularExpression('/Listas del M1.*?1 de 1/s', $html);
         $this->assertStringNotContainsString('Sin lista', $html);
+    }
+
+    /**
+     * UNA LISTA DE MONITORES POR ETAPA (06/12/2026). Con MIC y COM en eventos
+     * separados, quien coordina toda la delegación pasaba la lista del sábado
+     * sobre el COM y los monitores del MIC acababan inscritos en el COM. Ahora
+     * elige la etapa: por defecto COM (con Apoyo y los sin grupo), y en la del
+     * MIC salen los del MIC, contra las sesiones del MIC.
+     */
+    public function test_toda_la_delegacion_tiene_una_lista_de_monitores_por_etapa()
+    {
+        $this->scp->eventosSeparados = true;
+        $this->scp->coordEtapa = '';
+        $_REQUEST = array();
+        $com = $this->render('single_stic_pasar_lista_monitores');
+
+        $this->assertStringContainsString('pl-etapa-tabs', $com);
+        $this->assertMatchesRegularExpression('/<a class="pl-etapa-tab is-current"[^>]*>COM<\/a>/', $com);
+        $this->assertStringContainsString('etapa=MIC', $com);
+        $this->assertStringContainsString('data-contact="m1"', $com);
+        $this->assertStringNotContainsString('data-contact="m10"', $com);
+        $this->assertArrayHasKey('ev-com', $this->scp->inscripcionesPedidas);
+        $this->assertArrayNotHasKey('ev-mic', $this->scp->inscripcionesPedidas);
+
+        $this->scp->inscripcionesPedidas = array();
+        $_REQUEST = array('etapa' => 'MIC');
+        $mic = $this->render('single_stic_pasar_lista_monitores');
+
+        $this->assertMatchesRegularExpression('/<a class="pl-etapa-tab is-current"[^>]*>MIC<\/a>/', $mic);
+        $this->assertStringContainsString('data-contact="m10"', $mic);
+        $this->assertStringNotContainsString('data-contact="m1"', $mic);
+        $this->assertArrayHasKey('ev-mic', $this->scp->inscripcionesPedidas);
+        $this->assertArrayNotHasKey('ev-com', $this->scp->inscripcionesPedidas);
+        // La cabecera dice de qué etapa es la lista.
+        $this->assertStringContainsString('<span class="pl-title-name">MIC</span>', $mic);
+    }
+
+    /** Guardar la lista del MIC inscribe a sus monitores en el evento del MIC, no en el COM. */
+    public function test_guardar_la_lista_del_mic_inscribe_en_el_evento_del_mic()
+    {
+        $this->scp->eventosSeparados = true;
+        $this->scp->coordEtapa = '';
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_REQUEST = array('etapa' => 'MIC', 'sesion' => 'mi1');
+        $_POST = array(
+            'pl_action' => 'save',
+            'pl_nonce' => wp_create_nonce('pl_monitores'),
+            'pl_marks' => json_encode(array('m10' => 'no_unjustified')),
+        );
+        $this->render('single_stic_pasar_lista_monitores');
+
+        $regs = array_values(array_filter($this->scp->writes, function ($w) {
+            return $w['module'] === 'stic_Registrations';
+        }));
+        $this->assertNotEmpty($regs);
+        foreach ($regs as $r) {
+            $this->assertSame('ev-mic', $r['data']['stic_registrations_stic_eventsstic_events_ida']);
+        }
+    }
+
+    /** Una etapa que no está en las listas no se cuela: se abre la de por defecto. */
+    public function test_una_etapa_inventada_abre_la_lista_por_defecto()
+    {
+        $this->scp->eventosSeparados = true;
+        $this->scp->coordEtapa = '';
+        $_REQUEST = array('etapa' => '<script>');
+        $html = $this->render('single_stic_pasar_lista_monitores');
+
+        $this->assertMatchesRegularExpression('/<a class="pl-etapa-tab is-current"[^>]*>COM<\/a>/', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+    }
+
+    /** Con un solo evento para MIC y COM (el modelo antiguo) no hay selector: una lista. */
+    public function test_con_un_evento_para_mic_y_com_no_hay_selector_de_etapa()
+    {
+        $this->scp->coordEtapa = '';
+        $_REQUEST = array();
+        $html = $this->render('single_stic_pasar_lista_monitores');
+
+        $this->assertStringNotContainsString('pl-etapa-tabs', $html);
+        $this->assertStringContainsString('data-contact="m1"', $html);
+        $this->assertStringContainsString('data-contact="m10"', $html);
+    }
+
+    /**
+     * LA FICHA MIRA LOS SÁBADOS EN EL EVENTO DE LA ETAPA DEL MONITOR, no en el
+     * de quien la abre: la de un monitor del MIC abierta desde toda la
+     * delegación iba al COM y no veía lo que le marcaba la coordinación del MIC.
+     */
+    public function test_la_ficha_mira_los_sabados_en_el_evento_de_su_etapa()
+    {
+        $this->scp->eventosSeparados = true;
+        $this->scp->coordEtapa = '';
+        $_REQUEST = array('monitor' => 'm10');
+        $this->render('single_stic_pasar_lista_monitor');
+
+        $this->assertArrayHasKey('ev-mic', $this->scp->inscripcionesPedidas);
+        $this->assertArrayNotHasKey('ev-com', $this->scp->inscripcionesPedidas);
     }
 
     /** En una reunión, el título es la reunión. */
