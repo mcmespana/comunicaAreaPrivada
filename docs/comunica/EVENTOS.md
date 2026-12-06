@@ -966,7 +966,7 @@ nadie: se contesta **sí o no**, y a la delegación le importa tanto saber quié
 
 | Pieza | Valor |
 |---|---|
-| Qué evento es así | `stic_Events.ajmcm_modo_respuesta_c = si_no` (vacío o `inscripcion` = inscripción de siempre) |
+| Qué evento es así | `stic_Events.ajmcm_modo_respuesta_c = si_no` (vacío o `inscripcion` = inscripción de siempre). **Con precio, ver §10.7** |
 | El «sí» | Inscripción en `confirmed`, como hoy (con el pago si lo hubiera) |
 | El «no» | Inscripción en **`not_participate`** («No participa»): queda registrado quién dijo que no. Cuenta como «no cuenta» para agenda y Pasar Lista (`sticpa_registration_counts()`) |
 | Las necesidades especiales | Se llaman «Comentarios, necesidades, avisos…» en estos eventos y se piden con el sí **y** con el no |
@@ -978,8 +978,8 @@ nadie: se contesta **sí o no**, y a la delegación le importa tanto saber quié
 
 **Cómo está hecho** (`inc/stic-registrations.php` §4, tests en `tests/EventAnswerTest.php`):
 
-- **Modo**: `sticpa_event_answer_mode($eventNvl)` → `si_no` solo si el campo vale `si_no` **y el evento no tiene precio** (un «sí» no tiene por dónde
-  pagar: con precio, vuelve la inscripción de siempre). Sin el campo en el CRM, vacío o un valor raro: lo de siempre. El campo se pide con los demás del
+- **Modo**: `sticpa_event_answer_mode($eventNvl)` → `si_no` si el campo vale `si_no` y el evento no tiene precio; **con precio, `si_no_pago`** (§10.7). Antes
+  (hasta el 06/12/2026) un evento con precio volvía a la inscripción de siempre, porque el «sí» de aquí no sabe cobrar. Sin el campo en el CRM, vacío o un valor raro: lo de siempre. El campo se pide con los demás del
   evento (`sticpa_event_wanted_fields()`) solo si existe.
 - **La ficha** (`pages/single_stic_events.php`): en vez de «Inscribirme», la sección «Tu respuesta» (`sticpa_event_answer_panel_html()`): lo que se ha
   contestado («Has dicho que vienes» / «Lucía no puede venir»), la caja «Comentarios, necesidades, avisos…» (con lo ya escrito) y los botones «Sí, vamos» y
@@ -1000,3 +1000,32 @@ nadie: se contesta **sí o no**, y a la delegación le importa tanto saber quié
 - El listado **no recuerda** que dijiste «no»: ese evento sigue saliendo como «Responder» (saberlo costaría una consulta por evento). La ficha sí lo dice.
 - `ajmcm_modo_respuesta_c` + formulario web avanzado (`ajmcm_fwa_url_c`) en el mismo evento no tiene sentido; el modo sí/no no mira el FWA.
 - En la app MCM, hoy, un evento de sí/no se vería como una inscripción normal (ver `PENDIENTE-WEB-A-LA-APP.md`).
+
+### 10.7 Sí/no CON PRECIO (06/12/2026 — ✅ hecho; falta probarlo con el CRM real)
+
+Por qué hacía falta: el «sí» de §10.6 solo escribe una inscripción `confirmed`; no pregunta cómo se paga ni crea el compromiso con sus pagos. Por eso un
+evento con precio caía en la inscripción de siempre y no había dónde recoger el «no». Decidido el 06/12/2026 por el propietario: que se pueda tener precio **y**
+recoger el «no».
+
+**Cómo se enciende**: igual que el sí/no (`ajmcm_modo_respuesta_c = si_no`) **y** con `price` > 0. Sin tocar el CRM ni crear claves nuevas. Un evento con precio y
+modo `inscripcion` (o vacío) **no cambia nada** (el de Tortosa del 12/12/2026 sigue así).
+
+| Pieza | Qué pasa |
+|---|---|
+| Modo interno | `si_no_pago` (`sticpa_event_answer_mode()`); `sticpa_event_answer_is_si_no()` vale para los dos |
+| «Sí» | **No se guarda en el panel**: un botón «Sí, vamos: apuntarme» lleva a la inscripción de siempre (elegir cómo pagar, compromiso, pagos, tarjeta). Si el POST de «sí» llega al handler de respuesta, redirige a esa pantalla sin escribir nada |
+| «No» | Plegado tras «No podemos venir». Escribe la inscripción en `not_participate` con sus comentarios, **sin compromiso ni pagos**. Solo si no tiene ya plaza |
+| Ya tiene plaza | No ve el panel, ve su inscripción (con el pago). Un «no» suelto por POST se rechaza (`msg=sino_inscrita`): tiene compromiso y pagos colgando. Para decir que no, «Cancelar mi inscripción» (`dropped`, y se acaban sus compromisos) |
+| Dijo «no» y luego se apunta | **Reaprovecha su inscripción** (`not_participate` → `confirmed`) en `stic-action.php`, sin crear una segunda; después, el cobro de siempre. Solo un «No participa» y solo de la persona de la sesión; una baja vieja sigue como en cualquier evento (alta nueva) |
+| «Mi inscripción» | La que cuenta se gestiona como siempre (modificar, cancelar). El «No participa» solo lleva a «Cambiar mi respuesta» (`sticpa_registration_manage_rights()`) |
+| Listado | «Responder», como el sí/no |
+| Audiencia y plazo | Los mismos guards que el sí/no, también para el «no» |
+
+**Límites conocidos:**
+
+- **La MCM App y comunicaMiddleware no lo saben todavía** (ni el sí/no sin precio): la app pinta estos eventos como inscripción normal (ver
+  `mcmapp: docs/planes/area-nativa/PENDIENTE-WEB-A-LA-APP.md`). Hasta que se haga, el «no» solo se recoge en la web.
+- Comunica Tools impedía guardar un sí/no con precio (`event-setup.ts`): hay que levantar esa regla a la vez que se despliega esto.
+- Quien dice «no» no vuelve a aparecer como «Responder» en el listado (igual que el sí/no).
+- Falta probarlo con el CRM real (los tests usan un CRM de mentira): probar con un evento de prueba con precio, modo `si_no`, un «no», un «sí» después y comprobar
+  que queda UNA inscripción `confirmed` con su compromiso.

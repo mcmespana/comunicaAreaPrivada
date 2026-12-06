@@ -101,13 +101,22 @@ $web = function_exists('sticpa_event_web_view') ? sticpa_event_web_view($objSCP,
 // que ya se ha contestado, los comentarios y los dos botones. Si el plazo está
 // cerrado o no es para esta persona, solo se enseña lo contestado y el motivo.
 $answerPanel = null;
-if (($event['modo'] ?? '') === 'si_no' && empty($event['is_past']) && function_exists('sticpa_event_answer_panel_html')) {
-    $respuesta = sticpa_event_answer_find($objSCP, $eventId);
+$modoEvento = (string) ($event['modo'] ?? '');
+if (function_exists('sticpa_event_answer_is_si_no') && sticpa_event_answer_is_si_no($modoEvento) && empty($event['is_past']) && function_exists('sticpa_event_answer_panel_html')) {
     $abierto = empty($block['bloqueado']);
-    $answerPanel = array(
-        'html' => sticpa_event_answer_panel_html($eventId, $respuesta['answer'] ?? '', $respuesta['note'] ?? '', $abierto, $abierto ? '' : (string) $block['texto']),
-        'note' => sticpa_event_answer_saved_note($_REQUEST['msg'] ?? ''),
-    );
+    // Sí/no CON PRECIO: quien ya tiene plaza ve su inscripción (con el pago), no este panel.
+    if ($modoEvento === 'si_no_pago' && !$canSignUp) {
+        $answerPanel = array('html' => '', 'solo_nota' => true, 'note' => sticpa_event_answer_saved_note($_REQUEST['msg'] ?? ''));
+    } else {
+        $respuesta = sticpa_event_answer_find($objSCP, $eventId);
+        $panelHtml = ($modoEvento === 'si_no_pago')
+            ? sticpa_event_answer_pay_panel_html($eventId, $respuesta['answer'] ?? '', $respuesta['note'] ?? '', $abierto, sticpa_event_price($nvl), $abierto ? '' : (string) $block['texto'])
+            : sticpa_event_answer_panel_html($eventId, $respuesta['answer'] ?? '', $respuesta['note'] ?? '', $abierto, $abierto ? '' : (string) $block['texto']);
+        $answerPanel = array(
+            'html' => $panelHtml,
+            'note' => sticpa_event_answer_saved_note($_REQUEST['msg'] ?? ''),
+        );
+    }
 }
 
 $html .= sticpa_event_detail_html($event, $statusLabel, $canSignUp, $block['texto'], $web, $answerPanel);

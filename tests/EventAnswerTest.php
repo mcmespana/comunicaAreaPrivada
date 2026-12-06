@@ -30,7 +30,10 @@ if (!function_exists('wp_safe_redirect')) {
  *     (la que cuenta, un «No participa» anterior o una baja);
  *   · guardar fuera de plazo, sin la firma del formulario, en un evento que no es de sí/no o con un estado
  *     que el CRM no tiene;
- *   · que un evento de pago se salte el cobro (con precio no hay modo sí/no).
+ *   · que un evento de pago se salte el cobro: con precio es el sí/no «de pago» (06/12/2026): el «no» se
+ *     anota sin cobro y el «sí» no se guarda aquí, lleva a la inscripción de siempre;
+ *   · que quien dijo «no» y luego se apunta cree una segunda inscripción, o que un «no» suelto tire la plaza
+ *     (y el pago) de quien ya está apuntado.
  */
 class EventAnswerTest extends TestCase
 {
@@ -203,9 +206,17 @@ class EventAnswerTest extends TestCase
         $this->assertSame('inscripcion', sticpa_event_answer_mode($this->nvl($sin)), 'sin el campo en el CRM, lo de siempre');
     }
 
-    public function test_con_precio_no_hay_modo_si_no_porque_un_si_no_tiene_por_donde_pagar()
+    public function test_con_precio_el_si_no_es_de_pago_y_sin_precio_es_el_de_siempre()
     {
-        $this->assertSame('inscripcion', sticpa_event_answer_mode($this->nvl($this->evento(array('price' => '35.00')))));
+        $this->assertSame('si_no_pago', sticpa_event_answer_mode($this->nvl($this->evento(array('price' => '35.00')))));
+        $this->assertSame('si_no', sticpa_event_answer_mode($this->nvl($this->evento(array('price' => '0.00')))));
+        // Sin el modo, el precio no lo convierte en sí/no: la inscripción de siempre (Tortosa, 12/12/2026).
+        $this->assertSame('inscripcion', sticpa_event_answer_mode($this->nvl($this->evento(array('price' => '10.00', 'ajmcm_modo_respuesta_c' => 'inscripcion')))));
+        $this->assertTrue(sticpa_event_answer_is_si_no('si_no'));
+        $this->assertTrue(sticpa_event_answer_is_si_no('si_no_pago'));
+        $this->assertFalse(sticpa_event_answer_is_si_no('inscripcion'));
+        $this->assertSame('10 €', sticpa_event_answer_price_label(10.0));
+        $this->assertSame('12,50 €', sticpa_event_answer_price_label(12.5));
     }
 
     public function test_cada_respuesta_es_un_estado_y_un_no_no_es_no_haber_contestado()
@@ -542,5 +553,173 @@ class EventAnswerTest extends TestCase
 
         $normal = sticpa_event_view_model($this->nvl($this->evento(array('ajmcm_modo_respuesta_c' => 'inscripcion'))));
         $this->assertSame(array('Inscribirme'), array_column(sticpa_events_cards(array($normal))[0]['actions'], 'label'));
+    }
+
+    /* ---- Sí/no CON PRECIO (06/12/2026) ------------------------------------- */
+
+    private function eventoDePago(array $extra = array())
+    {
+        return $this->evento(array_merge(array('price' => '10.00'), $extra));
+    }
+
+    public function test_de_pago_el_no_se_anota_sin_tocar_ni_pagos_ni_compromisos()
+    {
+        $this->crm->events['ev-1'] = $this->eventoDePago();
+        $url = $this->responder(array('sticpa_answer' => 'no', 'sticpa_answer_note' => 'Estamos fuera'));
+        $this->assertStringContainsString('msg=sino_no', $url);
+        $regs = $this->crm->writesTo('stic_Registrations');
+        $this->assertCount(1, $regs);
+        $this->assertSame('not_participate', $regs[0]['data']['status']);
+        $this->assertSame('Estamos fuera', $regs[0]['data']['special_needs_description']);
+        $this->assertCount(1, $this->crm->writes, 'solo la inscripción: ni compromiso ni pago');
+    }
+
+    public function test_de_pago_el_si_no_se_guarda_aqui_lleva_a_la_inscripcion_de_siempre()
+    {
+        $this->crm->events['ev-1'] = $this->eventoDePago();
+        $url = $this->responder(array('sticpa_answer' => 'yes'));
+        $this->assertStringContainsString('internalpage=single_stic_registrations&action=create&from=stic_events&id=ev-1', $url);
+        $this->assertSame(array(), $this->crm->writes);
+    }
+
+    public function test_de_pago_un_no_suelto_no_tira_la_plaza_de_quien_ya_esta_apuntado()
+    {
+        $this->crm->events['ev-1'] = $this->eventoDePago();
+        $this->conInscripcion('r1', 'confirmed');
+        $url = $this->responder(array('sticpa_answer' => 'no'));
+        $this->assertStringContainsString('msg=sino_inscrita', $url);
+        $this->assertSame(array(), $this->crm->writes, 'tiene un compromiso y pagos colgando: se cancela desde «Mi inscripción»');
+        $this->assertSame('warn', sticpa_event_answer_saved_note('sino_inscrita')['tone']);
+    }
+
+    public function test_de_pago_tras_una_baja_el_no_reaprovecha_esa_inscripcion()
+    {
+        $this->crm->events['ev-1'] = $this->eventoDePago();
+        $this->conInscripcion('r1', 'dropped');
+        $this->responder(array('sticpa_answer' => 'no'));
+        $regs = $this->crm->writesTo('stic_Registrations');
+        $this->assertCount(1, $regs);
+        $this->assertSame('r1', $regs[0]['id']);
+        $this->assertSame('not_participate', $regs[0]['data']['status']);
+    }
+
+    public function test_de_pago_fuera_de_plazo_ni_el_no_se_guarda()
+    {
+        $this->crm->events['ev-1'] = $this->eventoDePago(array('ajmcm_end_inscripcion_c' => date('Y-m-d', strtotime('-2 days'))));
+        $this->assertStringContainsString('msg=sino_cerrada', $this->responder(array('sticpa_answer' => 'no')));
+        $this->assertSame(array(), $this->crm->writes);
+    }
+
+    /** El alta de siempre (con la firma del formulario de inscripción) de la persona de la sesión. */
+    private function apuntarse()
+    {
+        $fields = array(
+            'stic-action' => 'create', 'id' => '',
+            'stic_registrations_stic_eventsstic_events_ida' => 'ev-1',
+            'status' => 'confirmed', 'special_needs' => '0',
+        );
+        $_REQUEST = $fields;
+        $names = array_values(array_diff(array_keys($fields), array('stic-action', 'action', 'scp_current_url')));
+        $_REQUEST['stic_form_fields'] = sticpa_form_token('single_stic_registrations', $names);
+        $_REQUEST['scp_current_url'] = '/ap/?internalpage=single_stic_registrations';
+        try {
+            prefix_admin_single_stic_registrations();
+        } catch (StiRedirect $r) {
+            return $r->url;
+        }
+        $this->fail('el handler no redirigió');
+    }
+
+    public function test_de_pago_quien_dijo_no_y_se_apunta_reaprovecha_su_inscripcion_sin_duplicar()
+    {
+        require_once __DIR__ . '/../inc/stic-action.php';
+        $this->crm->events['ev-1'] = $this->eventoDePago();
+        $this->conInscripcion('r-no', 'not_participate');
+        $this->apuntarse();
+        $regs = $this->crm->writesTo('stic_Registrations');
+        $this->assertCount(1, $regs, 'una sola escritura, y a la inscripción que ya había');
+        $this->assertSame('r-no', $regs[0]['id']);
+        $this->assertSame('confirmed', $regs[0]['data']['status']);
+        $this->assertArrayNotHasKey('stic_registrations_contactscontacts_ida', $regs[0]['data']);
+        $this->assertArrayNotHasKey('stic_registrations_stic_eventsstic_events_ida', $regs[0]['data']);
+    }
+
+    public function test_de_pago_sin_un_no_previo_el_alta_es_la_de_siempre()
+    {
+        require_once __DIR__ . '/../inc/stic-action.php';
+        $this->crm->events['ev-1'] = $this->eventoDePago();
+        $this->apuntarse();
+        $regs = $this->crm->writesTo('stic_Registrations');
+        $this->assertCount(1, $regs);
+        $this->assertArrayNotHasKey('id', $regs[0]['data'], 'alta nueva');
+        $this->assertSame('c1', $regs[0]['data']['stic_registrations_contactscontacts_ida']);
+    }
+
+    public function test_un_evento_que_no_es_sino_no_se_apunta_sin_reaprovechar_nada()
+    {
+        require_once __DIR__ . '/../inc/stic-action.php';
+        $this->crm->events['ev-1'] = $this->eventoDePago(array('ajmcm_modo_respuesta_c' => 'inscripcion'));
+        $this->conInscripcion('r-no', 'not_participate');
+        $this->apuntarse();
+        $regs = $this->crm->writesTo('stic_Registrations');
+        $this->assertCount(1, $regs);
+        $this->assertArrayNotHasKey('id', $regs[0]['data'], 'Tortosa y los demás: nada cambia');
+    }
+
+    public function test_el_panel_de_pago_lleva_a_apuntarse_con_el_precio_y_guarda_el_no_plegado()
+    {
+        $html = sticpa_event_answer_pay_panel_html('ev-1', '', '', true, 10.0);
+        $this->assertStringContainsString('cuesta 10 €', $html);
+        $this->assertStringContainsString('action=create&amp;from=stic_events&amp;id=ev-1', $html);
+        $this->assertStringContainsString('Sí, vamos: apuntarme', $html);
+        $this->assertStringContainsString('<details', $html);
+        $this->assertStringContainsString('value=\'no\'', $html);
+        $this->assertStringNotContainsString("value='yes'", $html, 'el sí no es un botón que guarde: es la inscripción');
+    }
+
+    public function test_el_panel_de_pago_tras_un_no_lo_lee_y_deja_apuntarse()
+    {
+        $html = sticpa_event_answer_pay_panel_html('ev-1', 'no', 'Estamos fuera <b>x</b>', true, 10.0);
+        $this->assertStringContainsString('Has dicho que no puedes venir.', $html);
+        $this->assertStringContainsString('Estamos fuera', $html);
+        $this->assertStringNotContainsString('<b>', $html);
+        $this->assertStringContainsString('He cambiado de idea: apuntarme', $html);
+    }
+
+    public function test_el_panel_de_pago_cerrado_solo_lee()
+    {
+        $html = sticpa_event_answer_pay_panel_html('ev-1', 'no', '', false, 10.0, 'La inscripción no está abierta.');
+        $this->assertStringNotContainsString('<form', $html);
+        $this->assertStringNotContainsString('<a ', $html);
+        $this->assertStringContainsString('La inscripción no está abierta.', $html);
+    }
+
+    public function test_de_pago_la_inscripcion_que_cuenta_se_gestiona_como_siempre_y_el_no_se_cambia_en_la_ficha()
+    {
+        $nvl = $this->nvl($this->eventoDePago());
+        $def = sticpa_registration_definition($this->crm);
+        $conPlaza = sticpa_registration_manage_rights('confirmed', $nvl, $def);
+        $this->assertTrue($conPlaza['editar']);
+        $this->assertTrue($conPlaza['cancelar']);
+        $noVa = sticpa_registration_manage_rights('not_participate', $nvl, $def);
+        $this->assertFalse($noVa['editar']);
+        $this->assertFalse($noVa['cancelar']);
+        $this->assertStringContainsString('single_stic_events&action=detail&id=ev-1', $noVa['respuesta_url']);
+    }
+
+    public function test_en_el_listado_un_sino_de_pago_tambien_ofrece_responder()
+    {
+        $e = sticpa_event_view_model($this->nvl($this->eventoDePago()));
+        $this->assertSame('si_no_pago', $e['modo']);
+        $this->assertSame(array('Responder'), array_column(sticpa_events_cards(array($e))[0]['actions'], 'label'));
+    }
+
+    public function test_la_ficha_de_pago_con_plaza_solo_lleva_el_aviso_y_no_pisa_su_inscripcion()
+    {
+        $event = sticpa_event_view_model($this->nvl($this->eventoDePago()));
+        $html = sticpa_event_detail_html($event, '', false, '', null, array('html' => '', 'solo_nota' => true, 'note' => sticpa_event_answer_saved_note('sino_inscrita')));
+        $this->assertStringContainsString('cancela tu inscripción', $html);
+        $this->assertStringNotContainsString('stic-sino', $html);
+        $this->assertStringContainsString('Ya tienes una inscripción para esta actividad.', $html);
     }
 }

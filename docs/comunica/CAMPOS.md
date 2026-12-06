@@ -1044,7 +1044,7 @@ en el CRM se pueda filtrar y contar («¿cuántos van en autobús?»).
 `stic_Events.ajmcm_modo_respuesta_c`, desplegable con dos claves: `inscripcion` («Inscripción normal», **por defecto**) y
 `si_no` («Tipo SÍ / NO»). Con `si_no` el área NO pinta la inscripción de siempre sino dos botones («Sí, vamos» / «No podemos»)
 y una caja «Comentarios, necesidades, avisos…»; el «no» queda como inscripción en estado `not_participate`. **Diseño en
-`EVENTOS.md` §10.6; la pantalla está hecha (01/11/2026)**. Un evento con precio no entra en el modo sí/no (se inscribe como siempre).
+`EVENTOS.md` §10.6; la pantalla está hecha (01/11/2026)**. **Con precio (06/12/2026)**: el «no» se anota igual (sin cobro) y el «sí» lleva a la inscripción de siempre, que es la que cobra (`EVENTOS.md` §10.7). Sin esta clave, el precio no cambia nada: inscripción normal.
 
 **Enlace del formulario web avanzado — ✅ CREADO** (propuesto el 27/09/2026, TODO
 EV-3; creado por el propietario el 30/09/2026; **visto por MCP el 02/10/2026** en
