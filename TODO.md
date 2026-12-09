@@ -196,3 +196,7 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
 - **Documentación y CI:** `DOC-01..02` · `CI-01` deploy a producción · `tests.yml` en los PR.
 
 > Mantén esta lista al día: al terminar, la tarea sale de arriba y entra aquí en una línea.
+
+## Rama sin fusionar que merece la pena retomar (revisión del 9/12/2026)
+
+- **`claude/nota-firmas-documentos`** (1/11): solo trae `plans/044-firmas-en-documentos.md`, la idea del propietario de ver las firmas (por firmar y firmadas) dentro de «Documentos», en la web y en la app. Sin diseñar ni decidido. Si se retoma, sacar ese fichero de la rama a `main` y contestar sus «Preguntas» antes de empezar.
