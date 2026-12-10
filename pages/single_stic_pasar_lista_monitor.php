@@ -488,6 +488,49 @@ if (sticpa_pl_si_no($ficha['do_not_call'])) {
 $hayPistas = ($seg['sesiones'] !== null || $seg['reuniones'] !== null || !empty($seg['listas']));
 
 if ($hayPistas) {
+    // Este trimestre (escolar: sep-dic, ene-mar, abr-ago): lo mismo que la
+    // tarjeta «Este trimestre» de la MCM App. Solo cuentas, sin cuadraditos.
+    $mes = (int) wp_date('n');
+    $anio = (int) wp_date('Y');
+    if ($mes >= 9) {
+        $tri = array(1, __('1.er trimestre', 'sticpa'), $anio . '-09-01', $anio . '-12-31');
+    } elseif ($mes <= 3) {
+        $tri = array(2, __('2.º trimestre', 'sticpa'), $anio . '-01-01', $anio . '-03-31');
+    } else {
+        $tri = array(3, __('3.er trimestre', 'sticpa'), $anio . '-04-01', $anio . '-08-31');
+    }
+    $triDesde = strtotime($tri[2] . ' 00:00:00 Europe/Madrid');
+    $triHasta = strtotime($tri[3] . ' 23:59:59 Europe/Madrid');
+    $triStates = sticpa_pl_states();
+    $triFilas = array();
+    foreach (array('sesiones' => __('Sábados', 'sticpa'), 'reuniones' => __('Reuniones', 'sticpa')) as $k => $titulo) {
+        if ($seg[$k] === null || empty($seg[$k]['inscrito']) || empty($seg[$k]['track']['squares'])) {
+            continue;
+        }
+        $vino = 0;
+        $contadas = 0;
+        foreach ($seg[$k]['track']['squares'] as $sq) {
+            $st = isset($sq['start']) ? (int) $sq['start'] : 0;
+            $key = isset($sq['state']) ? (string) $sq['state'] : '';
+            if ($st < $triDesde || $st > $triHasta || !sticpa_pl_is_state($key)) {
+                continue;
+            }
+            $contadas++;
+            if (!empty($triStates[$key]['counts'])) {
+                $vino++;
+            }
+        }
+        if ($contadas > 0) {
+            $triFilas[] = $titulo . ': ' . ($k === 'sesiones' ? round($vino / $contadas * 100) . ' %' : $vino . ' de ' . $contadas)
+                . ' (' . sprintf(__('vino a %1$d de %2$d', 'sticpa'), $vino, $contadas) . ')';
+        }
+    }
+    if ($triFilas) {
+        $html .= '<div class="pl-sec">' . esc_html(sprintf(__('Este trimestre · %s', 'sticpa'), $tri[1])) . '</div>';
+        $html .= '<div class="pl-tracks"><div class="pl-track"><div class="pl-track-foot">'
+            . implode('<br>', array_map('esc_html', $triFilas)) . '</div></div></div>';
+    }
+
     $html .= '<div class="pl-sec">' . esc_html__('Cómo va este curso', 'sticpa') . '</div>';
     $html .= '<div class="pl-tracks">';
     $usados = array();
