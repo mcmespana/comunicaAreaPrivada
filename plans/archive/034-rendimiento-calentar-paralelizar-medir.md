@@ -3,7 +3,7 @@
 **Prioridad: P1** (P0 si el bug 033 se cierra y la lentitud pasa a ser la
 queja principal). Esfuerzo: M. Depende de: 033 para medir guardados; el resto
 no depende de nada. Relacionado: 027/029/030 (hechos), 028 (parcial),
-[`../docs/comunica/DECISION-BBDD-ESPEJO.md`](../docs/comunica/DECISION-BBDD-ESPEJO.md).
+[`../docs/comunica/DECISION-BBDD-ESPEJO.md`](../../docs/comunica/DECISION-BBDD-ESPEJO.md).
 
 ## El diagnóstico en una frase
 
@@ -158,7 +158,7 @@ TODAS las pendientes, no solo en la que falló.
 ## Fase 4 — Solo si tras medir sigue lento
 
 El espejo de lectura en `wpdb` de la fase 3 de
-[`DECISION-BBDD-ESPEJO.md`](../docs/comunica/DECISION-BBDD-ESPEJO.md), que ya
+[`DECISION-BBDD-ESPEJO.md`](../../docs/comunica/DECISION-BBDD-ESPEJO.md), que ya
 queda diseñado allí. No empezarlo sin traer los números de la fase 0 que lo
 justifiquen.
 

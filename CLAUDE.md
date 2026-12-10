@@ -214,6 +214,11 @@ El mapa de los demás documentos está en
 | **Cómo se entra** (enlace mágico, código, DNI) | `docs/ACCESO.md` |
 | ~~Contrato con MCM App (webview)~~ — **deprecado** el 14/11/2026: la app es nativa | `docs/comunica/CONTRATO-APP-WEBVIEW.md` |
 | Guardián Nocturno del CRM (mantenimiento de madrugada) | `docs/comunica/GUARDIAN-NOCTURNO.md` |
+| Despliegue a producción (CI/CD) | `docs/despliegue.md` |
+| Felicitación automática de cumpleaños de monitores | `docs/cumples-monitores.md` |
+| Entregabilidad del correo (cae en spam; pendiente) | `docs/email-entregabilidad.md` |
+| Pasar Lista — historial de lo cerrado (no es el estado actual) | `docs/comunica/PASAR-LISTA-HISTORIAL.md` |
+| ¿BBDD espejo para Pasar Lista? (análisis del 27/08/2026) | `docs/comunica/DECISION-BBDD-ESPEJO.md` |
 | **Ley de diseño (las dos superficies)** | `design.md` |
 | Sistema de diseño de este repo | `docs/design-system.md` |
 | Deuda de diseño y unificación entre repos | `plans/archive/039-unificar-el-lenguaje-visual-mcm.md` |

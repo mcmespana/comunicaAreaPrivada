@@ -12,7 +12,7 @@
 > Arreglado por dos vías (campo oculto + no deshabilitar hasta el tic
 > siguiente), y con todo lo de la fase 1 de este plan implementado para que no
 > vuelva a fallar en silencio. El relato completo, en
-> [`../docs/comunica/PASAR-LISTA-ESTADO.md`](../docs/comunica/PASAR-LISTA-ESTADO.md) §1.
+> [`../docs/comunica/PASAR-LISTA-ESTADO.md`](../../docs/comunica/PASAR-LISTA-ESTADO.md) §1.
 >
 > Lo que queda: **confirmarlo en producción** con el criterio de cierre de la
 > fase 3 (abajo), y decidir si la lista de monitores debe escribir su propia
@@ -23,9 +23,9 @@ Esfuerzo: M. Depende de: nada. Bloquea: 034 (medir con un guardado que funcione)
 037 (UX del guardado).
 
 > Contexto imprescindible antes de tocar nada:
-> [`../docs/comunica/PASAR-LISTA-ESTADO.md`](../docs/comunica/PASAR-LISTA-ESTADO.md)
+> [`../docs/comunica/PASAR-LISTA-ESTADO.md`](../../docs/comunica/PASAR-LISTA-ESTADO.md)
 > (§1 el bug, §3 las cinco trampas, §7 los datos del piloto) y
-> [`../docs/comunica/CAMPOS.md`](../docs/comunica/CAMPOS.md) para cualquier
+> [`../docs/comunica/CAMPOS.md`](../../docs/comunica/CAMPOS.md) para cualquier
 > nombre de campo. No inventes nombres de campo. No borres asistencias.
 
 ---

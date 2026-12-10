@@ -13,14 +13,15 @@ plan "explícamelo como si tuviera 5 años, pero sin mentirme".
 > convenciones) y los análisis de fondo en [`docs/`](docs/):
 > [**design.md — la ley de diseño (léelo antes de tocar UI)**](design.md) ·
 > [sistema de diseño de este repo](docs/design-system.md) ·
-> [**contrato con la app MCM (WebView)**](docs/comunica/CONTRATO-APP-WEBVIEW.md) ·
+> [~~contrato con la app MCM (WebView)~~ — deprecado](docs/comunica/CONTRATO-APP-WEBVIEW.md) ·
 > [despliegue a producción (CI/CD)](docs/despliegue.md).
 >
-> La app MCM es una **WebView de Expo cargando esta misma web**, y en móvil es el canal
-> NORMAL, no la excepción: casi todo el mundo ve el área privada desde ahí. Qué le manda la
-> app a la web (modo app, tema claro/oscuro, zona segura, navegación) está en
-> [`docs/comunica/CONTRATO-APP-WEBVIEW.md`](docs/comunica/CONTRATO-APP-WEBVIEW.md); ver
-> también §8 y "modo app" en [`docs/design-system.md`](docs/design-system.md). No hay BFF ni
+> Desde el 14/11/2026 el área privada de la **MCM App es nativa** (`mcmapp`, pestaña Comunica) y lee y
+> escribe por comunicaMiddleware: **este plugin es solo para la web** (navegador, móvil incluido). La
+> WebView que cargaba esta misma web queda deprecada; qué le mandaba la app a la web (modo app, tema,
+> zona segura, navegación) sigue en
+> [`docs/comunica/CONTRATO-APP-WEBVIEW.md`](docs/comunica/CONTRATO-APP-WEBVIEW.md) como vuelta atrás;
+> ver también §8 y "modo app" en [`docs/design-system.md`](docs/design-system.md). No hay BFF ni
 > endpoints REST que mantener.
 > Análisis de decisiones ya cerradas (Expo/plataforma, diseño de magic links) archivados en
 > [`docs/archivo/`](docs/archivo/) — no hace falta leerlos para el día a día.
@@ -179,7 +180,7 @@ y muestra el
   - `stic_pa_password_c` (contraseña, en claro — ver aviso arriba)
 - Para que alguien pueda entrar al área privada, basta con que su Contacto/Cuenta en el CRM
   tenga esos dos campos rellenos. El **registro ("signup")** desde la web simplemente crea un
-  Contacto/Cuenta nuevo con esos campos (ver `pages/single_stic_signup.php` +
+  Contacto/Cuenta nuevo con esos campos (ver `pages/archivo/single_stic_signup.php` +
   `prefix_admin_single_stic_signup`).
 - El parámetro `Module` de la config decide si el área privada trabaja con `Contacts`,
   `Accounts`, o deja elegir (`Any`). Lo resuelve `getDestinationModule()`.
@@ -225,7 +226,7 @@ casi trivial.
 1. **Crea el campo en SinergiaCRM** (si no existe) desde *Studio*. Apunta su **nombre exacto**
    (ej. `mi_campo_c`).
 2. Abre la página de `pages/` donde quieras que aparezca. Por ejemplo, para añadirlo al
-   registro de socios edita [`pages/single_stic_signup.php`](pages/single_stic_signup.php), o
+   registro de socios edita [`pages/archivo/single_stic_signup.php`](pages/archivo/single_stic_signup.php), o
    para el perfil [`pages/single_stic_profile.php`](pages/single_stic_profile.php).
 3. Añade una entrada al array `$fieldList`. **En el caso más simple, solo el `name`:**
 
@@ -448,7 +449,7 @@ por email). Toda la lógica vive en [`inc/stic-magic-login.php`](inc/stic-magic-
 **solo hay que crear un campo** (con Studio, sin programar).
 
 > 📐 El **porqué** del diseño (decisiones, alternativas, seguridad) está en
-> [`docs/analisis-magic-links-tokens.md`](docs/analisis-magic-links-tokens.md). Aquí va **cómo
+> [`docs/archivo/analisis-magic-links-tokens.md`](docs/archivo/analisis-magic-links-tokens.md). Aquí va **cómo
 > funciona y cómo se usa**.
 
 ### 8.1 Las dos formas de entrar

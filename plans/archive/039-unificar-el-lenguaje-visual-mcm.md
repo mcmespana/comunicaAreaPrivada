@@ -15,7 +15,7 @@
   (regresión visual por cascada)
 - **Depende de**: nada. Coordina con 018 si tocas la cascada de `stic-base.css`
 - **Categoría**: diseño / deuda técnica / DX
-- **Origen**: redacción de [`design.md`](../design.md), 2026-08-31
+- **Origen**: redacción de [`design.md`](../../design.md), 2026-08-31
 - **Repos afectados**: `comunicaAreaPrivada` y `comunicaFormularios`
   (branch de trabajo: el mismo nombre en los dos)
 

@@ -30,7 +30,7 @@ Esfuerzo: M. Depende de: nada (pero no pisar 033/034 en los mismos ficheros).
 >
 > - **`Grupos`: spec extraída y catorce desvíos corregidos.** La tabla completa
 >   —y las cuatro divergencias deliberadas— está en
->   [`../docs/comunica/fidelidad/grupos.md`](../docs/comunica/fidelidad/grupos.md),
+>   [`../docs/comunica/fidelidad/grupos.md`](../../docs/comunica/fidelidad/grupos.md),
 >   que es el formato que pedía el «Método» de abajo y que ahora existe para
 >   que la próxima pantalla se compare contra algo en vez de re-medirla.
 >   El desvío de fondo era estructural: **el estado de cada fila se pintaba como
@@ -134,8 +134,8 @@ Resumen, Ficha, Main, Estados.
 |---|---|---|---|---|
 | Marcar | ✅ | ninguno vivo | ✅ (PR #60) | ✅ 28/08 (captura) |
 | Ficha | ✅ teléfonos | ✅ 5 + la estructura | ✅ teléfonos | ✅ 28/08 (captura) |
-| Grupos | ✅ [`fidelidad/grupos.md`](../docs/comunica/fidelidad/grupos.md) | ✅ 14 | ✅ 28/08 | ✅ 28/08 (captura) |
-| Resumen | ✅ [`fidelidad/main-resumen-estados.md`](../docs/comunica/fidelidad/main-resumen-estados.md) | ✅ 2 (medidas) | ✅ 28/08 | ✅ 28/08 (captura) |
+| Grupos | ✅ [`fidelidad/grupos.md`](../../docs/comunica/fidelidad/grupos.md) | ✅ 14 | ✅ 28/08 | ✅ 28/08 (captura) |
+| Resumen | ✅ [`fidelidad/main-resumen-estados.md`](../../docs/comunica/fidelidad/main-resumen-estados.md) | ✅ 2 (medidas) | ✅ 28/08 | ✅ 28/08 (captura) |
 | Main | ✅ ídem | ✅ 4 (medidas) | ✅ 28/08 | ✅ 28/08 (captura) |
 | Estados | ✅ ídem | ✅ 7, **dos de ellos de verdad** | ✅ 28/08 | ✅ 28/08 (captura) |
 
