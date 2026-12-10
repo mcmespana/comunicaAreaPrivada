@@ -103,85 +103,61 @@ Si el login es correcto, el CRM devuelve un `session_id` que se guarda en
 devuelve el error `number == 11` (sesión caducada), la clase vuelve a hacer login sola y
 reintenta (ver método `call()`).
 
-### 2.3 ¿Cómo entran los socios? (el login del área privada — Nivel 2)
+### 2.3 ¿Cómo entran las personas? (el acceso al área — Nivel 2)
 
-Esto es **independiente** del login técnico. Cuando un socio rellena el formulario de login
-del área privada (su usuario y su contraseña), el plugin **NO** usa la API de `login`. Lo que
-hace es **buscar un registro de Contacto/Cuenta en el CRM cuyos campos coincidan**:
+Esto es **independiente** de la cuenta de servicio. Casi nadie entra con contraseña: la puerta
+de siempre es el **correo**. Escribes tu correo y te llega **un solo mensaje con un enlace
+mágico y un código de 6 cifras** (los dos valen; el código también va en el asunto). Quien no
+sabe con qué correo se dio de alta se busca **por su DNI** y el acceso le llega al correo que ya
+teníamos. Además, el botón «Acceder» de los correos del CRM entra con un **token permanente**.
+Cómo funciona cada puerta: §8 y, con todo el detalle y las decisiones,
+[`docs/ACCESO.md`](docs/ACCESO.md).
 
-- **Archivo:** `sinergiacrm-private-area.php` → `sugar_crm_portal_check_user_and_login()`
-- Llama a `PortalLogin()` en `stic-class-6.php`, que hace un `get_entry_list` con esta query:
+| Puerta | Para quién | Dónde está |
+|---|---|---|
+| **Por correo** (enlace + código) | Todo el mundo | `inc/stic-otp.php`, `inc/stic-magic-login.php` |
+| **Por DNI** | Quien no recuerda su correo de alta | handlers `sticpa_handle_send_access*` de `inc/stic-action.php` |
+| **Token permanente** (`?token=`) | El botón de los correos del CRM | `inc/stic-magic-login.php` |
+| **Usuario y contraseña** | Solo quien se la ha puesto **dentro** del área | `PortalLogin()` de `inc/stic-class-6.php` |
+
+No hay registro aquí: las altas se hacen en la web pública (`sticpa_signup_url()`).
+
+**La contraseña, si alguien la quiere.** Se pone dentro del área, en «Usuario y contraseña».
+El usuario es `stic_pa_username_c` o, si la ficha no tiene, su **DNI**, que se guarda como
+usuario la primera vez. Para entrar así, `PortalLogin()` busca la ficha cuyos dos campos
+coinciden:
 
 ```php
-'query' => "stic_pa_username_c = '{$username}' AND stic_pa_password_c = '{$password}'",
+'query' => "stic_pa_username_c = '" . self::quoteValue($username) . "' AND  stic_pa_password_c = '" . self::quoteValue($password) . "'",
 ```
 
-Es decir: **el "usuario" y la "contraseña" del área privada son dos campos personalizados
-del módulo Contactos/Cuentas en el CRM**:
-
-- `stic_pa_username_c` → nombre de usuario del área privada
+- `stic_pa_username_c` → usuario del área privada
 - `stic_pa_password_c` → contraseña del área privada
 
-Si la consulta devuelve un registro, el login es válido y se guardan datos en `$_SESSION`
-(`scp_user_id`, `scp_user_contact_name`, etc.).
+Si encuentra una, guarda en `$_SESSION` quién es (`scp_user_id`, `scp_user_contact_name`, etc.),
+igual que hacen las otras puertas.
 
-### 2.4 ⚠️ Las contraseñas del área privada están en TEXTO PLANO
+### 2.4 ⚠️ La contraseña se guarda en TEXTO PLANO
 
-Esto es importante que lo sepas (y es un riesgo de seguridad heredado del diseño):
+- `stic_pa_password_c` guarda la contraseña **tal cual**, sin hashear, y el login compara texto
+  con texto. Quien vea la ficha en el CRM la ve.
+- Hashearla (`password_hash`/`password_verify`) obliga a cambiar también cómo la valida
+  SinergiaCRM: es un cambio de calado, no un parche.
+- Lo que **ya no** pasa: la contraseña no viaja nunca por correo (el viejo «He olvidado mi
+  contraseña» la mandaba en claro y se quitó), y los valores de la consulta se escapan con
+  `quoteValue()`.
 
-- La contraseña del socio se guarda **tal cual, sin cifrar ni hashear**, en el campo
-  `stic_pa_password_c` del CRM.
-- El login compara directamente texto contra texto (`stic_pa_password_c = '{password}'`).
-- El cambio de contraseña (`prefix_admin_single_stic_password_change`) también guarda la nueva
-  en claro.
-
-> ✅ **Lo que ya no pasa:** la vieja función "He olvidado mi contraseña" leía la contraseña del
-> CRM y la mandaba por email **en claro**. Eso se eliminó, y desde el código OTP (§8) ya no
-> queda ni la pantalla: por correo solo viajan un código de un solo uso y un enlace firmado,
-> nunca la contraseña. Quien quiera contraseña se la pone **dentro** del área.
->
-> 💡 **Lo que sigue flojo:** la contraseña sigue guardada sin hashear en el CRM, así que quien
-> vea la ficha la ve. Idealmente iría hasheada (`password_hash`/`password_verify`), pero eso
-> obliga a tocar también cómo valida el login SinergiaCRM: es un cambio de calado, no un parche.
-> Además hay **inyección SQL/SuiteQL** potencial en la query del login (usuario y contraseña se
-> concatenan sin escapar): otra cosa a endurecer si se mete mano. Nada de esto afecta a quien
-> entra por correo, que es el camino recomendado.
-
-### 2.5 Resumen del flujo de login
-
-```
-Socio mete usuario+contraseña
-        │
-        ▼
-WordPress (con la cuenta de SERVICIO) se autentica en el CRM  →  session_id
-        │
-        ▼
-WordPress pregunta al CRM: "¿hay un Contacto con
-   stic_pa_username_c = X  Y  stic_pa_password_c = Y?"
-        │
-   ┌────┴─────┐
-   ▼          ▼
-  SÍ          NO
-   │          │
-guarda datos  muestra "usuario/contraseña incorrectos"
-en $_SESSION
-y muestra el
-área privada
-```
+Nada de esto afecta a quien entra por correo, que es casi todo el mundo.
 
 ---
 
 ## 3. ¿De dónde salen los usuarios y en qué campos están?
 
-- Los **usuarios del área privada son registros del módulo `Contacts` (o `Accounts`)** dentro
-  de SinergiaCRM. **No hay tabla de usuarios en WordPress.**
-- Los dos campos personalizados (custom fields, sufijo `_c`) que habilitan el acceso son:
-  - `stic_pa_username_c` (usuario)
-  - `stic_pa_password_c` (contraseña, en claro — ver aviso arriba)
-- Para que alguien pueda entrar al área privada, basta con que su Contacto/Cuenta en el CRM
-  tenga esos dos campos rellenos. El **registro ("signup")** desde la web simplemente crea un
-  Contacto/Cuenta nuevo con esos campos (ver `pages/archivo/single_stic_signup.php` +
-  `prefix_admin_single_stic_signup`).
+- Las personas del área privada son **fichas del módulo `Contacts`** (o `Accounts`) de
+  SinergiaCRM. **No hay tabla de usuarios en WordPress.**
+- Para entrar por correo basta con que la ficha tenga **correo** (`email1`); por DNI, el
+  **DNI** (`stic_identification_number_c`). El token permanente vive en `ajmcm_pa_token_c`. Usuario
+  y contraseña (`stic_pa_username_c`, `stic_pa_password_c`) solo los tiene quien se los ha puesto.
 - El parámetro `Module` de la config decide si el área privada trabaja con `Contacts`,
   `Accounts`, o deja elegir (`Any`). Lo resuelve `getDestinationModule()`.
 
@@ -443,7 +419,7 @@ Para hacerlos modernos de verdad sin reescribir el plugin, trabaja en `css/custo
 
 ## 8. Acceso sin contraseña: token permanente y acceso mágico ✨
 
-Además del login clásico por usuario/contraseña, el plugin permite **entrar con un enlace**, sin
+Es la forma normal de entrar (la contraseña es la excepción, §2.3): **con un enlace**, sin
 recordar nada. Es más cómodo para las familias y más seguro (la contraseña ya **no se envía nunca**
 por email). Toda la lógica vive en [`inc/stic-magic-login.php`](inc/stic-magic-login.php); en el CRM
 **solo hay que crear un campo** (con Studio, sin programar).
@@ -523,9 +499,9 @@ crear un campo `ajmcm_pa_portal_url_c` con la URL completa ya montada para arras
 
 ### 8.6 Que el enlace abra la **app MCM** si está instalada 📱
 
-En móvil, el área privada casi siempre se ve dentro de la app MCM (ver
-[`docs/comunica/CONTRATO-APP-WEBVIEW.md`](docs/comunica/CONTRATO-APP-WEBVIEW.md)). Sería absurdo que
-el enlace del correo te sacara al navegador teniendo la app. Por eso los enlaces de acceso **no
+Desde el 14/11/2026 la app MCM tiene su área de Comunica **nativa** (no carga esta web; la WebView
+quedó deprecada, ver [`docs/comunica/CONTRATO-APP-WEBVIEW.md`](docs/comunica/CONTRATO-APP-WEBVIEW.md)).
+Aun así, sería absurdo que el enlace del correo te sacara al navegador teniendo la app. Por eso los enlaces de acceso **no
 apuntan al área directamente**, sino a una ruta puente del mismo dominio:
 
 ```
@@ -535,7 +511,7 @@ https://comunica.movimientoconsolacion.com/app/acceso?token=XXXX
 
 | Situación | Qué pasa al pulsar |
 |---|---|
-| **App instalada** (iOS o Android) | El sistema operativo abre **la app**, que carga el área en su WebView con ese mismo token. La petición web ni se hace |
+| **App instalada** (iOS o Android) | El sistema operativo abre **la app** con ese mismo token, y la app entra en su área nativa. La petición web ni se hace |
 | **Sin app, u ordenador** | La petición llega a WordPress → **302** al área privada con el token intacto → login por web de siempre |
 
 Toda la mecánica está en [`inc/stic-app-links.php`](inc/stic-app-links.php):
@@ -614,7 +590,7 @@ que lo hace aceptable **no es la longitud, es el contador de fallos**:
 - **Campo `_c`:** campo personalizado ("custom") creado en el CRM con Studio.
 - **`$_SESSION['scp_*']`:** datos del socio logueado, guardados en la sesión de PHP.
 - **Cuenta de servicio:** el único usuario del CRM que usa WordPress para conectarse (Nivel 1).
-- **Usuario de área privada:** cada socio, identificado por `stic_pa_username_c` (Nivel 2).
+- **Persona del área privada:** cada ficha del CRM que entra (por correo, DNI, token o, si se la ha puesto, contraseña) (Nivel 2).
 - **`internalpage`:** parámetro de URL que decide qué archivo de `pages/` se muestra.
 
 ---
