@@ -25,6 +25,16 @@ class RegistrationsViewTest extends TestCase
         $_SESSION['scp_user_id'] = 'c1';
     }
 
+    /** Un monitor/a o el equipo no paga el precio del evento (13/12/2026): la ficha no ofrece pagar. */
+    public function testRegistrationIsTeamForOrganizerAndEquipoOnly(): void
+    {
+        $this->assertTrue(sticpa_registration_is_team($this->nvl(array('participation_type' => 'organizer'))));
+        $this->assertTrue(sticpa_registration_is_team($this->nvl(array('participation_type' => 'equipo'))));
+        $this->assertFalse(sticpa_registration_is_team($this->nvl(array('participation_type' => 'attendant'))));
+        $this->assertFalse(sticpa_registration_is_team($this->nvl(array('participation_type' => ''))));
+        $this->assertFalse(sticpa_registration_is_team(null));
+    }
+
     /** Construye un name_value_list como el que devuelve el CRM. */
     private function nvl(array $fields)
     {

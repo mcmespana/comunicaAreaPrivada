@@ -72,7 +72,9 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
         $eventNvl = $eventDetail->entry_list[0]->name_value_list ?? null;
     }
     $derechos = sticpa_registration_manage_rights($registration['status'], $eventNvl, $definition);
-    $precio = $eventNvl ? sticpa_event_price($eventNvl) : 0.0;
+    // Un monitor o el equipo no paga el precio del evento: sin precio no hay «pendiente de pagar» ni botón de pagar (los pagos de
+    // verdad, si los tiene, salen igual).
+    $precio = ($eventNvl && !sticpa_registration_is_team($registration['nvl'] ?? null)) ? sticpa_event_price($eventNvl) : 0.0;
 
     // EL PAGO (plan 041): cómo está, en una palabra, y de paso se reclama el
     // pago con tarjeta si se vuelve del TPV. Se mira SIEMPRE, no solo si el

@@ -258,6 +258,21 @@ function sticpa_registration_view_model($nvl, $eventIndex = array(), $hiddenEven
 }
 
 /**
+ * ¿La inscripción es de un monitor/a o del equipo (`participation_type` organizer / equipo)? (13/12/2026)
+ *
+ * Quien está en un evento como monitor no paga el precio del evento: sin compromiso de pago anotado, la ficha NO debe decir
+ * «pendiente de pagar» ni ofrecer pagar con tarjeta. Si tiene pagos de verdad, se enseñan igual. Espejo en el middleware
+ * (`TEAM_PARTICIPATION`, comunicaMiddleware:src/app/profile-registrations.ts): si cambias uno, cambia el otro.
+ *
+ * @param object|null $nvl name_value_list de la inscripción.
+ */
+function sticpa_registration_is_team($nvl)
+{
+    $tipo = strtolower(trim((string) ($nvl->participation_type->value ?? '')));
+    return in_array($tipo, array('organizer', 'equipo'), true);
+}
+
+/**
  * La línea de "cuándo" de una inscripción, y el icono que le toca.
  *
  * Con fechas del evento manda el evento; sin ellas, se dice claramente que lo
