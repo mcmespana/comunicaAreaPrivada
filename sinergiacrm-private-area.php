@@ -80,6 +80,7 @@ include_once plugin_dir_path(__FILE__) . 'inc/eventos-cuerpo.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-event-web.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-event-audience.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-registrations.php';
+include plugin_dir_path(__FILE__) . 'inc/stic-externos.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-payments.php';
 // La forma de pago de la persona (IBAN y medio) y cómo llega a lo que aún no se ha cobrado.
 include plugin_dir_path(__FILE__) . 'inc/stic-forma-pago.php';
