@@ -1050,8 +1050,14 @@ que el botón «Persona de fuera» de Comunica Tools (`comunicaTools:docs/EXTERN
 - **Qué pide**: nombre, apellidos, nacimiento, documento (obligatorio desde los 14), teléfono y correo opcionales. El sexo ya no
   se pregunta (filtro `sticpa_ext_ask_gender` para volver a sacarlo). Si es menor, madre, padre o tutor/a con su documento
   (teléfono y correo opcionales) y la casilla de autorización. Siempre, la de datos. Las dos casillas salen marcadas.
-- **Qué crea**: ficha `^externo^` asignada a la delegación del evento (con el evento en la descripción), la del tutor si no
-  existe ya con ese documento, su relación de familia (firmante) y la inscripción confirmada con `ajmcm_tutor1_*`.
-- **Quién se para**: quien ya tiene ficha de dentro (por documento, o por nombre, apellidos y nacimiento) → «entra en tu área
-  privada», sin decir quién es. Una ficha de fuera se reaprovecha; si ya estaba apuntada, no se repite.
+- **¿Con qué MCM vienes?** (propietario, 20/12/2026): un desplegable con los MCM (`sticpa_ext_mcms()`: clave de
+  `ajmcm_procendencia_c` → usuario de la delegación) y «Otro». Sale elegido el de quien organiza el evento. La ficha nueva, la del
+  tutor y su relación quedan de ese MCM (y con esa procedencia); «Otro», de ECE. **La inscripción sigue siendo de quien organiza.**
+- **Qué crea**: ficha `^externo^` (con el evento en la descripción), la del tutor si no existe ya con ese documento, su relación
+  de familia (firmante) y la inscripción confirmada con `ajmcm_tutor1_*`.
+- **Quien ya está en Comunica** (por documento, o por nombre, apellidos y nacimiento sin otro documento) **se apunta con su
+  ficha**, sin tocarla ni crear tutor (propietario, 20/12/2026; antes se le mandaba a su área privada). Una ficha de fuera se
+  reaprovecha; si ya estaba apuntada, no se repite. El documento y el nombre se buscan en **dos consultas**, el nombre con
+  `contacts.` delante, y si el CRM no contesta bien **no se crea nada**: el 20/12/2026 iban juntas, la consulta fallaba y a
+  alguien de dentro se le hizo una ficha de fuera con su DNI.
 - **Frenos**: 8 envíos por hora y por IP, campo trampa, nonce y `noindex`. Tests: `tests/ExternosTest.php`.
