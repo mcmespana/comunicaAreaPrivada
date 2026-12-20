@@ -1030,3 +1030,19 @@ modo `inscripcion` (o vacío) **no cambia nada** (el de Tortosa del 12/12/2026 s
 - Quien dice «no» no vuelve a aparecer como «Responder» en el listado (igual que el sí/no).
 - Falta probarlo con el CRM real (los tests usan un CRM de mentira): probar con un evento de prueba con precio, modo `si_no`, un «no», un «sí» después y comprobar
   que queda UNA inscripción `confirmed` con su compromiso.
+
+### 10.8 Personas de fuera: la página pública (20/12/2026)
+
+Para apuntar a alguien que **no está en Comunica** (un invitado a la cena, un chaval de otro pueblo en un campamento). Lo mismo
+que el botón «Persona de fuera» de Comunica Tools (`comunicaTools:docs/EXTERNOS.md`), pero lo rellena la familia.
+
+- **Dónde**: `/inscripcion-fuera/?e=<id del evento>`, sin sesión (`inc/stic-externos.php`, enganchado en `init`).
+- **Cuándo se abre**: solo si el evento tiene la casilla `ajmcm_externos_c` («Permite inscripciones de fuera», aún por crear en
+  Studio; sin ella la página está cerrada) y no ha acabado.
+- **Qué pide**: nombre, apellidos, nacimiento, sexo, documento (obligatorio desde los 14), teléfono o correo. Si es menor, madre,
+  padre o tutor/a con su documento y teléfono, y la casilla de autorización. Siempre, la de datos.
+- **Qué crea**: ficha `^externo^` asignada a la delegación del evento (con el evento en la descripción), la del tutor si no
+  existe ya con ese documento, su relación de familia (firmante) y la inscripción confirmada con `ajmcm_tutor1_*`.
+- **Quién se para**: quien ya tiene ficha de dentro (por documento, o por nombre, apellidos y nacimiento) → «entra en tu área
+  privada», sin decir quién es. Una ficha de fuera se reaprovecha; si ya estaba apuntada, no se repite.
+- **Frenos**: 8 envíos por hora y por IP, campo trampa, nonce y `noindex`. Tests: `tests/ExternosTest.php`.
