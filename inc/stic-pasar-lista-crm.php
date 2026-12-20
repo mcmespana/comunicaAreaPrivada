@@ -2395,6 +2395,10 @@ function sticpa_pl_ensure_registrations($objSCP, $eventId, $contactIds, &$regMap
             'stic_registrations_contactscontacts_ida' => $contactId,
             'stic_registrations_stic_eventsstic_events_ida' => $eventId,
             'assigned_user_id' => sticpa_pl_delegation($objSCP),
+            // Sin fecha, la validación semanal del CRM marca «Fecha de inscripción
+            // con valor no válido» (20/12/2026). Mismo formato que la inscripción
+            // desde la ficha (inc/stic-registrations.php).
+            'registration_date' => gmdate('Y-m-d H:i:s'),
         );
     }
     if (empty($payloads)) {
