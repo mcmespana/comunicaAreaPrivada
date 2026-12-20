@@ -416,23 +416,106 @@ final class AccesoFamiliaTest extends TestCase
         $this->assertSame(array(), $GLOBALS['__stic_mails']);
     }
 
-    public function test_dos_tutores_con_el_mismo_correo_reciben_un_solo_correo(): void
+    public function test_dos_tutores_con_el_mismo_correo_reciben_un_solo_correo_con_las_dos_fichas(): void
     {
         $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => self::MAIL, 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
-        $this->pedirAccesoPorDni('22222222J');
+        $url = $this->pedirAccesoPorDni('22222222J');
 
+        // Un solo correo posible: no hay nada que elegir, se manda directo.
+        $this->assertStringContainsString('sticpa_code=1', $url);
         $this->assertCount(1, $GLOBALS['__stic_mails']);
+        // Y quien lo abre elige después con cuál de las dos fichas entra.
+        $this->assertSame(array('Contacts', 'paula,padre'), sticpa_otp_verify(self::MAIL, $this->codigoDelUltimoCorreo()));
     }
 
-    public function test_dos_tutores_con_distinto_correo_reciben_cada_uno_el_suyo_para_su_ficha(): void
+    public function test_dos_tutores_con_distinto_correo_preguntan_a_cual_y_no_mandan_nada_todavia(): void
+    {
+        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
+        $url = $this->pedirAccesoPorDni('22222222J');
+
+        $this->assertStringContainsString('sticpa_correo=1', $url);
+        $this->assertStringNotContainsString('sticpa_code', $url);
+        $this->assertSame(array(), $GLOBALS['__stic_mails'], 'hasta que elija, no sale ningún correo');
+        $this->assertCount(2, sticpa_mailpick_pending()['options']);
+    }
+
+    public function test_la_pantalla_enseña_los_correos_tapados_y_nunca_enteros(): void
+    {
+        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
+        $this->pedirAccesoPorDni('22222222J');
+        $html = sticpa_access_mailpick_html('/ap/?stic_auth=1');
+
+        $this->assertStringContainsString('¿A qué correo te lo mando?', $html);
+        $this->assertSame(2, substr_count($html, "name='sticpa_mail'"));
+        $this->assertStringContainsString('ma•••@ejemplo.org', $html);
+        $this->assertStringContainsString('pa•••@ejemplo.org', $html);
+        $this->assertStringNotContainsString('madre@ejemplo.org', $html);
+        $this->assertStringNotContainsString('padre@ejemplo.org', $html);
+        // Quién lo lleva, recortado (nombre y inicial del apellido).
+        $this->assertStringContainsString('Paula B.', $html);
+        $this->assertStringContainsString('sticpa_pick_mail', $html);
+    }
+
+    public function test_elegir_un_correo_manda_solo_a_ese_y_a_la_ficha_de_quien_lo_lleva(): void
     {
         $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
         $this->pedirAccesoPorDni('22222222J');
 
-        $this->assertSame(array(self::MAIL, 'padre@ejemplo.org'), array_column($GLOBALS['__stic_mails'], 'to'));
+        $_REQUEST = array('sticpa_mail' => '1', 'scp_current_url' => '/ap/?stic_auth=1');
+        $url = $this->redirigido('sticpa_handle_pick_mail');
+
+        $this->assertStringContainsString('sticpa_code=1', $url);
+        $this->assertSame(array('padre@ejemplo.org'), array_column($GLOBALS['__stic_mails'], 'to'));
         $this->assertSame(array('Contacts', 'padre'), sticpa_otp_verify('padre@ejemplo.org', $this->codigoDelUltimoCorreo()));
+        $this->assertSame('padre@ejemplo.org', $_SESSION['sticpa_otp_email']);
+        $this->assertSame('dni', $_SESSION['sticpa_otp_via']);
+        $this->assertNull(sticpa_mailpick_pending(), 'la elección se gasta: otra vez, con el DNI');
+    }
+
+    public function test_elegir_sin_lista_en_la_sesion_o_una_opcion_que_no_existe_no_manda_nada(): void
+    {
+        // «En frío»: sin haber escrito un DNI.
+        $_REQUEST = array('sticpa_mail' => '0', 'scp_current_url' => '/ap/?stic_auth=1');
+        $this->redirigido('sticpa_handle_pick_mail');
+        $this->assertSame(array(), $GLOBALS['__stic_mails']);
+
+        // Con lista, pero una posición que no está (o que no es un número).
+        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
+        $this->pedirAccesoPorDni('22222222J');
+        foreach (array('7', '-1', 'padre@ejemplo.org', '') as $malo) {
+            $_REQUEST = array('sticpa_mail' => $malo, 'scp_current_url' => '/ap/?stic_auth=1');
+            $url = $this->redirigido('sticpa_handle_pick_mail');
+            $this->assertStringContainsString('sticpa_correo=1', $url);
+        }
+        $this->assertSame(array(), $GLOBALS['__stic_mails']);
+    }
+
+    public function test_la_eleccion_de_correo_caduca(): void
+    {
+        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
+        $this->pedirAccesoPorDni('22222222J');
+        $_SESSION['sticpa_mailpick']['exp'] = time() - 1;
+
+        $_REQUEST = array('sticpa_mail' => '0', 'scp_current_url' => '/ap/?stic_auth=1');
+        $this->redirigido('sticpa_handle_pick_mail');
+        $this->assertSame(array(), $GLOBALS['__stic_mails']);
+    }
+
+    public function test_un_tutor_sin_correo_no_es_una_opcion(): void
+    {
+        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => '', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['nico']['tutores'] = array('padre', 'paula');
+        $url = $this->pedirAccesoPorDni('22222222J');
+
+        // Solo queda el de la madre: se manda sin preguntar.
+        $this->assertStringContainsString('sticpa_code=1', $url);
+        $this->assertSame(array(self::MAIL), array_column($GLOBALS['__stic_mails'], 'to'));
     }
 
     public function test_quien_tiene_correo_propio_sigue_recibiendolo_en_el_suyo(): void

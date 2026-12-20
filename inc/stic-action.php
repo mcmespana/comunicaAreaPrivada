@@ -1347,38 +1347,66 @@ function sticpa_send_access_email($contact, $module, $email, $areaUrl, $contacts
 }
 
 /**
- * Manda el acceso al buzón de quien cuida a una persona sin correo propio
- * (madre, padre, tutor/a vigentes), cada uno a SU ficha. Máximo 3 correos
- * distintos; si dos comparten dirección, se manda uno. Respeta el tope de envíos
- * de cada dirección. Devuelve las direcciones a las que se ha mandado ([] si
- * ninguna: nadie con correo, o el CRM no contesta).
+ * Los correos a los que puede ir el acceso de una persona sin correo propio:
+ * los de quien la cuida (madre, padre, tutor/a vigentes), **agrupados por
+ * dirección** (si dos comparten buzón, es UNA opción con las dos fichas) y
+ * como máximo 3. Cada opción lleva las fichas de esas personas, para que quien
+ * abra el correo elija con cuál entrar. Solo direcciones válidas.
  *
  * @param object $objSCP  Cliente del CRM.
  * @param object $contact La persona que escribió su documento (sin correo).
- * @param string $areaUrl Base absoluta del área privada.
- * @return string[]
+ * @return array[] array(array('email' => …, 'tutors' => array(array('id' => …, 'name' => …), …)), …)
  */
-function sticpa_send_access_to_tutors($objSCP, $contact, $areaUrl)
+function sticpa_tutor_mail_options($objSCP, $contact)
 {
-    $enviados = array();
-    foreach ($objSCP->getTutorsOfContact($contact->id) as $tutor) {
+    $options = array();
+    foreach ((array) $objSCP->getTutorsOfContact($contact->id) as $tutor) {
         $mail = sticpa_otp_normalize_email($tutor->name_value_list->email1->value ?? '');
-        if ($mail === '' || !is_email($mail) || in_array($mail, $enviados, true)) {
+        if ($mail === '' || !is_email($mail)) {
             continue;
         }
-        // Preguntar primero y apuntar después, como en el resto de puertas.
-        $permitido = sticpa_otp_send_allowed($mail);
-        sticpa_otp_note_send($mail);
-        if (!$permitido) {
-            continue;
+        if (!isset($options[$mail])) {
+            if (count($options) >= 3) {
+                continue;
+            }
+            $options[$mail] = array('email' => $mail, 'tutors' => array());
         }
-        sticpa_send_access_email($tutor, 'Contacts', $mail, $areaUrl);
-        $enviados[] = $mail;
-        if (count($enviados) >= 3) {
-            break;
-        }
+        $options[$mail]['tutors'][] = array(
+            'id' => (string) $tutor->id,
+            'name' => (string) ($tutor->name_value_list->name->value ?? ''),
+        );
     }
-    return $enviados;
+    return array_values($options);
+}
+
+/**
+ * Manda el acceso a UNA de esas direcciones, a la ficha de cada persona que la
+ * lleva. Respeta el tope de envíos de esa dirección (pregunta primero y apunta
+ * después, como en el resto de puertas). Devuelve false si el tope lo impide.
+ *
+ * @param array  $option  Una de las de `sticpa_tutor_mail_options`.
+ * @param string $areaUrl Base absoluta del área privada.
+ */
+function sticpa_send_access_to_option($option, $areaUrl)
+{
+    $mail = (string) ($option['email'] ?? '');
+    $contacts = array();
+    foreach ((array) ($option['tutors'] ?? array()) as $t) {
+        $contacts[] = (object) array(
+            'id' => $t['id'],
+            'name_value_list' => (object) array('name' => (object) array('value' => $t['name'])),
+        );
+    }
+    if ($mail === '' || !$contacts) {
+        return false;
+    }
+    $permitido = sticpa_otp_send_allowed($mail);
+    sticpa_otp_note_send($mail);
+    if (!$permitido) {
+        return false;
+    }
+    sticpa_send_access_email($contacts[0], 'Contacts', $mail, $areaUrl, $contacts);
+    return true;
 }
 
 /**
@@ -1453,11 +1481,28 @@ function sticpa_handle_send_access_dni()
             // Lo que ya no podemos resolver solos es que tampoco ellos tengan
             // correo, y hay que decirlo con su nombre: si no, la persona vuelve
             // a intentarlo diez veces.
-            $enviados = $module === 'Contacts' ? sticpa_send_access_to_tutors($objSCP, $contact, $areaUrl) : array();
-            if (!$enviados) {
+            $options = $module === 'Contacts' ? sticpa_tutor_mail_options($objSCP, $contact) : array();
+            if (!$options) {
                 $volver('sincorreo');
             }
-            $_SESSION['sticpa_otp_email'] = $enviados[0];
+            if (count($options) > 1) {
+                // Varios correos posibles (madre y padre con buzones distintos):
+                // lo decide la persona, viendo los correos TAPADOS. El servidor
+                // solo acepta uno de estos (`sticpa_handle_pick_mail`).
+                $_SESSION['sticpa_mailpick'] = array(
+                    'options' => $options,
+                    'areaUrl' => $areaUrl,
+                    'exp' => time() + 15 * MINUTE_IN_SECONDS,
+                );
+                unset($_SESSION['sticpa_email_miss']);
+                wp_safe_redirect(add_query_arg(array('sticpa_correo' => '1'), $returnUrl));
+                exit;
+            }
+            if (!sticpa_send_access_to_option($options[0], $areaUrl)) {
+                $volver('throttled');
+            }
+            unset($_SESSION['sticpa_mailpick']);
+            $_SESSION['sticpa_otp_email'] = $options[0]['email'];
             $_SESSION['sticpa_otp_via'] = 'dni';
             unset($_SESSION['sticpa_email_miss']);
             wp_safe_redirect(add_query_arg(array('sticpa_code' => '1'), $returnUrl));
@@ -1552,6 +1597,42 @@ function sticpa_redirect_to_area($returnUrl)
         $areaUrl ? $areaUrl : strtok($returnUrl, '?'),
         sticpa_login_destination_args($returnUrl)
     ));
+    exit;
+}
+
+/**
+ * «¿A qué correo te lo mando?»: quien escribió el DNI de alguien sin correo
+ * propio elige, entre los correos TAPADOS de su familia, a cuál va el acceso.
+ * Solo vale una opción de las que guardó la sesión al escribir el DNI
+ * (`sticpa_mailpick_pending`): no se puede llamar «en frío» ni mandar a una
+ * dirección que no estuviera allí. Esto no abre sesión: sigue haciendo falta el
+ * código o el enlace del buzón elegido.
+ */
+add_action('admin_post_sticpa_pick_mail', 'sticpa_handle_pick_mail');
+add_action('admin_post_nopriv_sticpa_pick_mail', 'sticpa_handle_pick_mail');
+function sticpa_handle_pick_mail()
+{
+    $returnUrl = sticpa_auth_return_url();
+    $pick = sticpa_mailpick_pending();
+    if (!$pick) {
+        wp_safe_redirect($returnUrl);
+        exit;
+    }
+    $i = filter_var(stripslashes_deep($_REQUEST['sticpa_mail'] ?? ''), FILTER_VALIDATE_INT);
+    if ($i === false || !isset($pick['options'][$i])) {
+        wp_safe_redirect(add_query_arg(array('sticpa_correo' => '1'), $returnUrl));
+        exit;
+    }
+    unset($_SESSION['sticpa_mailpick']);
+    $option = $pick['options'][$i];
+    if (!sticpa_send_access_to_option($option, (string) $pick['areaUrl'])) {
+        wp_safe_redirect(add_query_arg(array('dni_error' => 'throttled'), $returnUrl));
+        exit;
+    }
+    $_SESSION['sticpa_otp_email'] = $option['email'];
+    $_SESSION['sticpa_otp_via'] = 'dni';
+    unset($_SESSION['sticpa_email_miss']);
+    wp_safe_redirect(add_query_arg(array('sticpa_code' => '1'), $returnUrl));
     exit;
 }
 
