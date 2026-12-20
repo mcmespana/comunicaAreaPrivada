@@ -17,18 +17,24 @@ class FakeExtCrm
     public $registered = array();    // contactId => [eventIds]
     public $writes = array();
     public $links = array();
+    public $broken = false;          // el CRM rechaza la consulta (como el 20/12/2026)
+    public $queries = array();
     private $n = 0;
 
     public function call($method, $p, $url)
     {
         if ($method === 'get_entry_list' && $p['module_name'] === 'Contacts') {
             $q = $p['query'];
+            $this->queries[] = $q;
+            if ($this->broken) {
+                return (object) array('name' => 'Invalid Session ID', 'number' => 11, 'description' => 'x');
+            }
             $out = array();
             foreach ($this->contacts as $c) {
-                $byDoc = $c['doc'] !== '' && strpos($q, "stic_identification_number_c = '" . $c['doc'] . "'") !== false;
-                $byName = strpos($q, "first_name = '" . $c['first'] . "' AND last_name = '" . $c['last'] . "' AND birthdate = '" . $c['birth'] . "'") !== false;
+                $byDoc = $c['doc'] !== '' && strpos($q, "(stic_identification_number_c = '" . $c['doc'] . "')") !== false;
+                $byName = strpos($q, "contacts.first_name = '" . $c['first'] . "' AND contacts.last_name = '" . $c['last'] . "' AND contacts.birthdate = '" . $c['birth'] . "'") !== false;
                 if ($byDoc || $byName) {
-                    $out[] = $this->entry(array('id' => $c['id'], 'stic_relationship_type_c' => $c['roles']));
+                    $out[] = $this->entry(array('id' => $c['id'], 'stic_relationship_type_c' => $c['roles'], 'stic_identification_number_c' => $c['doc']));
                 }
             }
             return (object) array('entry_list' => $out);
@@ -145,23 +151,96 @@ class ExternosTest extends TestCase
         $this->assertArrayHasKey('privacy', $err);
     }
 
-    public function test_quien_ya_esta_en_comunica_no_se_crea(): void
+    public function test_quien_ya_esta_en_comunica_se_apunta_con_su_ficha(): void
     {
         $crm = new FakeExtCrm();
         $crm->contacts[] = array('id' => 'c1', 'doc' => '12345678Z', 'first' => 'x', 'last' => 'y', 'birth' => '', 'roles' => '^participante_mic_com^');
         list($d) = sticpa_ext_parse($this->adult(), self::TODAY);
         $res = sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00');
-        $this->assertSame(array('ok' => false, 'code' => 'inside'), $res);
+        $this->assertSame(array('ok' => true, 'inside' => true), $res);
+        // Su ficha no se toca: solo la inscripción, de quien organiza.
+        $this->assertCount(1, $crm->writes);
+        $this->assertSame('stic_Registrations', $crm->writes[0][0]);
+        $this->assertSame('c1', $crm->writes[0][1]['stic_registrations_contactscontacts_ida']);
+        $this->assertSame('deleg-cs', $crm->writes[0][1]['assigned_user_id']);
+
+        $crm->writes = array();
+        $crm->registered['c1'] = array('ev-1');
+        $this->assertSame('registered', sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00')['code']);
         $this->assertSame(array(), $crm->writes);
     }
 
-    public function test_tambien_por_nombre_y_nacimiento(): void
+    public function test_tambien_por_nombre_y_nacimiento_y_sin_tocar_su_familia(): void
     {
         $crm = new FakeExtCrm();
         $crm->contacts[] = array('id' => 'c1', 'doc' => '', 'first' => 'Hugo', 'last' => 'Sanz', 'birth' => '2015-03-10', 'roles' => '^participante_mic_com^');
         list($d) = sticpa_ext_parse($this->kid(), self::TODAY);
-        $this->assertSame('inside', sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00')['code']);
+        $res = sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00');
+        $this->assertTrue($res['inside']);
+        $mods = array_map(function ($w) { return $w[0]; }, $crm->writes);
+        $this->assertSame(array('stic_Registrations'), $mods);
+        $this->assertSame('X1234567L', $crm->writes[0][1]['ajmcm_tutor1_dni_c']);
+    }
+
+    public function test_mismo_nombre_y_nacimiento_con_otro_documento_es_otra_persona(): void
+    {
+        $crm = new FakeExtCrm();
+        $crm->contacts[] = array('id' => 'c1', 'doc' => '87654321X', 'first' => 'Lucía', 'last' => 'García Pérez', 'birth' => '1990-05-01', 'roles' => '^grupo^');
+        list($d) = sticpa_ext_parse($this->adult(), self::TODAY);
+        $res = sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00');
+        $this->assertFalse($res['inside']);
+        $this->assertSame('Contacts', $crm->writes[0][0]);
+    }
+
+    public function test_si_el_crm_no_contesta_bien_no_se_crea_nada(): void
+    {
+        $crm = new FakeExtCrm();
+        $crm->broken = true;
+        list($d) = sticpa_ext_parse($this->adult(), self::TODAY);
+        $this->assertSame(array('ok' => false, 'code' => 'crm'), sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00'));
         $this->assertSame(array(), $crm->writes);
+    }
+
+    public function test_el_documento_y_el_nombre_van_en_consultas_separadas(): void
+    {
+        $crm = new FakeExtCrm();
+        list($d) = sticpa_ext_parse($this->adult(), self::TODAY);
+        sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00');
+        $this->assertSame("(stic_identification_number_c = '12345678Z')", $crm->queries[0]);
+        $this->assertStringStartsWith('(contacts.first_name = ', $crm->queries[1]);
+        $this->assertStringNotContainsString(' OR ', $crm->queries[1]);
+    }
+
+    public function test_el_mcm_elegido_es_el_dueno_de_la_ficha(): void
+    {
+        $ev = array('owner' => '00000cd2-159a-eef9-3639-68cd21b90b6a') + $this->event;
+        // Nules: la ficha y su procedencia; la inscripción sigue siendo de quien organiza.
+        $crm = new FakeExtCrm();
+        list($d) = sticpa_ext_parse($this->adult(array('p_mcm' => 'nules')), self::TODAY);
+        sticpa_ext_register($crm, $ev, $d, self::TODAY, '20:00:00');
+        $this->assertSame('00000553-a1b6-48cc-1a09-68cd227c8165', $crm->writes[0][1]['assigned_user_id']);
+        $this->assertSame('nules', $crm->writes[0][1]['ajmcm_procendencia_c']);
+        $this->assertSame($ev['owner'], $crm->writes[1][1]['assigned_user_id']);
+        // «Otro»: ECE.
+        $crm = new FakeExtCrm();
+        list($d) = sticpa_ext_parse($this->kid(array('p_mcm' => 'otros')), self::TODAY);
+        sticpa_ext_register($crm, $ev, $d, self::TODAY, '20:00:00');
+        $this->assertSame(STICPA_EXT_ECE, $crm->writes[0][1]['assigned_user_id']);
+        $this->assertSame(STICPA_EXT_ECE, $crm->writes[1][1]['assigned_user_id']);
+        $this->assertSame(STICPA_EXT_ECE, $crm->writes[2][1]['assigned_user_id']);
+        $this->assertSame('otros', $crm->writes[0][1]['ajmcm_procendencia_c']);
+        // Nada o una clave rara: el de quien organiza.
+        $crm = new FakeExtCrm();
+        list($d) = sticpa_ext_parse($this->adult(array('p_mcm' => 'marte')), self::TODAY);
+        sticpa_ext_register($crm, $ev, $d, self::TODAY, '20:00:00');
+        $this->assertSame($ev['owner'], $crm->writes[0][1]['assigned_user_id']);
+        $this->assertSame('castellon', $crm->writes[0][1]['ajmcm_procendencia_c']);
+    }
+
+    public function test_el_selector_de_mcm_sale_con_el_del_evento(): void
+    {
+        $this->assertSame('castellon', sticpa_ext_mcm_of('00000cd2-159a-eef9-3639-68cd21b90b6a'));
+        $this->assertSame('otros', sticpa_ext_mcm_of(STICPA_EXT_ECE));
     }
 
     public function test_un_adulto_nuevo_queda_externo_y_de_la_delegacion(): void
@@ -281,6 +360,12 @@ class ExternosTest extends TestCase
         $this->assertSame(5, substr_count($html, '<span class="optional-tag">opcional</span>'));
         $this->assertStringContainsString('/crm_comunica_estilos.css', $html);
         $this->assertStringContainsString('/inscripcion-ext/?e=ev-1', $html);
+        // El evento de prueba no es de ningún MCM: sale «Otro» elegido.
+        $this->assertStringContainsString('<option value="otros" selected>Otro</option>', $html);
+        $ev = array('owner' => '00000553-a1b6-48cc-1a09-68cd227c8165') + $this->event;
+        $this->assertStringContainsString('<option value="nules" selected>MCM Nules</option>', sticpa_ext_page_html($ev, array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => false)));
+        $done = sticpa_ext_page_html($this->event, array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => true, 'inside' => true));
+        $this->assertStringContainsString('con tu ficha de siempre', $done);
         // Si se envió sin marcar, se queda sin marcar.
         $html = sticpa_ext_page_html($this->event, array('values' => array('p_first' => 'A'), 'errors' => array('privacy' => 'x'), 'msg' => '', 'done' => false));
         $this->assertStringNotContainsString('id="privacy" name="privacy" value="1" checked', $html);

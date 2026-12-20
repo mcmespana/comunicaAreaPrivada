@@ -40,6 +40,64 @@ const STICPA_EXT_OLD_PATH = '/inscripcion-fuera';
 
 const STICPA_EXT_ROLE = 'externo';
 const STICPA_EXT_FIELD = 'ajmcm_externos_c';
+/** ECE: quien elige «Otro» en «¿Con qué MCM vienes?» queda de aquí (propietario, 20/12/2026). */
+const STICPA_EXT_ECE = '00000b47-d61e-af55-2cf1-698f62242013';
+
+/**
+ * Los MCM que se ofrecen en «¿Con qué MCM vienes?»: clave de `ajmcm_procendencia_c` (con sus erratas: `madird`)
+ * → [nombre, usuario del CRM de esa delegación]. Los usuarios, de la tabla `users` (los mismos que
+ * `$MCM_LOCAL_USUARIOS` de comunicaFormularios, 20/11/2026).
+ */
+function sticpa_ext_mcms()
+{
+    return apply_filters('sticpa_ext_mcms', array(
+        'benicarlovinaros' => array('MCM Benicarló-Vinaròs', '00000ff7-6d71-9fde-2161-68cd22c587de'),
+        'burriana' => array('MCM Burriana', '00000cf9-ba07-d57b-7c55-68cd2162ad76'),
+        'caravaca' => array('MCM Caravaca', '00000ec3-e6cc-49d5-9a6f-68cd2174cb65'),
+        'castellon' => array('MCM Castellón', '00000cd2-159a-eef9-3639-68cd21b90b6a'),
+        'ciutadella' => array('MCM Ciutadella', '00000ee1-579f-40c7-4b26-68e4e5b93fb8'),
+        'espinardo' => array('MCM Espinardo', '000000fe-5d4f-03f8-4fcb-68cd216263c7'),
+        'granada' => array('MCM Granada', '00000f26-a9ac-8357-368b-68e4e55ded84'),
+        'huetor' => array('MCM Huétor-Santillán', '00000196-7e1f-3df8-eb2d-68e4e4d7f2fd'),
+        'alcora' => array("MCM L'Alcora", '00000e1e-b9c9-ca31-14d9-68e4e4bddf83'),
+        'madird' => array('MCM Madrid', '00000d4a-0d98-756b-6ca5-68cd215f8070'),
+        'nules' => array('MCM Nules', '00000553-a1b6-48cc-1a09-68cd227c8165'),
+        'onda' => array('MCM Onda', '00000845-9263-fefa-678f-68cd22dc0416'),
+        'quintanar' => array('MCM Quintanar', '0000069f-1914-c73f-a261-68e4e3e8864f'),
+        'reus' => array('MCM Reus', '00000088-1fc3-3f62-908f-68e4e42926de'),
+        'tortosa' => array('MCM Tortosa', '000007ca-da9e-63bd-2a91-68e4e495f074'),
+        'vila-real' => array('MCM Vila-real', '000000e9-a8a3-e85f-38f0-68cd227506ea'),
+        'villacanas' => array('MCM Villacañas', '000009cb-c480-6675-f2f1-68cd220b6dd8'),
+        'zaragoza' => array('MCM Zaragoza', '00000c17-ea7a-646a-0dc3-68cd22bedf0c'),
+    ));
+}
+
+/** La clave del MCM de un usuario del CRM (la delegación del evento), u `otros` si no es ninguno (ECE…). */
+function sticpa_ext_mcm_of($userId)
+{
+    foreach (sticpa_ext_mcms() as $k => $m) {
+        if ($m[1] === (string) $userId) {
+            return $k;
+        }
+    }
+    return 'otros';
+}
+
+/** El MCM elegido → `[usuario del CRM, clave de procedencia]`. Sin elegir, el de quien organiza. */
+function sticpa_ext_mcm_owner($key, $eventOwner)
+{
+    $mcms = sticpa_ext_mcms();
+    if ($key === '') {
+        $key = sticpa_ext_mcm_of($eventOwner);
+        if ($key === 'otros') {
+            return array((string) $eventOwner, '');
+        }
+    }
+    if (isset($mcms[$key])) {
+        return array($mcms[$key][1], $key);
+    }
+    return array(STICPA_EXT_ECE, 'otros');
+}
 
 /** El enlace público de un evento (lo copia Comunica Tools con el mismo formato). */
 function sticpa_ext_url($eventId)
@@ -233,10 +291,14 @@ function sticpa_ext_parse(array $in, $today)
     if ($g('privacy') !== '1') {
         $err['privacy'] = 'Hace falta aceptar el tratamiento de datos.';
     }
+    $mcm = $g('p_mcm');
+    if ($mcm !== 'otros' && !isset(sticpa_ext_mcms()[$mcm])) {
+        $mcm = '';
+    }
     $note = trim(preg_replace('/\s+/u', ' ', $g('note')));
     $note = function_exists('mb_substr') ? mb_substr($note, 0, 300, 'UTF-8') : substr($note, 0, 300);
 
-    return array(array('person' => $p, 'tutor' => $t, 'minor' => $minor, 'note' => $note), $err);
+    return array(array('person' => $p, 'tutor' => $t, 'minor' => $minor, 'note' => $note, 'mcm' => $mcm), $err);
 }
 
 /** Lo que se escribe en la descripción: a qué evento vino, cuándo y por dónde. */
@@ -377,39 +439,51 @@ function sticpa_ext_event_view(array $event)
     return $v;
 }
 
-/** Fichas del CRM con ese documento o con ese nombre, apellidos y nacimiento. */
+/**
+ * Fichas del CRM con ese documento o con ese nombre, apellidos y nacimiento (y sin otro documento), las del
+ * documento primero. `null` = el CRM no ha contestado bien, y entonces no se crea nada: el 20/12/2026 las
+ * dos condiciones iban en una sola consulta con `first_name` sin tabla, el CRM la rechazaba y se tomó por
+ * «no existe», así que a alguien de dentro se le hizo una ficha de fuera con su DNI.
+ */
 function sticpa_ext_find($objSCP, $doc, $first = '', $last = '', $birth = '')
 {
-    $or = array();
+    $queries = array();
     if ($doc !== '') {
-        $or[] = "stic_identification_number_c = '" . sticpa_ext_q($doc) . "'";
+        // Tal cual getContactByDocument() (el acceso por DNI), que sabemos que funciona.
+        $queries['doc'] = "(stic_identification_number_c = '" . sticpa_ext_q($doc) . "')";
     }
     if ($first !== '' && $last !== '' && $birth !== '') {
-        $or[] = "(first_name = '" . sticpa_ext_q($first) . "' AND last_name = '" . sticpa_ext_q($last)
-            . "' AND birthdate = '" . sticpa_ext_q($birth) . "')";
+        // Con la tabla delante, como searchContacts(): sin ella la columna es ambigua.
+        $queries['name'] = "(contacts.first_name = '" . sticpa_ext_q($first) . "' AND contacts.last_name = '" . sticpa_ext_q($last)
+            . "' AND contacts.birthdate = '" . sticpa_ext_q($birth) . "')";
     }
-    if (empty($or)) {
-        return array();
-    }
-    $r = $objSCP->call('get_entry_list', array(
-        'session' => $objSCP->session_id,
-        'module_name' => 'Contacts',
-        'query' => '(' . implode(' OR ', $or) . ')',
-        'order_by' => '',
-        'offset' => 0,
-        // Un campo custom en select_fields: así SuiteCRM hace el JOIN con contacts_cstm (ver getContactByDocument).
-        'select_fields' => array('id', 'first_name', 'last_name', 'stic_relationship_type_c', 'stic_identification_number_c'),
-        'max_results' => 5,
-        'deleted' => 0,
-    ), $objSCP->url);
     $out = array();
-    foreach ((isset($r->entry_list) && is_array($r->entry_list)) ? $r->entry_list : array() as $e) {
-        $id = sticpa_ext_nvl($e, 'id');
-        if ($id !== '') {
-            $out[] = array('id' => $id, 'external' => sticpa_ext_is_external(sticpa_ext_nvl($e, 'stic_relationship_type_c')));
+    foreach ($queries as $by => $query) {
+        $r = $objSCP->call('get_entry_list', array(
+            'session' => $objSCP->session_id,
+            'module_name' => 'Contacts',
+            'query' => $query,
+            'order_by' => '',
+            'offset' => 0,
+            // Un campo custom en select_fields: así SuiteCRM hace el JOIN con contacts_cstm (ver getContactByDocument).
+            'select_fields' => array('id', 'first_name', 'last_name', 'stic_relationship_type_c', 'stic_identification_number_c'),
+            'max_results' => 5,
+            'deleted' => 0,
+        ), $objSCP->url);
+        if (!is_object($r) || !isset($r->entry_list) || !is_array($r->entry_list)) {
+            return null;
+        }
+        foreach ($r->entry_list as $e) {
+            $id = sticpa_ext_nvl($e, 'id');
+            $hisDoc = sticpa_dni_normalize(sticpa_ext_nvl($e, 'stic_identification_number_c'));
+            // Mismo nombre y nacimiento pero otro documento: es otra persona.
+            if ($id === '' || isset($out[$id]) || ($by === 'name' && $doc !== '' && $hisDoc !== '' && $hisDoc !== $doc)) {
+                continue;
+            }
+            $out[$id] = array('id' => $id, 'external' => sticpa_ext_is_external(sticpa_ext_nvl($e, 'stic_relationship_type_c')));
         }
     }
-    return $out;
+    return array_values($out);
 }
 
 /** ¿Ya tiene una inscripción viva en ese evento? */
@@ -455,25 +529,43 @@ function sticpa_ext_madrid_now()
 }
 
 /**
- * Apunta a la persona. Devuelve `['ok' => true]` o `['ok' => false, 'code' => …]`:
- * `inside` (ya está en Comunica), `registered` (ya apuntada), `crm` (algo falló).
+ * Apunta a la persona. Devuelve `['ok' => true, 'inside' => bool]` o `['ok' => false, 'code' => …]`:
+ * `registered` (ya apuntada), `crm` (algo falló). Quien ya está en Comunica (por su documento, o
+ * por nombre, apellidos y nacimiento) se apunta con SU ficha, sin tocarla (propietario, 20/12/2026:
+ * antes se le mandaba a su área privada).
  */
 function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
 {
     $p = $data['person'];
     $t = $data['tutor'];
     $owner = $event['owner'];
+    // La ficha nueva (y su tutor y su relación) va al MCM que ha elegido; la inscripción, a quien organiza.
+    list($deleg, $origin) = sticpa_ext_mcm_owner(isset($data['mcm']) ? (string) $data['mcm'] : '', $owner);
 
-    // 1) ¿Ya está? De dentro: no se crea nada.
+    // 1) ¿Ya está? Si el CRM no contesta bien, no se crea nada.
     $found = sticpa_ext_find($objSCP, $p['doc'], $p['firstName'], $p['lastName'], $p['birthdate']);
+    if ($found === null) {
+        return array('ok' => false, 'code' => 'crm');
+    }
+    $inside = false;
     foreach ($found as $m) {
         if (!$m['external']) {
-            return array('ok' => false, 'code' => 'inside');
+            $inside = $m['id'];
+            break;
         }
     }
-    $personId = isset($found[0]) ? $found[0]['id'] : '';
+    $personId = $inside !== false ? $inside : (isset($found[0]) ? $found[0]['id'] : '');
     if ($personId !== '' && sticpa_ext_registered($objSCP, $personId, $event['id'])) {
         return array('ok' => false, 'code' => 'registered');
+    }
+    // El tutor de alguien de dentro ya está en su familia: no se busca ni se crea.
+    $tutorId = '';
+    if ($t && $inside === false) {
+        $known = sticpa_ext_find($objSCP, $t['doc']);
+        if ($known === null) {
+            return array('ok' => false, 'code' => 'crm');
+        }
+        $tutorId = isset($known[0]) ? $known[0]['id'] : '';
     }
     $fullName = $p['firstName'] . ' ' . $p['lastName'];
     if ($personId === '') {
@@ -482,9 +574,12 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
             'last_name' => $p['lastName'],
             'birthdate' => $p['birthdate'],
             'stic_relationship_type_c' => '^' . STICPA_EXT_ROLE . '^',
-            'assigned_user_id' => $owner,
+            'assigned_user_id' => $deleg,
             'description' => sticpa_ext_note($event['name'], $event['start'], $today),
         );
+        if ($origin !== '') {
+            $row['ajmcm_procendencia_c'] = $origin;
+        }
         if ($p['email'] !== '') {
             $row['email1'] = $p['email'];
         }
@@ -505,9 +600,7 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
     }
 
     // 2) El tutor: el que ya exista con ese documento (de dentro o de fuera, no se toca) o uno nuevo.
-    if ($t) {
-        $known = sticpa_ext_find($objSCP, $t['doc']);
-        $tutorId = isset($known[0]) ? $known[0]['id'] : '';
+    if ($t && $inside === false) {
         if ($tutorId === '') {
             $row = array(
                 'first_name' => $t['firstName'],
@@ -515,9 +608,12 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
                 'stic_identification_number_c' => $t['doc'],
                 'stic_identification_type_c' => sticpa_ext_doc_type($t['doc']),
                 'stic_relationship_type_c' => '^' . STICPA_EXT_ROLE . '^',
-                'assigned_user_id' => $owner,
+                'assigned_user_id' => $deleg,
                 'description' => sticpa_ext_note($event['name'], $event['start'], $today, $fullName),
             );
+            if ($origin !== '') {
+                $row['ajmcm_procendencia_c'] = $origin;
+            }
             if ($t['email'] !== '') {
                 $row['email1'] = $t['email'];
             }
@@ -533,7 +629,7 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
                 'relationship_type' => $t['relation'],
                 'start_date' => $today,
                 'authorized_signer' => '1',
-                'assigned_user_id' => $owner,
+                'assigned_user_id' => $deleg,
                 'description' => 'Persona de fuera: apuntada al evento «' . $event['name'] . '» desde el enlace público.',
                 'stic_personal_environment_contactscontacts_ida' => $personId,
                 'stic_personal_environment_contacts_1contacts_ida' => $tutorId,
@@ -576,13 +672,13 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
     if ($regId === '') {
         // Un timeout no es un fallo: si ya está, vale.
         if (sticpa_ext_registered($objSCP, $personId, $event['id'])) {
-            return array('ok' => true);
+            return array('ok' => true, 'inside' => $inside !== false);
         }
         return array('ok' => false, 'code' => 'crm');
     }
     $objSCP->set_relationship('stic_Registrations', $regId, 'stic_registrations_stic_events', array($event['id']));
     $objSCP->set_relationship('stic_Registrations', $regId, 'stic_registrations_contacts', array($personId));
-    return array('ok' => true);
+    return array('ok' => true, 'inside' => $inside !== false);
 }
 
 /* ============================================================================
@@ -637,7 +733,8 @@ function sticpa_ext_route()
     $objSCP = SugarRestApiCall::getObjSCP();
     $event = $objSCP ? sticpa_ext_event($objSCP, $eventId, $today) : null;
 
-    $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => isset($_GET['ok']));
+    $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => isset($_GET['ok']),
+        'inside' => isset($_GET['ok']) && $_GET['ok'] === '2');
     if ($event && $_SERVER['REQUEST_METHOD'] === 'POST' && !$state['done']) {
         $in = wp_unslash($_POST);
         $state['values'] = $in;
@@ -657,13 +754,10 @@ function sticpa_ext_route()
             if (empty($errors)) {
                 $res = sticpa_ext_register($objSCP, $event, $data, $today, $time);
                 if ($res['ok']) {
-                    wp_safe_redirect(add_query_arg('ok', '1', sticpa_ext_url($event['id'])));
+                    wp_safe_redirect(add_query_arg('ok', empty($res['inside']) ? '1' : '2', sticpa_ext_url($event['id'])));
                     exit;
                 }
-                $area = get_option('sticpa_scp_area_url') ?: home_url('/');
                 $msgs = array(
-                    'inside' => 'Ya estás en Comunica, así que no hace falta este formulario: apúntate desde tu área privada (<a href="'
-                        . esc_url($area) . '">entrar</a>). Si crees que es un error, escribe a quien organiza.',
                     'registered' => 'Ya estaba apuntado/a a este evento. No hace falta hacer nada más.',
                     'crm' => 'No se ha podido guardar ahora mismo. Prueba otra vez en un rato o avisa a quien organiza.',
                 );
@@ -824,7 +918,10 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
         return $h . '<div class="lookup-panel ext-hecho" role="status">'
             . '<span class="ext-hecho__icono">' . sticpa_ext_icon('check') . '</span>'
             . '<div class="lookup-title">¡Inscripción hecha!</div>'
-            . '<p class="helper-text">Ya tenemos tus datos para <b>' . esc_html($view['titulo']) . '</b>. Si quieres apuntar a alguien más, rellena otra vez el formulario.</p>'
+            . '<p class="helper-text">' . (empty($state['inside'])
+                ? 'Ya tenemos tus datos para <b>' . esc_html($view['titulo']) . '</b>.'
+                : 'Ya estabas en Comunica: te hemos apuntado a <b>' . esc_html($view['titulo']) . '</b> con tu ficha de siempre.')
+            . ' Si quieres apuntar a alguien más, rellena otra vez el formulario.</p>'
             . '<a class="primary-button full-width" href="' . esc_url($url) . '">Apuntar a otra persona</a>'
             . '</div></div></div>';
     }
@@ -881,6 +978,14 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
         . $field('text', 'p_doc', 'DNI, NIE o pasaporte<span class="required" id="p_doc_req" aria-hidden="true">*</span>',
             'autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="next"', false,
             '<p class="helper-text" id="p_doc_hint">Obligatorio desde los 14 años.</p>');
+    // ¿Con qué MCM vienes? Por defecto, el de quien organiza; «Otro» queda de ECE (propietario, 20/12/2026).
+    $mcmCur = isset($vals['p_mcm']) ? (string) $vals['p_mcm'] : sticpa_ext_mcm_of($event['owner']);
+    $mcmOpts = '';
+    foreach (sticpa_ext_mcms() as $k => $m) {
+        $mcmOpts .= '<option value="' . esc_attr($k) . '"' . ($mcmCur === $k ? ' selected' : '') . '>' . esc_html($m[0]) . '</option>';
+    }
+    $mcmOpts .= '<option value="otros"' . ($mcmCur === 'otros' ? ' selected' : '') . '>Otro</option>';
+    $h .= '<div class="field span-2"><label for="p_mcm">¿Con qué MCM vienes?</label><select id="p_mcm" name="p_mcm">' . $mcmOpts . '</select></div>';
     if (sticpa_ext_ask_gender()) {
         $cur = isset($vals['p_gender']) ? (string) $vals['p_gender'] : '';
         $o = '<option value="">Elige</option>';
