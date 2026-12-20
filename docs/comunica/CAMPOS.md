@@ -1071,7 +1071,7 @@ querer.
 | Módulo | Campo | Tipo | Para qué |
 |---|---|---|---|
 | `stic_Events` | `ajmcm_ocultar_area_c` | casilla (por defecto sin marcar) | Etiqueta «Ocultar en el área privada». Marcada, el evento NO sale en Eventos, calendario ni agenda de la home **a quien aún no se ha apuntado**. No cierra la puerta: con el enlace directo a la ficha se sigue pudiendo ver y apuntarse, y lo ya inscrito no desaparece. En «Mis inscripciones», las inscripciones de eventos ocultos van plegadas bajo «Otros eventos» |
-| `stic_Events` | `ajmcm_externos_c` | casilla (por defecto sin marcar) | **Pedida el 20/12/2026, aún sin crear en Studio** (`ajmcm_externos`, «Permite inscripciones de fuera»). Marcada, abre la página pública `/inscripcion-fuera/?e=<id>` (`inc/stic-externos.php`) para apuntar a gente que no está en Comunica. Sin el campo, la página está cerrada |
+| `stic_Events` | `ajmcm_externos_c` | casilla (por defecto sin marcar) | **Creada el 20/12/2026** («Permite inscripciones de fuera»). Marcada, abre la página pública `/inscripcion-fuera/?e=<id>` (`inc/stic-externos.php`) para apuntar a gente que no está en Comunica. Sin el campo, la página está cerrada |
 
 Código: `sticpa_event_hidden_field()` / `sticpa_event_is_hidden()` (filtro en
 `sticpa_filter_events_for_viewer()`) y `sticpa_registration_hidden_event_ids()`

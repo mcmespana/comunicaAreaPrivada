@@ -162,7 +162,7 @@ SQL: `stic_events` + `_cstm`. Quién puede apuntarse = `assigned_user_id` + `ajm
 | `ajmcm_start_inscripcion_c` / `ajmcm_end_inscripcion_c` | date | Plazo de inscripción. Vacío = abierto |
 | `ajmcm_lugar_c`, `ajmcm_direccion_c`, `ajmcm_mapa_c` | text / text / url | Lugar corto, dirección, enlace del mapa. No existen `location`, `city`, `address` |
 | `ajmcm_ocultar_area_c` | bool | Ocultar en el área privada a quien no se ha apuntado |
-| `ajmcm_externos_c` | bool | Permite inscripciones de fuera (página `/inscripcion-fuera/?e=`). **Aún sin crear** (20/12/2026) |
+| `ajmcm_externos_c` | bool | Permite inscripciones de fuera (página `/inscripcion-fuera/?e=`). Creada el 20/12/2026; se marca desde Comunica Tools |
 | `ajmcm_fwa_url_c` | url | Enlace del formulario web avanzado. Vacío = no usa FWA |
 | `ajmcm_pregunta_1_c`, `ajmcm_pregunta_2_c` | text | `¿Pregunta? \| opción 1; opción 2` (respuestas en la inscripción). Sin `;` = pregunta abierta, respuesta libre y opcional |
 | `ajmcm_modo_respuesta_c` | enum ✅ | `inscripcion` (por defecto, «Inscripción normal») · `si_no` («Tipo SÍ / NO»: botones sí/no en vez de inscripción; `EVENTOS.md` §10.6; con precio, el «sí» lleva a la inscripción de siempre y el «no» se anota sin cobro, §10.7) |
