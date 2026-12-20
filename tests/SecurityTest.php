@@ -327,7 +327,9 @@ class SecurityTest extends TestCase
      */
     public function test_todo_handler_nopriv_comprueba_la_sesion()
     {
-        $publicos = array('sticpa_handle_send_access', 'sticpa_handle_send_access_dni', 'sticpa_handle_verify_code');
+        // `sticpa_handle_choose_person` también es puerta de entrada: solo vale con una elección que la sesión
+        // guardó al verificar el código o el enlace (`sticpa_choice_pending`), no se puede llamar «en frío».
+        $publicos = array('sticpa_handle_send_access', 'sticpa_handle_send_access_dni', 'sticpa_handle_verify_code', 'sticpa_handle_choose_person');
         $raiz = dirname(__DIR__);
         $archivos = array_merge(glob($raiz . '/inc/*.php'), array($raiz . '/sinergiacrm-private-area.php'));
         $revisados = 0;

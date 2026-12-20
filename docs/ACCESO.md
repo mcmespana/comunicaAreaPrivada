@@ -288,6 +288,32 @@ falla si el código usa una clave `scp_*` de sesión que no está en la lista.
 
 **En la app MCM**: abre el área con el token en su webview; si ya hay sesión, el cambio de persona ocurre igual (es cosa del plugin).
 
+## 4.d Un correo con varias fichas, y el hijo sin correo (20/12/2026)
+
+**El fallo.** Una familia comparte buzón: la madre y sus hijos llevan el MISMO correo en la ficha (en el CRM, 246 correos de unos 890 están
+en 2-4 fichas; en 222 hay un tutor mezclado con otras fichas). `getContactByEmail` pedía `max_results = 1` sin orden y entraba la ficha que el CRM
+devolviera primero —siempre la misma, y a menudo la de una hija—. Desde ahí la madre **no podía pasar a la hermana**: el selector de hijos solo
+existe en la ficha del tutor. Y con el DNI de una hija sin correo propio salía «no tenemos ningún correo tuyo» aunque la madre sí lo tuviera (las
+186 fichas con el área activada y sin correo tienen todas un tutor con correo). La app nativa ya tenía «¿Quién eres?»
+(`comunicaMiddleware:docs/ACCESO-APP.md`); la web no.
+
+**Ahora** (`inc/stic-otp.php` §«Varias fichas», `inc/stic-action.php`, `inc/stic-magic-login.php`):
+
+| Caso | Qué pasa |
+|---|---|
+| El correo tiene **una** ficha | Como siempre |
+| El correo tiene **varias** | UN correo, sin saludo por nombre. El enlace y el código llevan **todos los ids** (separados por comas en el campo que ya llevaba el id; el formato firmado no cambia) |
+| Código o enlace verificado con varias fichas | `?sticpa_quien=1`: pantalla **«¿Quién eres?»**, un botón por ficha. Todavía no hay identidad en la sesión: solo ids y nombres, 15 minutos |
+| Elegir | `sticpa_handle_choose_person` solo acepta una de las de la sesión; nada de lo del formulario amplía. Si había otra identidad, no se hereda nada |
+| Enlace de varias fichas con sesión de una de ellas | No se toca (como §4.c). Con sesión de otra persona, se cierra y se pregunta |
+| DNI de alguien **sin correo propio** | El acceso va al correo de su madre, padre o tutor/a **vigentes** (`getTutorsOfContact`, máx. 3 direcciones distintas) y **a la ficha de ellos**, donde está el selector de hijos. Nunca entra en la ficha del hijo ni se le enseña nada que el familiar no viera ya |
+| Tampoco la familia tiene correo | `sincorreo`, como antes |
+
+**Por qué no es un agujero:** quien tiene el buzón ya podía pedir cualquiera de esas fichas por su DNI (§4); el «¿Quién eres?» solo ahorra ese
+paso. Lo del DNI de un hijo **no se limita a menores**: el acceso nunca abre al hijo, abre al tutor, que ya ve a sus hijos en su área.
+
+Tests: `tests/AccesoFamiliaTest.php`. Arnés de render: `tests/manual/render-quien-eres.php`.
+
 ## 5. Cosas que estaban y ya no
 
 - **`prefix_admin_single_stic_signup`** (borrado el 10/09/2026): un

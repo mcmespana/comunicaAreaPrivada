@@ -1235,9 +1235,12 @@ function sticpa_handle_send_access()
         $found = false;
         $crmFailed = false;
         foreach (sticpa_modules_to_try() as $module) {
-            $contact = $objSCP->getContactByEmail($email, $module);
-            if ($contact) {
-                sticpa_send_access_email($contact, $module, $email, $areaUrl);
+            // TODAS las fichas del correo (20/12/2026): una familia comparte
+            // buzón y antes entraba una cualquiera. Con varias, el código y el
+            // enlace llevan las dos y se pregunta con cuál entrar.
+            $contacts = $objSCP->getContactsByEmail($email, $module, sticpa_choice_max());
+            if ($contacts) {
+                sticpa_send_access_email($contacts[0], $module, $email, $areaUrl, $contacts);
                 $found = true;
                 break; // found in this module; stop
             }
@@ -1291,9 +1294,28 @@ function sticpa_handle_send_access()
  * @param string $module   'Contacts' | 'Accounts'.
  * @param string $email    A dónde se manda (el del CRM, no el que se tecleó).
  * @param string $areaUrl  Base ABSOLUTA del área privada, para el enlace.
+ * @param array  $contacts Todas las fichas que llevan ese correo (opcional). Con
+ *                         más de una, el enlace y el código las llevan todas y
+ *                         al entrar se pregunta «¿Quién eres?» (20/12/2026).
  */
-function sticpa_send_access_email($contact, $module, $email, $areaUrl)
+function sticpa_send_access_email($contact, $module, $email, $areaUrl, $contacts = null)
 {
+    // El id (o los ids, separados por comas) a los que da paso este correo.
+    $accessId = $contact->id;
+    $name = $contact->name_value_list->name->value ?? '';
+    if (is_array($contacts) && count($contacts) > 1) {
+        $ids = array();
+        foreach ($contacts as $c) {
+            $ids[] = $c->id;
+        }
+        $ids = sticpa_contact_ids_split(implode(',', $ids));
+        if (count($ids) > 1) {
+            $accessId = implode(',', $ids);
+            // Varias personas leen este correo: no se saluda a una sola.
+            $name = '';
+        }
+    }
+
     // El enlace del correo pasa por la ruta puente `/app/acceso`: si quien lo
     // pulsa tiene la app MCM instalada, se abre ahí; si no, WordPress redirige
     // al área privada de siempre. Ver `inc/stic-app-links.php`.
@@ -1301,10 +1323,9 @@ function sticpa_send_access_email($contact, $module, $email, $areaUrl)
     // Se firma con la caducidad del código para que el correo pueda dar UNA
     // fecha de caducidad y sea verdad para las dos vías.
     $link = sticpa_app_link_url(
-        sticpa_generate_magic_link($areaUrl, $module, $contact->id, sticpa_otp_ttl())
+        sticpa_generate_magic_link($areaUrl, $module, $accessId, sticpa_otp_ttl())
     );
-    $code = sticpa_otp_issue($email, $module, $contact->id);
-    $name = $contact->name_value_list->name->value ?? '';
+    $code = sticpa_otp_issue($email, $module, $accessId);
 
     $portalName = get_option('sticpa_scp_name') ?: __('Tu área privada', 'sticpa');
     $fromEmail = get_option('admin_email');
@@ -1323,6 +1344,41 @@ function sticpa_send_access_email($contact, $module, $email, $areaUrl)
     $body = sticpa_magic_email_html($name, $link, $portalName, $code);
 
     return wp_mail($email, $subject, $body, $headers);
+}
+
+/**
+ * Manda el acceso al buzón de quien cuida a una persona sin correo propio
+ * (madre, padre, tutor/a vigentes), cada uno a SU ficha. Máximo 3 correos
+ * distintos; si dos comparten dirección, se manda uno. Respeta el tope de envíos
+ * de cada dirección. Devuelve las direcciones a las que se ha mandado ([] si
+ * ninguna: nadie con correo, o el CRM no contesta).
+ *
+ * @param object $objSCP  Cliente del CRM.
+ * @param object $contact La persona que escribió su documento (sin correo).
+ * @param string $areaUrl Base absoluta del área privada.
+ * @return string[]
+ */
+function sticpa_send_access_to_tutors($objSCP, $contact, $areaUrl)
+{
+    $enviados = array();
+    foreach ($objSCP->getTutorsOfContact($contact->id) as $tutor) {
+        $mail = sticpa_otp_normalize_email($tutor->name_value_list->email1->value ?? '');
+        if ($mail === '' || !is_email($mail) || in_array($mail, $enviados, true)) {
+            continue;
+        }
+        // Preguntar primero y apuntar después, como en el resto de puertas.
+        $permitido = sticpa_otp_send_allowed($mail);
+        sticpa_otp_note_send($mail);
+        if (!$permitido) {
+            continue;
+        }
+        sticpa_send_access_email($tutor, 'Contacts', $mail, $areaUrl);
+        $enviados[] = $mail;
+        if (count($enviados) >= 3) {
+            break;
+        }
+    }
+    return $enviados;
 }
 
 /**
@@ -1390,10 +1446,22 @@ function sticpa_handle_send_access_dni()
         }
         $email = sticpa_otp_normalize_email($contact->name_value_list->email1->value ?? '');
         if ($email === '' || !is_email($email)) {
-            // Está en el CRM pero sin correo. Es el único caso que no podemos
-            // resolver solos, y hay que decirlo con su nombre: si no, la
-            // persona vuelve a intentarlo diez veces.
-            $volver('sincorreo');
+            // Sin correo propio (20/12/2026): lo normal en un hijo, que lo lleva
+            // quien lo cuida. Entonces el acceso va al buzón de su madre, padre o
+            // tutor/a, y a la ficha DE ELLOS (donde está el selector de hijos),
+            // nunca a la del hijo: no se enseña nada que el familiar no viera ya.
+            // Lo que ya no podemos resolver solos es que tampoco ellos tengan
+            // correo, y hay que decirlo con su nombre: si no, la persona vuelve
+            // a intentarlo diez veces.
+            $enviados = $module === 'Contacts' ? sticpa_send_access_to_tutors($objSCP, $contact, $areaUrl) : array();
+            if (!$enviados) {
+                $volver('sincorreo');
+            }
+            $_SESSION['sticpa_otp_email'] = $enviados[0];
+            $_SESSION['sticpa_otp_via'] = 'dni';
+            unset($_SESSION['sticpa_email_miss']);
+            wp_safe_redirect(add_query_arg(array('sticpa_code' => '1'), $returnUrl));
+            exit;
         }
 
         sticpa_send_access_email($contact, $module, $email, $areaUrl);
@@ -1437,22 +1505,28 @@ function sticpa_handle_verify_code()
 
     if ($valid) {
         list($module, $contactId) = $valid;
+        // Varias fichas con ese correo (una familia): primero se elige con cuál.
+        $ids = sticpa_contact_ids_split($contactId);
+        if (count($ids) > 1) {
+            $people = sticpa_choice_store($module, $ids);
+            if (count($people) > 1) {
+                unset($_SESSION['sticpa_otp_email'], $_SESSION['sticpa_otp_via']);
+                wp_safe_redirect(add_query_arg(array('sticpa_quien' => '1'), $returnUrl));
+                exit;
+            }
+            // Si el CRM solo devuelve una, es esa; si ninguna, se cae abajo en el
+            // aviso de «no hemos podido cargar tu ficha».
+            $contactId = $people ? $people[0]['id'] : '';
+        }
         $result = SugarRestApiCall::getObjSCP()->getRecordDetail(
             $contactId,
             $module,
             sticpa_session_select_fields($module)
         );
-        if (isset($result->entry_list[0]) && $result->entry_list[0] != null) {
+        if ($contactId !== '' && isset($result->entry_list[0]) && $result->entry_list[0] != null) {
             sticpa_establish_session($result->entry_list[0], $module);
-            unset($_SESSION['sticpa_otp_email']);
-
-            $areaUrl = get_option('sticpa_scp_area_url');
-            // Al destino si lo había (EV-8): el código también lleva a él.
-            wp_safe_redirect(sticpa_url_with_destination(
-                $areaUrl ? $areaUrl : strtok($returnUrl, '?'),
-                sticpa_login_destination_args($returnUrl)
-            ));
-            exit;
+            unset($_SESSION['sticpa_otp_email'], $_SESSION['sticpa_choose']);
+            sticpa_redirect_to_area($returnUrl);
         }
         // Código correcto pero el CRM no devuelve la ficha: es un fallo nuestro,
         // no de quien lo teclea. El código ya se ha consumido, así que hay que
@@ -1467,6 +1541,60 @@ function sticpa_handle_verify_code()
         'sticpa_code' => '1',
         'otp_error' => $locked || sticpa_otp_is_locked($email) ? 'locked' : 'bad',
     ), $returnUrl));
+    exit;
+}
+
+/** Entra al área (o a donde iba la persona, EV-8) y corta. */
+function sticpa_redirect_to_area($returnUrl)
+{
+    $areaUrl = get_option('sticpa_scp_area_url');
+    wp_safe_redirect(sticpa_url_with_destination(
+        $areaUrl ? $areaUrl : strtok($returnUrl, '?'),
+        sticpa_login_destination_args($returnUrl)
+    ));
+    exit;
+}
+
+/**
+ * «¿Quién eres?»: la persona ya demostró que el buzón es suyo (código o enlace)
+ * y elige con cuál de las fichas de ese correo entra. Solo vale una de las que
+ * guardó la sesión al verificar (`sticpa_choice_store`): lo que llegue en el
+ * formulario no amplía nada.
+ */
+add_action('admin_post_sticpa_choose_person', 'sticpa_handle_choose_person');
+add_action('admin_post_nopriv_sticpa_choose_person', 'sticpa_handle_choose_person');
+function sticpa_handle_choose_person()
+{
+    $returnUrl = sticpa_auth_return_url();
+    $choice = sticpa_choice_pending();
+    if (!$choice) {
+        // Caducó o no hay: de vuelta al login, a pedir el acceso otra vez.
+        wp_safe_redirect($returnUrl);
+        exit;
+    }
+    $wanted = preg_replace('/[^A-Za-z0-9\-]/', '', (string) stripslashes_deep($_REQUEST['sticpa_person'] ?? ''));
+    $ok = false;
+    foreach ($choice['people'] as $p) {
+        if ($p['id'] === $wanted && $wanted !== '') {
+            $ok = true;
+        }
+    }
+    if (!$ok) {
+        wp_safe_redirect(add_query_arg(array('sticpa_quien' => '1'), $returnUrl));
+        exit;
+    }
+
+    $module = $choice['module'];
+    $result = SugarRestApiCall::getObjSCP()->getRecordDetail($wanted, $module, sticpa_session_select_fields($module));
+    if (isset($result->entry_list[0]) && $result->entry_list[0] != null) {
+        // Nada de la identidad anterior (si la había) pasa a la nueva.
+        sticpa_clear_identity_session();
+        sticpa_establish_session($result->entry_list[0], $module);
+        unset($_SESSION['sticpa_choose'], $_SESSION['sticpa_otp_email'], $_SESSION['sticpa_otp_via']);
+        sticpa_redirect_to_area($returnUrl);
+    }
+    unset($_SESSION['sticpa_choose']);
+    wp_safe_redirect(add_query_arg(array('sticpa_code' => '1', 'otp_error' => 'crm'), $returnUrl));
     exit;
 }
 

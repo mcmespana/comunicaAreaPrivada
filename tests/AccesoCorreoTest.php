@@ -33,7 +33,7 @@ if (!function_exists('wp_mail')) {
     /** Los correos «enviados» se apuntan, para mirar a quién se mandó. */
     function wp_mail($to, $subject, $body, $headers = '')
     {
-        $GLOBALS['__stic_mails'][] = array('to' => $to, 'subject' => $subject);
+        $GLOBALS['__stic_mails'][] = array('to' => $to, 'subject' => $subject, 'body' => $body);
         return true;
     }
 }
@@ -50,24 +50,24 @@ class CrmDeCorreos extends SugarRestApiCall
         // A propósito sin parent::__construct(): aquel abre sesión con el CRM.
     }
 
-    public function getContactByEmail($email, $module)
+    public function getContactsByEmail($email, $module, $max = 8)
     {
         $this->consultas++;
         if ($this->caido) {
             $this->lastError = 'red: timeout';
-            return null;
+            return array();
         }
         $this->lastError = '';
         if (!isset($this->conocidos[$email])) {
-            return null;
+            return array();
         }
-        return (object) array(
+        return array((object) array(
             'id' => 'c-1',
             'name_value_list' => (object) array(
                 'name' => (object) array('value' => 'Ana Pérez'),
                 'email1' => (object) array('value' => $email),
             ),
-        );
+        ));
     }
 }
 
