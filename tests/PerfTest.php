@@ -86,6 +86,12 @@ class PerfTest extends TestCase
             if (basename($f) === 'stic-perf.php') {
                 continue; // aquí se nombran a propósito
             }
+            if (basename($f) === 'stic-externos.php') {
+                // La inscripción pública de gente de fuera es una página suelta de FORMULARIO (no del
+                // área): enlaza ella sola `/crm_comunica_estilos.css` y se viste con él a propósito
+                // (propietario, 20/12/2026). No carga nada del área ni el área carga nada de ella.
+                continue;
+            }
             $src = file_get_contents($f);
             $this->assertStringNotContainsString('var(--mcm-', $src, basename($f) . ' usa un token de la hoja de formularios');
             $this->assertStringNotContainsString('crm-profile-app', $src, basename($f) . ' usa el armazón de los formularios');

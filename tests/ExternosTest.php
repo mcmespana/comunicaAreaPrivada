@@ -240,4 +240,49 @@ class ExternosTest extends TestCase
             sticpa_ext_note('Cena', '2026-12-21', '2026-12-20', 'Hugo Sanz')
         );
     }
+
+    public function test_la_fecha_va_en_tres_casillas_con_numeros(): void
+    {
+        $this->assertSame('2015-03-07', sticpa_ext_birth_from('7', '3', '2015'));
+        $this->assertSame('', sticpa_ext_birth_from('31', '02', '2015'));
+        $this->assertSame('', sticpa_ext_birth_from('07', '03', '15'));
+        $this->assertSame('1990-05-01', sticpa_ext_birth_from('', '', '', '1990-05-01'));
+        $in = $this->adult(array('p_bd' => '01', 'p_bm' => '05', 'p_by' => '1990'));
+        unset($in['p_birth']);
+        list($d, $err) = sticpa_ext_parse($in, self::TODAY);
+        $this->assertSame(array(), $err);
+        $this->assertSame('1990-05-01', $d['person']['birthdate']);
+        list(, $err) = sticpa_ext_parse(array('p_bd' => '30', 'p_bm' => '02', 'p_by' => '1990') + $in, self::TODAY);
+        $this->assertArrayHasKey('p_birth', $err);
+    }
+
+    public function test_telefono_y_correo_son_opcionales(): void
+    {
+        list(, $err) = sticpa_ext_parse($this->adult(array('p_phone' => '', 'p_email' => '')), self::TODAY);
+        $this->assertSame(array(), $err);
+        list($d, $err) = sticpa_ext_parse($this->kid(array('t_phone' => '')), self::TODAY);
+        $this->assertSame(array(), $err);
+        $crm = new FakeExtCrm();
+        sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00');
+        $reg = end($crm->writes);
+        $this->assertSame('stic_Registrations', $reg[0]);
+        $this->assertArrayNotHasKey('ajmcm_tutor1_phone_c', $reg[1]);
+    }
+
+    public function test_la_pagina_sin_sexo_con_opcionales_y_casillas_marcadas(): void
+    {
+        $html = sticpa_ext_page_html($this->event, array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => false));
+        $this->assertStringNotContainsString('p_gender', $html);
+        $this->assertStringNotContainsString('no está en Comunica', $html);
+        $this->assertStringContainsString('name="p_bd"', $html);
+        $this->assertStringContainsString('inputmode="numeric"', $html);
+        $this->assertStringContainsString('id="authorize" name="authorize" value="1" checked', $html);
+        $this->assertStringContainsString('id="privacy" name="privacy" value="1" checked', $html);
+        $this->assertSame(5, substr_count($html, '<span class="optional-tag">opcional</span>'));
+        $this->assertStringContainsString('/crm_comunica_estilos.css', $html);
+        $this->assertStringContainsString('/inscripcion-ext/?e=ev-1', $html);
+        // Si se envió sin marcar, se queda sin marcar.
+        $html = sticpa_ext_page_html($this->event, array('values' => array('p_first' => 'A'), 'errors' => array('privacy' => 'x'), 'msg' => '', 'done' => false));
+        $this->assertStringNotContainsString('id="privacy" name="privacy" value="1" checked', $html);
+    }
 }

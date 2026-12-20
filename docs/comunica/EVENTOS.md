@@ -1036,11 +1036,20 @@ modo `inscripcion` (o vacío) **no cambia nada** (el de Tortosa del 12/12/2026 s
 Para apuntar a alguien que **no está en Comunica** (un invitado a la cena, un chaval de otro pueblo en un campamento). Lo mismo
 que el botón «Persona de fuera» de Comunica Tools (`comunicaTools:docs/EXTERNOS.md`), pero lo rellena la familia.
 
-- **Dónde**: `/inscripcion-fuera/?e=<id del evento>`, sin sesión (`inc/stic-externos.php`, enganchado en `init`).
-- **Cuándo se abre**: solo si el evento tiene la casilla `ajmcm_externos_c` («Permite inscripciones de fuera», aún por crear en
-  Studio; sin ella la página está cerrada) y no ha acabado.
-- **Qué pide**: nombre, apellidos, nacimiento, sexo, documento (obligatorio desde los 14), teléfono o correo. Si es menor, madre,
-  padre o tutor/a con su documento y teléfono, y la casilla de autorización. Siempre, la de datos.
+- **Dónde**: `/inscripcion-ext/?e=<id del evento>`, sin sesión (`inc/stic-externos.php`, enganchado en `init`). La primera
+  ruta, `/inscripcion-fuera/`, redirige (301) con su `?e=`. Comunica Tools copia el enlace desde el evento.
+- **Cuándo se abre**: solo si el evento tiene la casilla `ajmcm_externos_c` («Permite inscripciones de fuera», creada el
+  20/12/2026; sin ella la página está cerrada) y no ha acabado.
+- **Cómo se ve** (rehecha el 20/12/2026 a petición del propietario): con el CSS de los formularios públicos
+  (`/crm_comunica_estilos.css`, repo comunicaFormularios). A la izquierda la ficha del evento con el lenguaje de
+  `actividades.php` (cartel, etiqueta, título, lema, datos de un vistazo, el cuerpo de la web y el recuadro de datos, sin los
+  documentos subidos, que el área solo sirve con sesión); a la derecha el formulario con el de las altas (secciones numeradas,
+  «opcional» en pastilla). En el móvil, la información entera primero y un botón «Apuntarme» fijo abajo que lleva al formulario.
+  Atajos de los formularios: fecha en tres casillas numéricas que saltan solas, Enter que pasa al campo siguiente, documento en
+  mayúsculas, nombres con mayúscula inicial. Única excepción a «el área no usa la hoja de los formularios» (`tests/PerfTest.php`).
+- **Qué pide**: nombre, apellidos, nacimiento, documento (obligatorio desde los 14), teléfono y correo opcionales. El sexo ya no
+  se pregunta (filtro `sticpa_ext_ask_gender` para volver a sacarlo). Si es menor, madre, padre o tutor/a con su documento
+  (teléfono y correo opcionales) y la casilla de autorización. Siempre, la de datos. Las dos casillas salen marcadas.
 - **Qué crea**: ficha `^externo^` asignada a la delegación del evento (con el evento en la descripción), la del tutor si no
   existe ya con ese documento, su relación de familia (firmante) y la inscripción confirmada con `ajmcm_tutor1_*`.
 - **Quién se para**: quien ya tiene ficha de dentro (por documento, o por nombre, apellidos y nacimiento) → «entra en tu área
