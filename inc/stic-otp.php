@@ -599,7 +599,7 @@ function sticpa_dni_error_message($error)
         case 'sincorreo':
             return sprintf(
                 /* translators: %s: dirección de correo de la oficina técnica */
-                __('Te hemos encontrado, pero no tenemos ningún correo tuyo guardado, así que no hay dónde mandarte el acceso. Escríbenos a %s y lo arreglamos.', 'sticpa'),
+                __('Te hemos encontrado, pero no tenemos ningún correo tuyo (ni de tu familia) guardado, así que no hay dónde mandarte el acceso. Escríbenos a %s y lo arreglamos.', 'sticpa'),
                 $soporte
             );
         case 'nohay':
@@ -610,6 +610,130 @@ function sticpa_dni_error_message($error)
             );
     }
     return '';
+}
+
+/* ============================================================================
+ *  Varias fichas con el mismo correo: «¿Quién eres?»  (20/12/2026)
+ * ========================================================================== */
+
+/*
+ * Una familia comparte buzón: madre e hijos llevan el MISMO correo en su ficha
+ * (en el CRM, 246 correos de ~890 están en 2-4 fichas). Antes el acceso cogía
+ * UNA al azar —siempre la misma— y, si era la de una hija, la madre no podía
+ * pasar a su hermana: el selector de hijos solo existe en la ficha del tutor.
+ *
+ * Ahora, si el correo tiene varias fichas, el código y el enlace llevan LAS DOS
+ * (ids separados por comas en el campo que ya llevaba el id) y, tras demostrar
+ * que el buzón es suyo, se pregunta con cuál entrar. No abre nada nuevo: quien
+ * tiene el buzón ya podía pedir cualquiera de esas fichas por su DNI (§4 de
+ * docs/ACCESO.md). Es la misma regla que la app (`comunicaMiddleware:enter()`).
+ */
+
+/** Tope de fichas por correo que se manejan (un correo con más es raro; se corta). */
+function sticpa_choice_max()
+{
+    return 8;
+}
+
+/**
+ * «id» o «id1,id2,id3» → lista de ids limpios, sin repetir. Lo que no parece un
+ * id del CRM se descarta: el campo viaja en un enlace y en un transient.
+ *
+ * @return string[]
+ */
+function sticpa_contact_ids_split($raw)
+{
+    $ids = array();
+    foreach (explode(',', (string) $raw) as $id) {
+        $id = preg_replace('/[^A-Za-z0-9\-]/', '', $id);
+        if ($id !== '' && !in_array($id, $ids, true)) {
+            $ids[] = $id;
+        }
+    }
+    return array_slice($ids, 0, sticpa_choice_max());
+}
+
+/**
+ * Prepara el «¿Quién eres?»: busca el nombre de cada ficha y lo deja en la
+ * sesión (solo ids y nombres, SIN identidad: todavía no ha entrado nadie).
+ * Caduca a los 15 minutos.
+ *
+ * @param string   $module 'Contacts' | 'Accounts'.
+ * @param string[] $ids
+ * @return array[] array(array('id' => …, 'name' => …), …); [] si el CRM no
+ *                 devuelve ninguna (el que llama decide: es un fallo nuestro).
+ */
+function sticpa_choice_store($module, $ids)
+{
+    $people = array();
+    $entries = SugarRestApiCall::getObjSCP()->getContactsByIds($ids, $module);
+    foreach ((array) $entries as $entry) {
+        $id = (string) ($entry->id ?? '');
+        // Solo las que el correo decía: un id ajeno en la respuesta no entra.
+        if ($id === '' || !in_array($id, $ids, true)) {
+            continue;
+        }
+        $name = trim((string) ($entry->name_value_list->name->value ?? ''));
+        $people[] = array('id' => $id, 'name' => $name !== '' ? $name : __('Ficha sin nombre', 'sticpa'));
+    }
+    usort($people, function ($a, $b) {
+        return strcmp($a['name'] . $a['id'], $b['name'] . $b['id']);
+    });
+    if (count($people) > 1) {
+        $_SESSION['sticpa_choose'] = array(
+            'module' => $module,
+            'people' => $people,
+            'exp' => time() + 15 * MINUTE_IN_SECONDS,
+        );
+    } else {
+        unset($_SESSION['sticpa_choose']);
+    }
+    return $people;
+}
+
+/** El «¿Quién eres?» pendiente de esta sesión, si sigue vivo; si no, null. */
+function sticpa_choice_pending()
+{
+    $c = $_SESSION['sticpa_choose'] ?? null;
+    if (!is_array($c) || empty($c['people']) || (int) ($c['exp'] ?? 0) < time()) {
+        unset($_SESSION['sticpa_choose']);
+        return null;
+    }
+    return $c;
+}
+
+/**
+ * La pantalla «¿Quién eres?»: un botón por ficha. El servidor solo acepta una
+ * de las de la sesión (`sticpa_handle_choose_person`), así que lo que venga
+ * en el formulario no amplía nada.
+ */
+function sticpa_access_choose_html($return_url)
+{
+    $c = sticpa_choice_pending();
+    $html = "
+        <aside class='stic-auth-aside' aria-hidden='true'>
+            <div class='stic-auth-aside-logo'>" . sticpa_otp_icon('shield') . "</div>
+            <p class='stic-auth-aside-claim'>" . esc_html__('Ya casi estás dentro', 'sticpa') . "</p>
+        </aside>";
+    $html .= "<div class='stic-auth-panel'>";
+    $html .= "
+        <div class='stic-auth-brand'>
+            <div class='stic-auth-logo'>" . sticpa_otp_icon('check') . "</div>
+            <div>
+                <h3>" . esc_html__('¿Quién eres?', 'sticpa') . "</h3>
+                <p class='stic-auth-sub'>" . esc_html__('Este correo está en varias fichas. Elige con cuál quieres entrar.', 'sticpa') . "</p>
+            </div>
+        </div>";
+    $html .= "<form action='" . site_url() . "/wp-admin/admin-post.php' method='post' class='stic-choose-form'>
+        <input type='hidden' name='action' value='sticpa_choose_person'>
+        <input type='hidden' name='scp_current_url' value='" . esc_attr($return_url) . "'>";
+    foreach ((array) ($c['people'] ?? array()) as $p) {
+        $html .= "<button type='submit' name='sticpa_person' value='" . esc_attr($p['id']) . "' class='stic-btn-magic stic-btn-soft'>"
+            . "<span>" . esc_html($p['name']) . "</span></button>";
+    }
+    $html .= "</form>";
+    $html .= "</div>"; // .stic-auth-panel
+    return $html;
 }
 
 /* ============================================================================

@@ -1659,6 +1659,24 @@ class SugarRestApiCall
     // Find a contact/account by email address (used by the magic-link request flow).
     public function getContactByEmail($email, $module)
     {
+        $todos = $this->getContactsByEmail($email, $module, 1);
+        return $todos ? $todos[0] : null;
+    }
+
+    /**
+     * TODAS las fichas que llevan ese correo (hasta `$max`).
+     *
+     * Una familia comparte buzón: la madre y sus hijos tienen el MISMO correo en
+     * la ficha. Con `max_results = 1` y sin orden entraba la que el CRM devolviera
+     * primero —siempre la misma, y a menudo la de una hija—, y desde ahí la madre
+     * no podía pasar a la hermana (el selector de hijos solo existe en la ficha del
+     * tutor). Quien llama decide qué hacer si hay varias (`sticpa_handle_send_access`).
+     *
+     * Devuelve [] si no hay nadie O si el CRM no contesta: mirar `$this->lastError`.
+     * Ordenadas por nombre para que el resultado no dependa del orden del CRM.
+     */
+    public function getContactsByEmail($email, $module, $max = 8)
+    {
         $table = strtolower($module); // contacts / accounts
         $email = str_replace(array("'", "\\"), '', $email);
         $query = "{$table}.id IN (SELECT eabr.bean_id FROM email_addr_bean_rel eabr "
@@ -1672,11 +1690,95 @@ class SugarRestApiCall
             'order_by' => '',
             'offset' => 0,
             'select_fields' => array('id', 'name', 'email1'),
-            'max_results' => 1,
+            'max_results' => max(1, (int) $max),
             'deleted' => 0,
         );
         $result = $this->call("get_entry_list", $get_entry_list, $this->url);
-        return (isset($result->entry_list[0]) && $result->entry_list[0] != null) ? $result->entry_list[0] : null;
+        $lista = (isset($result->entry_list) && is_array($result->entry_list)) ? array_values(array_filter($result->entry_list)) : array();
+        usort($lista, function ($a, $b) {
+            return strcmp(
+                (string) ($a->name_value_list->name->value ?? '') . (string) ($a->id ?? ''),
+                (string) ($b->name_value_list->name->value ?? '') . (string) ($b->id ?? '')
+            );
+        });
+        return $lista;
+    }
+
+    /**
+     * Las fichas con esos ids (el «¿Quién eres?» solo conoce ids y necesita los
+     * nombres para pintarlos). Los ids se limpian a lista blanca: la condición
+     * viaja como SQL.
+     */
+    public function getContactsByIds($ids, $module)
+    {
+        $limpios = array();
+        foreach ((array) $ids as $id) {
+            $id = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $id);
+            if ($id !== '') {
+                $limpios[] = "'" . $id . "'";
+            }
+        }
+        if (!$limpios) {
+            return array();
+        }
+        $table = strtolower($module);
+        $get_entry_list = array(
+            'session' => $this->session_id,
+            'module_name' => $module,
+            'query' => "({$table}.id IN (" . implode(',', array_slice($limpios, 0, 8)) . "))",
+            'order_by' => '',
+            'offset' => 0,
+            'select_fields' => array('id', 'name'),
+            'max_results' => 8,
+            'deleted' => 0,
+        );
+        $result = $this->call("get_entry_list", $get_entry_list, $this->url);
+        return (isset($result->entry_list) && is_array($result->entry_list)) ? array_values(array_filter($result->entry_list)) : array();
+    }
+
+    /**
+     * Madre, padre o tutor/a VIGENTES de una persona (la ficha del familiar,
+     * con su correo). Es lo que hace falta para un hijo sin correo propio: su
+     * acceso se manda al buzón de quien lo lleva y se entra en la ficha de ESE
+     * familiar, donde está el selector de hijos.
+     *
+     * El hijo va en el lado A de `stic_personal_environment` y el familiar en el
+     * B (docs/comunica/CAMPOS.md). Las columnas de enlace son las de la base de
+     * datos, comprobadas contra el CRM real el 20/12/2026.
+     */
+    public function getTutorsOfContact($childId, $tipos = array('father', 'mother', 'legal', 'carer'), $max = 4)
+    {
+        $childId = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $childId);
+        $comillas = array();
+        foreach ((array) $tipos as $t) {
+            $comillas[] = "'" . preg_replace('/[^a-z_]/', '', (string) $t) . "'";
+        }
+        if ($childId === '' || !$comillas) {
+            return array();
+        }
+        $query = "(contacts.id IN (SELECT a.stic_personal_environment_contacts_1contacts_ida "
+            . "FROM stic_personal_environment_contacts_1_c a "
+            . "INNER JOIN stic_personal_environment pe ON pe.id = a.stic_perso369eonment_idb AND pe.deleted = 0 "
+            . "INNER JOIN stic_personal_environment_contacts_c b ON b.stic_perso4499onment_idb = pe.id AND b.deleted = 0 "
+            . "WHERE a.deleted = 0 AND b.stic_personal_environment_contactscontacts_ida = '{$childId}' "
+            . "AND pe.relationship_type IN (" . implode(',', $comillas) . ") "
+            . "AND (pe.end_date IS NULL OR pe.end_date >= CURDATE())))";
+        $get_entry_list = array(
+            'session' => $this->session_id,
+            'module_name' => 'Contacts',
+            'query' => $query,
+            'order_by' => '',
+            'offset' => 0,
+            'select_fields' => array('id', 'name', 'email1'),
+            'max_results' => max(1, (int) $max),
+            'deleted' => 0,
+        );
+        $result = $this->call("get_entry_list", $get_entry_list, $this->url);
+        $lista = (isset($result->entry_list) && is_array($result->entry_list)) ? array_values(array_filter($result->entry_list)) : array();
+        usort($lista, function ($a, $b) {
+            return strcmp((string) ($a->id ?? ''), (string) ($b->id ?? ''));
+        });
+        return $lista;
     }
 
     /**

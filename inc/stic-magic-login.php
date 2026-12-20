@@ -429,14 +429,43 @@ function sticpa_process_passwordless_login()
         $valid = sticpa_validate_magic_link((string) $_REQUEST['acceso_magico']);
         if ($valid) {
             list($foundModule, $contactId) = $valid;
-            if ($conSesion && sticpa_session_is_person($contactId)) {
+
+            // Un enlace que lleva VARIAS fichas (un correo compartido por una
+            // familia, 20/12/2026): se pregunta con cuál entrar. Con una sesión
+            // abierta de una de ellas no se toca nada.
+            $ids = sticpa_contact_ids_split($contactId);
+            if (count($ids) > 1) {
+                foreach ($ids as $id) {
+                    if ($conSesion && sticpa_session_is_person($id)) {
+                        wp_safe_redirect(remove_query_arg(array('token', 'acceso_magico', 'sticpa_go')));
+                        exit;
+                    }
+                }
+                $people = sticpa_choice_store($foundModule, $ids);
+                if (count($people) > 1) {
+                    if ($conSesion) {
+                        // Entra otra persona del buzón: nada de la anterior se hereda.
+                        sticpa_clear_identity_session();
+                    }
+                    wp_safe_redirect(add_query_arg('sticpa_quien', '1', remove_query_arg(array('token', 'acceso_magico', 'sticpa_go'))));
+                    exit;
+                }
+                // El CRM solo devuelve una (o ninguna): esa es.
+                $contactId = $people ? $people[0]['id'] : '';
+            }
+            if ($contactId === '') {
+                $valid = false;
+            }
+            if ($valid && $conSesion && sticpa_session_is_person($contactId)) {
                 // Es la misma persona: nada que validar contra el CRM ni que cambiar.
                 wp_safe_redirect(remove_query_arg(array('token', 'acceso_magico', 'sticpa_go')));
                 exit;
             }
-            $result = SugarRestApiCall::getObjSCP()->getRecordDetail($contactId, $foundModule, sticpa_session_select_fields($foundModule));
-            if (isset($result->entry_list[0]) && $result->entry_list[0] != null) {
-                $entry = $result->entry_list[0];
+            if ($valid) {
+                $result = SugarRestApiCall::getObjSCP()->getRecordDetail($contactId, $foundModule, sticpa_session_select_fields($foundModule));
+                if (isset($result->entry_list[0]) && $result->entry_list[0] != null) {
+                    $entry = $result->entry_list[0];
+                }
             }
         }
     }

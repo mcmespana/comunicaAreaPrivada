@@ -6691,6 +6691,14 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
 
 .stic-btn-magic.stic-btn-soft::after { content: none !important; display: none !important; }
 
+/* «¿Quién eres?» (20/12/2026): un correo en varias fichas, un botón por ficha.
+   Todos iguales y en contorno: ninguna es «la principal». */
+.stic-choose-form {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
 @media (hover: hover) {
     .stic-btn-magic.stic-btn-soft:hover,
     .stic-auth-shell .stic-btn-magic.stic-btn-soft:hover {

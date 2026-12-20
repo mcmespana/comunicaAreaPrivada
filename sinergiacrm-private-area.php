@@ -998,6 +998,13 @@ function sugar_crm_portal_check_user_and_login($html = "")
 
         }
 
+    } elseif (isset($_REQUEST['sticpa_quien']) && sticpa_choice_pending()) {
+        // Su correo está en varias fichas (una familia): ¿con cuál entra?
+        $base_url = strtok($_SERVER['REQUEST_URI'], '?');
+        $return_url = sticpa_url_with_destination($base_url . '?stic_auth=1', sticpa_login_destination_args($_GET));
+        $html .= "<div class='stic-auth-shell'" . sticpa_theme_attr() . "><div class='stic-login-form stic-form'>";
+        $html .= sticpa_access_choose_html($return_url);
+        $html .= "</div>" . sticpa_appearance_switch_html() . "</div>";
     } elseif (isset($_REQUEST['sticpa_code'])) {
         // Acaba de pedir acceso: pantalla "mira tu correo" + código de 6 cifras.
         $html .= "<div class='stic-auth-shell'" . sticpa_theme_attr() . "><div class='stic-login-form stic-form'>";
