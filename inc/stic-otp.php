@@ -736,6 +736,62 @@ function sticpa_access_choose_html($return_url)
     return $html;
 }
 
+/** El «¿A qué correo?» pendiente de esta sesión, si sigue vivo; si no, null. */
+function sticpa_mailpick_pending()
+{
+    $c = $_SESSION['sticpa_mailpick'] ?? null;
+    if (!is_array($c) || empty($c['options']) || (int) ($c['exp'] ?? 0) < time()) {
+        unset($_SESSION['sticpa_mailpick']);
+        return null;
+    }
+    return $c;
+}
+
+/**
+ * La pantalla «¿A qué correo te lo mando?»: un botón por correo, TAPADO
+ * (`ma•••@gmail.com`) y con el nombre de quien lo lleva recortado («Paula B.»),
+ * lo justo para reconocerlo. El correo entero no viaja al navegador: el botón
+ * lleva solo la posición, y el servidor solo acepta una de las de la sesión.
+ */
+function sticpa_access_mailpick_html($return_url)
+{
+    $c = sticpa_mailpick_pending();
+    $html = "
+        <aside class='stic-auth-aside' aria-hidden='true'>
+            <div class='stic-auth-aside-logo'>" . sticpa_otp_icon('shield') . "</div>
+            <p class='stic-auth-aside-claim'>" . esc_html__('Ya casi estás dentro', 'sticpa') . "</p>
+        </aside>";
+    $html .= "<div class='stic-auth-panel'>";
+    $html .= "
+        <div class='stic-auth-brand'>
+            <div class='stic-auth-logo'>" . sticpa_otp_icon('mail') . "</div>
+            <div>
+                <h3>" . esc_html__('¿A qué correo te lo mando?', 'sticpa') . "</h3>
+                <p class='stic-auth-sub'>" . esc_html__('Te hemos encontrado, pero no tienes correo propio. Elige el correo de tu familia al que enviar el acceso.', 'sticpa') . "</p>
+            </div>
+        </div>";
+    $html .= "<form action='" . site_url() . "/wp-admin/admin-post.php' method='post' class='stic-choose-form'>
+        <input type='hidden' name='action' value='sticpa_pick_mail'>
+        <input type='hidden' name='scp_current_url' value='" . esc_attr($return_url) . "'>";
+    foreach ((array) ($c['options'] ?? array()) as $i => $o) {
+        $nombres = array();
+        foreach ((array) ($o['tutors'] ?? array()) as $t) {
+            $n = function_exists('sticpa_mask_display_name') ? sticpa_mask_display_name($t['name'] ?? '') : '';
+            if ($n !== '') {
+                $nombres[] = $n;
+            }
+        }
+        $html .= "<button type='submit' name='sticpa_mail' value='" . (int) $i . "' class='stic-btn-magic stic-btn-soft'>"
+            . "<span>" . esc_html(sticpa_otp_mask_email($o['email'] ?? '')) . "</span>"
+            . ($nombres ? "<small>" . esc_html(implode(', ', $nombres)) . "</small>" : '')
+            . "</button>";
+    }
+    $html .= "</form>";
+    $html .= "<p class='stic-auth-sub stic-choose-back'><a href='" . esc_url($return_url) . "'>" . esc_html__('Volver', 'sticpa') . "</a></p>";
+    $html .= "</div>"; // .stic-auth-panel
+    return $html;
+}
+
 /* ============================================================================
  *  Verificación
  * ========================================================================== */

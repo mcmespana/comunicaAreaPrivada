@@ -6699,6 +6699,22 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     margin-top: var(--space-4);
 }
 
+/* «¿A qué correo te lo mando?» (20/12/2026): el correo tapado y, debajo, a quién
+   pertenece (nombre recortado). Mismos botones que «¿Quién eres?». */
+.stic-choose-form .stic-btn-magic {
+    flex-direction: column;
+    gap: 2px;
+    height: auto;
+}
+.stic-choose-back { margin-top: var(--space-4); }
+.stic-choose-back a { color: var(--primary-color); }
+.stic-choose-form .stic-btn-magic small {
+    display: block;
+    font-size: .85em;
+    font-weight: 400;
+    opacity: .8;
+}
+
 @media (hover: hover) {
     .stic-btn-magic.stic-btn-soft:hover,
     .stic-auth-shell .stic-btn-magic.stic-btn-soft:hover {
