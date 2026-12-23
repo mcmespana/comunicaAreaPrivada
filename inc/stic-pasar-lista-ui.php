@@ -1223,17 +1223,22 @@ function sticpa_pl_save_result_html($saved, $problemas = array(), $objSCP = null
 function sticpa_pl_savebar_status_html($saved, $savedOk, $okText)
 {
     $attrs = ' class="pl-status" data-pl-status role="status"';
+    // Lo enseña el JS mientras haya marcas sin guardar (24/12/2026).
+    $discard = '<button type="button" class="pl-discard" data-pl-discard hidden'
+        . ' data-msg-changed="' . esc_attr__('La lista ha cambiado desde que empezaste. Ves lo último, con tus cambios sin guardar encima.', 'sticpa') . '"'
+        . ' data-msg-confirm="' . esc_attr__('¿Descartar tus cambios? Se quitan tus marcas sin guardar y se carga la última versión de la lista.', 'sticpa') . '">'
+        . esc_html__('Descartar mis cambios', 'sticpa') . '</button>';
     if (!is_array($saved)) {
-        return '<p' . $attrs . ' hidden></p>';
+        return '<p' . $attrs . ' hidden></p>' . $discard;
     }
     if ($savedOk) {
         return '<p' . $attrs . ' data-kind="ok" data-pl-server>'
-            . sticpa_pl_icon('check') . '<span>' . esc_html($okText) . '</span></p>';
+            . sticpa_pl_icon('check') . '<span>' . esc_html($okText) . '</span></p>' . $discard;
     }
     return '<p' . $attrs . ' data-kind="error" data-pl-server>'
         . sticpa_pl_icon('warn') . '<span>'
         . esc_html__('No se ha guardado. Tus marcas siguen aquí: vuelve a guardar.', 'sticpa')
-        . '</span></p>';
+        . '</span></p>' . $discard;
 }
 
 /**

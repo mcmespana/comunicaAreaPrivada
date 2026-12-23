@@ -2661,6 +2661,20 @@ final class PasarListaRenderTest extends TestCase
     }
 
     /**
+     * Un borrador olvidado no tapa lo que guardó otra persona (24/12/2026): va
+     * con su punto de partida, y en la barra hay cómo descartarlo.
+     */
+    public function test_el_borrador_lleva_su_base_y_se_puede_descartar()
+    {
+        $js = file_get_contents(dirname(__DIR__) . '/js/stic-pasar-lista.js');
+        $this->assertStringContainsString('base: { marks: serverMarks, notes: serverNotes },', $js);
+        $this->assertStringContainsString('if (mine === was && why === wasWhy) { return; }', $js);
+        foreach (array(sticpa_pl_savebar_status_html(null, false, ''), sticpa_pl_savebar_status_html(array(), true, 'ok'), sticpa_pl_savebar_status_html(array(), false, '')) as $html) {
+            $this->assertStringContainsString('data-pl-discard hidden', $html);
+        }
+    }
+
+    /**
      * El aviso del servidor («Lista guardada · …» o el fallo) vuelve cuando
      * vuelve la cobertura (revisión 042): un corte de un segundo lo cambiaba
      * por «Sin cobertura» y ahí se quedaba, con red. Se repinta tal cual llegó,

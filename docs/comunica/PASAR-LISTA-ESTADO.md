@@ -647,6 +647,11 @@ no es la noticia, y dos avisos discutiendo en la misma línea no los lee nadie.
   en el móvil («C1 · 15 nov», en rojo si no se han podido enviar) y, al
   enviar una, solo tira el borrador de ESA lista. Lo que falta: vaciarla
   también desde `js/stic-ui.js` (fuera de Pasar Lista no se envía nada).
+- **Un borrador no tapa lo que guarda otra persona** (24/12/2026). Va con su
+  punto de partida (`base`): lo que no se tocó sigue al CRM y lo tocado se queda
+  encima, sin guardar, con aviso si la lista ha cambiado. «Descartar mis cambios»
+  (`data-pl-discard`) lo tira y vuelve a pedir la página. De paso, el aviso de
+  borrador recuperado, que se escondía al abrir, ya se ve. Igual en la MCM App.
 - La ficha de un monitor enseña su seguimiento del curso, sus datos agrupados,
   sus grupos y por dónde ha pasado, sin abrir el CRM.
 - Los porcentajes de asistencia cuentan sobre lo marcado, no sobre lo celebrado.
