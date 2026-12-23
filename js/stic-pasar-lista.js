@@ -416,6 +416,7 @@
         var marksInput = root.querySelector('[data-pl-marks]');
         var notesInput = root.querySelector('[data-pl-notes]');
         var status = root.querySelector('[data-pl-status]');
+        var discardBtn = root.querySelector('[data-pl-discard]');
         var counts = {
             yes: root.querySelector('[data-pl-count-yes]'),
             no: root.querySelector('[data-pl-count-no]'),
@@ -609,9 +610,25 @@
 
         /* ---- Borrador --------------------------------------------------- */
 
+        /* Lo que hay en el CRM al abrir la página. Va con el borrador como su
+           PUNTO DE PARTIDA (`base`): al volver se sabe qué marcas puso esta
+           persona y cuáles solo eran lo que había entonces. Sin él, un borrador
+           olvidado tapaba la lista entera que otra persona guardó después
+           (24/12/2026). Mismo criterio que utils/comunica/rollDraftState.ts de
+           la MCM App. */
+        var serverMarks = collect();
+        var serverNotes = collectNotes();
+        var othersChanged = false;
+        var fromDraft = false;      // lo de la pantalla viene de otra vez
+
         function saveDraft() {
             if (!sessionId || !groupId) { return; }
-            lsSet(draftKey, JSON.stringify({ marks: collect(), notes: collectNotes(), ts: Date.now() }));
+            lsSet(draftKey, JSON.stringify({
+                marks: collect(),
+                notes: collectNotes(),
+                base: { marks: serverMarks, notes: serverNotes },
+                ts: Date.now()
+            }));
         }
 
         function restoreDraft() {
@@ -619,37 +636,84 @@
             var draft = readJson(draftKey, null);
             if (!draft || !draft.marks) { return; }
 
-            var server = collect();
             var notes = draft.notes || {};
+            // Los borradores de antes no traen `base`: se recuperan enteros.
+            var base = (draft.base && draft.base.marks) ? draft.base : null;
+            var baseNotes = (base && base.notes) || {};
             var changed = 0;
             rows.forEach(function (row) {
                 var id = row.getAttribute('data-contact');
                 if (!id || !(id in draft.marks)) { return; }
+                var mine = draft.marks[id];
+                var why = notes[id] || '';
+                var now = serverMarks[id];
+                var nowWhy = serverNotes[id] || '';
+                if (base) {
+                    // Quien no estaba en la lista de partida no es un cambio suyo.
+                    if (!(id in base.marks)) { return; }
+                    var was = base.marks[id];
+                    var wasWhy = baseNotes[id] || '';
+                    if ((now !== was || nowWhy !== wasWhy) && (now !== mine || nowWhy !== why)) {
+                        othersChanged = true;
+                    }
+                    // Sin tocar: manda lo que haya ahora en el CRM.
+                    if (mine === was && why === wasWhy) { return; }
+                }
                 // El motivo se restaura ANTES del estado: setState() repinta la
                 // nota bajo el nombre, y si el motivo llega después se queda sin
                 // pintar hasta el siguiente toque.
-                if (id in notes) {
-                    if ((row.getAttribute('data-motive') || '') !== notes[id]) { changed++; }
-                    row.setAttribute('data-motive', notes[id]);
+                if (base || id in notes) {
+                    if (nowWhy !== why) { changed++; }
+                    row.setAttribute('data-motive', why);
                 }
-                if (draft.marks[id] !== server[id]) {
-                    setState(row, draft.marks[id], true);
+                if (mine !== now) {
+                    setState(row, mine, true);
                     changed++;
                 }
                 paintNote(row);
             });
 
+            // Nada suyo que no esté ya en el CRM: el borrador sobra.
+            if (changed === 0) {
+                lsDel(draftKey);
+                return;
+            }
             if (changed > 0) {
                 // Sin guardar, sí, pero el aviso que toca es el del borrador:
                 // dice lo mismo Y de dónde salen esas marcas. Salvo si el
                 // servidor acaba de decir que el guardado ha fallado: ese aviso
                 // es la noticia, y ya dice que las marcas siguen aquí.
                 dirty = true;
+                fromDraft = true;
                 savedMode = false;
                 if (!serverSaid) {
-                    say('draft', root.getAttribute('data-msg-draft') || '');
+                    say('draft', draftText());
                 }
+                showDiscard();
             }
+        }
+
+        function draftText() {
+            return (othersChanged && discardBtn && discardBtn.getAttribute('data-msg-changed'))
+                || root.getAttribute('data-msg-draft') || '';
+        }
+
+        /* «Descartar mis cambios»: solo mientras los haya. Tira el borrador (y
+           lo que quedara en la cola de ESTA lista) y vuelve a pedir la página,
+           que trae la última versión. */
+        function showDiscard() {
+            if (discardBtn) { discardBtn.hidden = !dirty; }
+        }
+        if (discardBtn) {
+            discardBtn.addEventListener('click', function () {
+                if (!window.confirm(discardBtn.getAttribute('data-msg-confirm') || '')) { return; }
+                dirty = false;      // que salir no pregunte
+                lsDel(draftKey);
+                queueRemove({ session: sessionId, group: groupId });
+                // Navegar a la misma dirección y no `reload()`: tras un guardado
+                // la página es la respuesta de un POST y recargar lo reenviaría.
+                window.location.replace(window.location.href.split('#')[0]);
+            });
         }
 
         /** El aviso de estado de la barra: una línea, un motivo. */
@@ -681,6 +745,8 @@
          */
         function setDirty(value) {
             dirty = !!value;
+            fromDraft = false;
+            showDiscard();
             if (dirty && (savedMode || serverSaid)) {
                 // El primer cambio después de guardar: el botón vuelve a ser
                 // la acción y el aviso del servidor deja paso al de ahora.
@@ -1343,6 +1409,14 @@
                         say('ok', root.getAttribute('data-msg-sent') || '');
                     }
                 });
+            } else if (dirty && !serverSaid) {
+                // Al abrir con un borrador recuperado (o al volver la red) el
+                // aviso se queda: aquí se escondía y nadie lo llegaba a ver.
+                if (fromDraft) {
+                    say('draft', draftText());
+                } else {
+                    say('dirty', root.getAttribute('data-msg-dirty') || '');
+                }
             } else if (serverSaid) {
                 status.innerHTML = serverHtml;
                 status.setAttribute('data-kind', serverKind);
