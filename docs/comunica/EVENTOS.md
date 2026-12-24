@@ -59,7 +59,7 @@ sin botón de inscripción.
 Tres ejes, y son tres a propósito. Se cumplen **todos a la vez** (es un Y).
 
 ```
-1. ÁMBITO   ¿de quién es el evento?      → assigned_user_id + ajmcm_ambito_c
+1. ÁMBITO   ¿de quién es el evento?      → assigned_user_id + ajmcm_ambito_c (+ ajmcm_delegaciones_c)
 2. PERFIL   ¿a qué papel va dirigido?    → ajmcm_dirigido_a_c
 3. CURSO    ¿de qué cursos escolares?    → ajmcm_filtro_edades_c
 ```
@@ -70,6 +70,7 @@ Los dos casos reales que hay que poder expresar:
 |---|---|---|---|
 | Sesiones semanales del MIC de Castellón | local (asignado a Castellón) | *(vacío)* | 4.º, 5.º y 6.º de primaria |
 | Congreso nacional de monitores | nacional | monitores | *(vacío)* |
+| Cena de Navidad de Castellón con Burriana | `interdelegaciones` (asignado a Castellón, invitada Burriana) | *(vacío)* | *(vacío)* |
 | Encuentro de miembros COM-LC de la delegación | local | `grupo` (miembros del MCM) | *(vacío)* |
 
 ### 3.1 Por qué tres campos y no uno
@@ -298,6 +299,7 @@ grave: una clave que no está en el mapa casa con el papel del mismo nombre.
 |---|---|
 | `local` | Solo su delegación |
 | `nacional` | Todas las delegaciones |
+| `interdelegaciones` ⏳ | Varias delegaciones (la que organiza y las invitadas, §4.4) |
 
 **Para qué, si ya se deduce.** Vacío, el ámbito se saca de `assigned_user_id`:
 con delegación es local, sin delegación (o asignado al «Administrador MCM») es
@@ -334,6 +336,49 @@ tener curso*, no como un curso que no casa con ninguno — si contara como curso
 una persona marcada `na` quedaría fuera de cualquier evento que restrinja
 cursos. `otros` sí es un curso, y casa solo con `otros`
 (`sticpa_event_audience_cursos_no_aplica()`).
+
+### 4.4 `stic_Events` → `ajmcm_delegaciones_c` ⏳ **por crear** (24/12/2026)
+
+Para compartir un evento entre varias delegaciones sin hacerlo nacional (la cena
+de Navidad de Castellón y Burriana). El evento sigue siendo de UNA delegación, la
+que organiza (`assigned_user_id`): ella lo edita, cobra, da plazas y hace el
+check-in, y las inscripciones y los pagos son suyos, como siempre. Las invitadas
+lo ven en la web y en la app y su gente se apunta; en Comunica Tools, cada una ve
+a **sus** inscritos y el total en números (`comunicaTools:docs/EVENTOS.md`
+§Varias delegaciones).
+
+**Pasos en el CRM** (Administración), en este orden:
+
+1. **Editor de listas desplegables** → `ajmcm_ambito_c_list` → añadir la clave
+   `interdelegaciones` con la etiqueta «Varias delegaciones» → Guardar.
+2. **Estudio** → Eventos → Campos → Añadir campo:
+
+| | |
+|---|---|
+| **Tipo** | Selección múltiple (`multienum`) |
+| **Nombre** | `ajmcm_delegaciones` (Studio añade `_c`) |
+| **Etiqueta** | Delegaciones invitadas |
+| **Lista** | `ajmcm_procendencia_c_list` (la de «MCM Local», **ya existe**) |
+| **Obligatorio** | No |
+
+3. (Si se quiere ver en el CRM) Estudio → Eventos → Diseños → Vista de edición y
+   de detalle: ponerlo junto a «Ámbito».
+
+Mientras no exista, un evento con ese ámbito se comporta como local: nadie de más
+lo ve. Comunica Tools y la app lo notan solos (10 minutos como mucho); **la web
+guarda 6 horas la lista de campos del CRM**.
+
+**A dónde se inclina la duda.** Una clave que no se conoce no invita a nadie, y
+la lista no cuenta si el ámbito es otro. Las claves se traducen al usuario de cada
+delegación con `sticpa_ext_mcms()` (`inc/stic-externos.php`), que tiene copia en
+el middleware (`src/crm/delegations.ts`) y en Comunica Tools
+(`src/domain/delegations.ts`): una delegación nueva va en las tres.
+
+**Para el futuro, sin empezar:** un evento conjunto con salidas distintas
+(Benicarló, con autobuses desde Castellón, Nules y Burriana a distinta hora).
+Primera idea: un solo evento con «puntos de salida» (lugar, hora, delegación) que
+se eligen al apuntarse; eventos hijos, solo si cambian también precio, plazas o
+responsables.
 
 ---
 
