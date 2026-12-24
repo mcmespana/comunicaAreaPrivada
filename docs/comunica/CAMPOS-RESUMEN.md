@@ -224,7 +224,8 @@ del banco (`paid` → `unpaid` de recibos, con motivo y fecha).
 | `payment_method` | enum 👁 | Como en el compromiso. `direct_debit` y `card` nunca se marcan a mano |
 | `amount`, `payment_date` | dec / date | |
 
-`stic_Remittances` (remesas): se generan en el CRM. Marcar una «Enviada» pone `paid` todos sus recibos.
+`stic_Remittances` (remesas): `status` `open` → `generated` → `sent`; `type` `direct_debits`. Comunica Tools las crea «Abiertas» con sus
+recibos; el fichero se genera en el CRM. Marcar una «Enviada» pone `paid` todos sus recibos.
 
 ## `stic_Sessions` / `stic_Attendances` — Sesiones y asistencias
 
