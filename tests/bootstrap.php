@@ -258,6 +258,7 @@ require_once __DIR__ . '/../inc/stic-action.php';
 require_once __DIR__ . '/../inc/stic-class-6.php';
 // Personas de fuera: página pública que apunta a un evento (lógica pura + doble del CRM en ExternosTest).
 require_once __DIR__ . '/../inc/stic-externos.php';
+require_once __DIR__ . '/../inc/stic-formulario-evento.php';
 // stic-pasar-lista.php es la lógica de Pasar Lista SIN CRM: qué sesión se
 // ofrece, el denominador del porcentaje, las ausencias seguidas y el nombre del
 // grupo. Solo define funciones, así que se carga tal cual. La parte que habla
