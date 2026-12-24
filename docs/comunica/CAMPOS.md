@@ -704,6 +704,9 @@ Es la misma fuente que usa el CRM para sus propios formularios, así que valen.
   `MS02`, `MS03`…). `rejection_date` (date): la fecha del fichero del banco.
 - Los escribe «Cargar devoluciones» de Remesas en el CRM y, desde Comunica Tools, Cuotas anuales → Remesas. Al guardar, el CRM crea
   una llamada pendiente por impago.
+- **Volver a cobrarlo** (Comunica Tools, 24/12/2026): se crea otro pago «No remesado» en el mismo compromiso, con
+  `[recobro:<id del devuelto>]` en `description`. Con esa marca (en un pago sin anular), el área privada y el middleware dejan de
+  pedir el devuelto. No la borres a mano.
 - ⚠️ Al marcar una remesa «Enviada», el CRM pone `paid` **todos** sus recibos, también los ya devueltos: primero «Enviada», luego las
   devoluciones. Los otros estados vistos: `pending`, `not_remitted`, `remitted`, `paid`, `cancelled`, `rejected_gateway`.
 

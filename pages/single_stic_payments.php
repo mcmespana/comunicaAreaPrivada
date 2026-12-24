@@ -71,7 +71,11 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
             'payment_method' => (string) ($pcNvl->payment_method->value ?? ''),
             'channel'        => (string) ($pcNvl->channel->value ?? ''),
         ) : null;
-        $payment['pagable'] = $pc !== null && trim($pc['end_date']) === '' && !sticpa_commitment_is_card_attempt($pc);
+        // Un devuelto con recibo nuevo no se paga aquí: se cobraría dos veces.
+        $payment['recobrado'] = $pcId !== ''
+            && isset(sticpa_pay_replaced_ids(sticpa_commitment_payments($objSCP, $pcId))[strtolower((string) $paymentId)]);
+        $payment['pagable'] = $pc !== null && trim($pc['end_date']) === '' && !sticpa_commitment_is_card_attempt($pc)
+            && !$payment['recobrado'];
     }
 
     $html .= sticpa_payment_detail_html($payment, $definition);
