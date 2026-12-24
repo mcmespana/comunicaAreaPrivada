@@ -6207,6 +6207,25 @@ function sticpa_pl_create_reunion($objSCP, $name, $date, $time, $hours)
 }
 
 /**
+ * Las marcas EFECTIVAS de la lista de monitores: el que no está marcado se
+ * guarda como «vino», que es una afirmación y no un hueco. Menos un `opcional`
+ * (sin grupo de Pasar Lista: Apoyo, Najar, Ruah…), al que no se espera: sin
+ * marca no se escribe nada ni cuenta en los números.
+ */
+function sticpa_pl_monitors_efectivas($monitors, $marks)
+{
+    $efectivas = array();
+    foreach ((array) $monitors as $m) {
+        $marcado = (isset($marks[$m['id']]) && sticpa_pl_is_state($marks[$m['id']]));
+        if (!$marcado && !empty($m['opcional'])) {
+            continue;
+        }
+        $efectivas[$m['id']] = $marcado ? $marks[$m['id']] : 'yes';
+    }
+    return $efectivas;
+}
+
+/**
  * Guarda la lista de MONITORES de una sesión.
  *
  * Diferencia clave con la de participantes: aquí se escribe `yes` EXPLÍCITO
@@ -6242,27 +6261,14 @@ function sticpa_pl_save_monitors($objSCP, $sessionId, $monitors, $marks, &$regMa
     $states = sticpa_pl_states();
     $existing = sticpa_pl_session_attendances($objSCP, $sessionId, $regMap);
 
-    // Las marcas EFECTIVAS: el que no está marcado se guarda como «vino», que
-    // es una afirmación y no un hueco.
-    $efectivas = array();
-    foreach ($monitors as $m) {
-        $marcado = (isset($marks[$m['id']]) && sticpa_pl_is_state($marks[$m['id']]));
-        // Un monitor `opcional` (sin grupo de Pasar Lista: Apoyo, Najar, Ruah…)
-        // sin marca NO es «vino»: no se espera que venga, y la noticia es saber
-        // quién ha venido. Sin marca no se escribe nada ni cuenta en los números.
-        if (!$marcado && !empty($m['opcional'])) {
-            continue;
-        }
-        $key = $marcado
-            ? $marks[$m['id']]
-            : 'yes';                    // el defecto es verde, y se escribe
-        $efectivas[$m['id']] = $key;
+    $efectivas = sticpa_pl_monitors_efectivas($monitors, $marks);
+    foreach ($efectivas as $monitorId => $key) {
         if ($states[$key]['counts']) {
             $result['counts']['yes']++;
         } else {
             $result['counts']['no']++;
         }
-        $result['written'][$m['id']] = $key;
+        $result['written'][$monitorId] = $key;
     }
 
     // AQUÍ ESTABA LA FÁBRICA DE «Unknown - Unknown».

@@ -1219,8 +1219,10 @@ function sticpa_pl_save_result_html($saved, $problemas = array(), $objSCP = null
  * @param array|null $saved   lo que devolvió el guardado (null: no se guardó)
  * @param bool       $savedOk guardado y confirmado al releer el CRM
  * @param string     $okText  qué decir cuando ha ido bien
+ * @param string     $envio   '' | 'cola' (subiendo) | 'fallo' (no ha entrado),
+ *                            para una lista mandada por la cola (stic-pasar-lista-envio.php)
  */
-function sticpa_pl_savebar_status_html($saved, $savedOk, $okText)
+function sticpa_pl_savebar_status_html($saved, $savedOk, $okText, $envio = '')
 {
     $attrs = ' class="pl-status" data-pl-status role="status"';
     // Lo enseña el JS mientras haya marcas sin guardar (24/12/2026).
@@ -1228,6 +1230,16 @@ function sticpa_pl_savebar_status_html($saved, $savedOk, $okText)
         . ' data-msg-changed="' . esc_attr__('La lista ha cambiado desde que empezaste. Ves lo último, con tus cambios sin guardar encima.', 'sticpa') . '"'
         . ' data-msg-confirm="' . esc_attr__('¿Descartar tus cambios? Se quitan tus marcas sin guardar y se carga la última versión de la lista.', 'sticpa') . '">'
         . esc_html__('Descartar mis cambios', 'sticpa') . '</button>';
+    if ($envio === 'cola') {
+        return '<p' . $attrs . ' data-kind="sync" data-pl-server>'
+            . sticpa_pl_icon('refresh') . '<span>'
+            . esc_html__('Subiendo a Comunica. Puedes salir, se guarda sola.', 'sticpa')
+            . '</span></p>' . $discard;
+    }
+    if ($envio === 'fallo') {
+        $saved = array();
+        $savedOk = false;
+    }
     if (!is_array($saved)) {
         return '<p' . $attrs . ' hidden></p>' . $discard;
     }

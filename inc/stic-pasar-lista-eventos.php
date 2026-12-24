@@ -1174,6 +1174,19 @@ function sticpa_pl_ev_guardar($objSCP, $eventId, $session, $marks, &$regMap, $no
 // PINTADO
 // ===========================================================================
 
+/** «Lista guardada · 31 están, 2 faltan». */
+function sticpa_pl_ev_saved_summary($counts)
+{
+    $yes = isset($counts['yes']) ? (int) $counts['yes'] : 0;
+    $no = isset($counts['no']) ? (int) $counts['no'] : 0;
+    return sprintf(
+        /* translators: 1: cuántas están, 2: cuántas faltan */
+        __('Lista guardada · %1$s, %2$s', 'sticpa'),
+        sprintf(_n('%d está', '%d están', $yes, 'sticpa'), $yes),
+        sprintf(_n('%d falta', '%d faltan', $no, 'sticpa'), $no)
+    );
+}
+
 /** La URL de la lista de un evento (y, si se da, de una sesión suya). */
 function sticpa_pl_ev_url($eventId = '', $sessionId = '')
 {

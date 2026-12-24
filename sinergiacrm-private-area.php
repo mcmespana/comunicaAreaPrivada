@@ -95,6 +95,7 @@ include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-crm.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-middleware.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-ui.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-eventos.php';
+include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-envio.php';
 // Grupos de actividad de un evento (patrullas, habitaciones…), de Comunica Tools.
 include plugin_dir_path(__FILE__) . 'inc/stic-grupos-actividad.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-sw.php';

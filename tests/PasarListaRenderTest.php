@@ -2646,7 +2646,7 @@ final class PasarListaRenderTest extends TestCase
     }
 
     /**
-     * Un guardado confirmado se lleva de la cola la entrada de ESA lista
+     * Un guardado confirmado (o apuntado en la cola del servidor) se lleva de la cola la entrada de ESA lista
      * (revisión 042): antes solo tiraba el borrador, y la entrada vieja de la
      * misma sesión y grupo se enviaba después y pisaba lo recién guardado. Y
      * lo hace antes de showConnectivity(), que es quien vacía la cola.
@@ -2655,7 +2655,7 @@ final class PasarListaRenderTest extends TestCase
     {
         $js = file_get_contents(dirname(__DIR__) . '/js/stic-pasar-lista.js');
         $this->assertMatchesRegularExpression(
-            "/if \\(root\\.hasAttribute\\('data-pl-saved-ok'\\)\\) \\{\\s*lsDel\\(draftKey\\);\\s*queueRemove\\(\\{ session: sessionId, group: groupId \\}\\);\\s*\\}\\s*restoreDraft\\(\\);\\s*showConnectivity\\(\\);/",
+            "/if \\(root\\.hasAttribute\\('data-pl-saved-ok'\\) \\|\\| root\\.hasAttribute\\('data-pl-enviado'\\)\\) \\{\\s*lsDel\\(draftKey\\);\\s*queueRemove\\(\\{ session: sessionId, group: groupId \\}\\);\\s*\\}\\s*restoreDraft\\(\\);\\s*showConnectivity\\(\\);/",
             $js
         );
     }
