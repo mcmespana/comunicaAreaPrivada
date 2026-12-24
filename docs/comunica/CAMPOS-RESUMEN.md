@@ -214,15 +214,17 @@ SQL: `stic_payment_commitments`. Lo que hay que cobrar. Se atan por relación (n
 ## `stic_Payments` — Pagos
 
 SQL: `stic_payments`. Los genera el CRM desde el compromiso, **sin persona**: hay que ponérsela
-(`stic_payments_contacts`). Comunica Tools solo cambia `status` `pending` ↔ `paid` de transferencias/Bizum.
+(`stic_payments_contacts`). Comunica Tools cambia `status` `pending` ↔ `paid` de transferencias/Bizum y carga devoluciones
+del banco (`paid` → `unpaid` de recibos, con motivo y fecha).
 
 | Campo | Tipo | Qué es · claves |
 |---|---|---|
-| `status` | enum 👁 | `pending` · `paid` (… otros sin documentar) |
+| `status` | enum 👁 | `pending` · `not_remitted` · `remitted` · `paid` · `unpaid` (impagado) · `cancelled` · `rejected_gateway` |
+| `sepa_rejected_reason`, `rejection_date` | enum / date | Recibo devuelto: código SEPA (`AM04`…) y fecha |
 | `payment_method` | enum 👁 | Como en el compromiso. `direct_debit` y `card` nunca se marcan a mano |
 | `amount`, `payment_date` | dec / date | |
 
-`stic_Remittances` (remesas): existe y no se usa.
+`stic_Remittances` (remesas): se generan en el CRM. Marcar una «Enviada» pone `paid` todos sus recibos.
 
 ## `stic_Sessions` / `stic_Attendances` — Sesiones y asistencias
 

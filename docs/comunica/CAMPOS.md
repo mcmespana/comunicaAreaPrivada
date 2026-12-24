@@ -697,6 +697,16 @@ Es la misma fuente que usa el CRM para sus propios formularios, así que valen.
 > Un `annual` haría que el mismo compromiso se repitiera solo cada año, que es
 > justo lo que no se quiere: el importe y la gente cambian de un curso a otro.
 
+#### Recibos devueltos (`stic_Payments`, 24/12/2026)
+
+- `status` = `unpaid` («Impagado» en el CRM): el banco devolvió el recibo.
+- `sepa_rejected_reason` (enum, `stic_payments_sepa_return_reasons_list`): el código SEPA (`AC01`, `AC04`, `AC06`, `AM04`, `MD01`,
+  `MS02`, `MS03`…). `rejection_date` (date): la fecha del fichero del banco.
+- Los escribe «Cargar devoluciones» de Remesas en el CRM y, desde Comunica Tools, Cuotas anuales → Remesas. Al guardar, el CRM crea
+  una llamada pendiente por impago.
+- ⚠️ Al marcar una remesa «Enviada», el CRM pone `paid` **todos** sus recibos, también los ya devueltos: primero «Enviada», luego las
+  devoluciones. Los otros estados vistos: `pending`, `not_remitted`, `remitted`, `paid`, `cancelled`, `rejected_gateway`.
+
 #### ⚠️ El CRM crea compromisos SOLO al guardar una inscripción (25/09/2026)
 
 Mirado por MCP sobre ~60 inscripciones: **toda inscripción con
