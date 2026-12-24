@@ -754,8 +754,14 @@ la página al enviar y no hay dónde enganchar la llamada.
 
 #### Remesas (`stic_Remittances`)
 
-El módulo **existe y está a 0 registros** (15/09/2026). No lo usa nadie todavía.
-Anotado para que no se cree otro mecanismo de remesas sin mirar este antes.
+En uso desde octubre de 2026. Campos: `name`, `type` (`direct_debits`), `status` (`open` «Abierta» → `generated` al generar el
+fichero SEPA → `sent` «Enviada», a mano), `charge_date`, `bank_account` (desplegable del CRM; guarda el IBAN de la entidad),
+`assigned_user_id`, `log` (avisos de la última generación). Los pagos cuelgan por `stic_payments_stic_remittances`.
+
+Marcar una «Enviada» pone `paid` **todos** sus recibos, también los devueltos.
+
+**Comunica Tools** (24/12/2026) solo crea remesas «Abiertas» de la delegación y les añade pagos sin remesar; el fichero y
+«Enviada» se hacen en el CRM. Detalle: `comunicaTools:docs/CUOTAS.md` §Remesas.
 
 ### Qué trajo la migración de septiembre de 2026 (y qué no)
 
