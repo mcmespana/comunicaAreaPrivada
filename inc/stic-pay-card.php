@@ -439,8 +439,13 @@ function sticpa_registration_payment_state($objSCP, $regId, $precio, $reclamar =
         if ($pcId === '') {
             continue;
         }
-        foreach (sticpa_commitment_payments($objSCP, $pcId) as $row) {
+        $pagosPc = sticpa_commitment_payments($objSCP, $pcId);
+        $recobrados = sticpa_pay_replaced_ids($pagosPc);
+        foreach ($pagosPc as $row) {
             $n = $row->name_value_list ?? null;
+            if (isset($recobrados[strtolower((string) ($row->id ?? ($n->id->value ?? '')))])) {
+                continue;
+            }
             $status = (string) ($n->status->value ?? '');
             $method = (string) ($n->payment_method->value ?? '');
             $tone = sticpa_record_status_tone($status);

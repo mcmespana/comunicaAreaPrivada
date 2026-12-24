@@ -61,7 +61,38 @@ function sticpa_payment_list_fields()
         // para saber si es un intento de tarjeta o algo ya sustituido.
         'banking_concept',
         'stic_paymebfe2itments_ida',
+        // La nota: ahí va `[recobro:<id>]` (sticpa_pay_replaced_ids()).
+        'description',
     );
+}
+
+/**
+ * DEVUELTOS QUE YA SE VAN A COBRAR OTRA VEZ (24/12/2026). Comunica Tools crea
+ * un recibo nuevo y deja el devuelto como historial; el nuevo lleva en su nota
+ * `[recobro:<id del devuelto>]`. El devuelto ya no es una deuda aparte: si se
+ * enseña para pagar, la familia paga dos veces. Un recibo nuevo anulado no
+ * cuenta.
+ *
+ * ⚠️ Misma regla en comunicaTools (api/_lib/recharge.ts) y en el middleware.
+ *
+ * @param array $rows Pagos del CRM (con `status` y `description`).
+ * @return array id del devuelto (en minúsculas) => true.
+ */
+function sticpa_pay_replaced_ids($rows)
+{
+    $ids = array();
+    foreach ((array) $rows as $row) {
+        $nvl = $row->name_value_list ?? null;
+        if (preg_match('/cancel|anulad/i', (string) ($nvl->status->value ?? ''))) {
+            continue;
+        }
+        if (preg_match_all('/\[recobro:([^\]\s]+)\]/i', (string) ($nvl->description->value ?? ''), $m)) {
+            foreach ($m[1] as $id) {
+                $ids[strtolower($id)] = true;
+            }
+        }
+    }
+    return $ids;
 }
 
 /**
@@ -431,6 +462,7 @@ function sticpa_payment_view_model($nvl)
 function sticpa_payments_list_html($rows, $definition = array(), $commitments = array())
 {
     $bloques = array('pendiente' => array(), 'domiciliado' => array(), 'pagado' => array(), 'otro' => array());
+    $recobrados = sticpa_pay_replaced_ids($rows);
     foreach ((array) $rows as $row) {
         $nvl = $row->name_value_list ?? null;
         if (!$nvl) {
@@ -444,8 +476,10 @@ function sticpa_payments_list_html($rows, $definition = array(), $commitments = 
         $pc = $pcId !== '' ? ($commitments[$pcId] ?? null) : null;
         $pagado = $pay['status'] === 'paid' || sticpa_record_status_tone($pay['status']) === 'ok';
         $cerrado = $pc && trim((string) ($pc['end_date'] ?? '')) !== '';
-        // Ni los intentos de tarjeta ni lo pendiente de algo ya cerrado.
-        if (!$pagado && ($cerrado || sticpa_commitment_is_card_attempt($pc) || preg_match('/cancel|anulad/i', $pay['status']))) {
+        // Ni los intentos de tarjeta ni lo pendiente de algo ya cerrado, ni un
+        // devuelto que ya tiene su recibo nuevo.
+        $recobrado = isset($recobrados[strtolower((string) ($nvl->id->value ?? ''))]);
+        if (!$pagado && ($cerrado || $recobrado || sticpa_commitment_is_card_attempt($pc) || preg_match('/cancel|anulad/i', $pay['status']))) {
             continue;
         }
         $tone = sticpa_record_status_tone($pay['status']);
@@ -603,9 +637,13 @@ function sticpa_payment_detail_html($pay, $definition = array())
         // Si se puede pagar desde aquí, el aviso no puede mandar a la
         // delegación con el botón de pagar justo debajo: dos instrucciones
         // contrarias (FAM-a12). Mismo texto que la ficha de la inscripción.
-        $texto .= ' ' . ((!empty($pay['pagable']) && function_exists('sticpa_pay_url'))
-            ? __('Puedes pagarlo con tarjeta o hablar con tu delegación.', 'sticpa')
-            : __('Ponte en contacto con tu delegación para volver a intentarlo.', 'sticpa'));
+        if (!empty($pay['recobrado'])) {
+            $texto .= ' ' . __('Se va a volver a cobrar con un recibo nuevo: no tienes que hacer nada.', 'sticpa');
+        } else {
+            $texto .= ' ' . ((!empty($pay['pagable']) && function_exists('sticpa_pay_url'))
+                ? __('Puedes pagarlo con tarjeta o hablar con tu delegación.', 'sticpa')
+                : __('Ponte en contacto con tu delegación para volver a intentarlo.', 'sticpa'));
+        }
         $notes[] = array('tone' => 'danger', 'text' => $texto);
     }
 

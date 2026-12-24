@@ -77,7 +77,7 @@ function sticpa_mw_vinculos()
     $pc = array('id', 'name', 'description', 'amount', 'periodicity', 'payment_method', 'payment_type', 'channel', 'banking_concept',
         'first_payment_date', 'end_date', 'active', 'bank_account', 'date_entered');
     $pay = array('id', 'name', 'amount', 'payment_date', 'status', 'payment_type', 'payment_method', 'banking_concept', 'bank_account',
-        'date_entered', 'stic_paymebfe2itments_ida');
+        'date_entered', 'stic_paymebfe2itments_ida', 'description');
     return array(
         'Contacts:stic_registrations_contacts' => $reg,
         'Contacts:stic_payment_commitments_contacts' => $pc,
@@ -221,7 +221,7 @@ function sticpa_mw_fichas()
         'stic_Payments' => array('recurso' => 'pago', 'campos' => array(
             'id', 'name', 'amount', 'payment_date', 'status', 'payment_type', 'payment_method', 'banking_concept', 'bank_account', 'transaction_code',
             'rejection_date', 'sepa_rejected_reason', 'c19_rejected_reason', 'gateway_rejection_reason', 'in_kind_description', 'assigned_user_id',
-            'date_entered', 'stic_paymebfe2itments_ida',
+            'date_entered', 'stic_paymebfe2itments_ida', 'description',
         )),
         'stic_Payment_Commitments' => array('recurso' => 'compromiso', 'campos' => array(
             'id', 'name', 'description', 'amount', 'periodicity', 'payment_method', 'payment_type', 'channel', 'banking_concept', 'first_payment_date',

@@ -104,6 +104,25 @@ class PaymentsViewTest extends TestCase
         $this->assertStringContainsString('paymentId=p1', $html);
     }
 
+    /** Vuelto a cobrar con un recibo nuevo (Comunica Tools): el devuelto ya no se pide. */
+    public function testUnDevueltoConReciboNuevoNoSePideDosVeces()
+    {
+        $filas = function ($estadoNuevo) {
+            return array(
+                $this->row(array('id' => 'viejo', 'name' => 'Cuota vieja', 'amount' => '85.00', 'payment_date' => '2026-10-20',
+                    'status' => 'unpaid', 'payment_method' => 'direct_debit')),
+                $this->row(array('id' => 'nuevo', 'name' => 'Cuota nueva', 'amount' => '85.00', 'payment_date' => '2026-12-24',
+                    'status' => $estadoNuevo, 'payment_method' => 'direct_debit',
+                    'description' => 'Vuelve a cobrar el recibo devuelto el 22/10/2026 (AM04). [recobro:viejo]')),
+            );
+        };
+        $html = sticpa_payments_list_html($filas('not_remitted'), $this->defPagos());
+        $this->assertStringNotContainsString('paymentId=viejo', $html);
+        $this->assertStringNotContainsString('Pendiente de pagar', $html);
+        // Si el recibo nuevo se anula, el devuelto vuelve a deberse.
+        $this->assertStringContainsString('paymentId=viejo', sticpa_payments_list_html($filas('cancelled'), $this->defPagos()));
+    }
+
     /**
      * LOS TRES BLOQUES (plan 041): lo que debes, lo que se cobrará y lo
      * pagado, y en ese orden. Ni los intentos de tarjeta ni lo pendiente de un

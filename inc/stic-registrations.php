@@ -1565,7 +1565,7 @@ function sticpa_commitment_payments($objSCP, $commitmentId)
         'module_name' => 'stic_Payment_Commitments',
         'module_id' => (string) $commitmentId,
         'link_field_name' => 'stic_payments_stic_payment_commitments',
-        'related_fields' => array('id', 'status', 'name', 'payment_type', 'amount', 'payment_date', 'payment_method'),
+        'related_fields' => array('id', 'status', 'name', 'payment_type', 'amount', 'payment_date', 'payment_method', 'description'),
         'related_module_link_name_to_fields_array' => array(),
         'deleted' => 0, 'order_by' => '', 'offset' => '', 'limit' => 0,
     ));

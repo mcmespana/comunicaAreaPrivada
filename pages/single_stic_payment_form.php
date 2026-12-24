@@ -117,6 +117,12 @@ if ($paymentId !== '') {
         $noPagable();
         return;
     }
+    // Un devuelto que ya tiene su recibo nuevo (Comunica Tools) no se paga con tarjeta: se cobraría dos veces.
+    if ($ctx['commitment_id'] !== ''
+        && isset(sticpa_pay_replaced_ids(sticpa_commitment_payments($objSCP, $ctx['commitment_id']))[strtolower((string) $paymentId)])) {
+        $noPagable();
+        return;
+    }
     $suggestedAmount = number_format((float) $ctx['amount'], 2, '.', '');
     if ($ctx['type'] !== '' && $ctx['type'] !== 'donation') {
         $paymentType = $ctx['type'];

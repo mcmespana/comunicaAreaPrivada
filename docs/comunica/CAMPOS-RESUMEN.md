@@ -221,6 +221,7 @@ del banco (`paid` → `unpaid` de recibos, con motivo y fecha).
 |---|---|---|
 | `status` | enum 👁 | `pending` · `not_remitted` · `remitted` · `paid` · `unpaid` (impagado) · `cancelled` · `rejected_gateway` |
 | `sepa_rejected_reason`, `rejection_date` | enum / date | Recibo devuelto: código SEPA (`AM04`…) y fecha |
+| `description` | text | `[recobro:<id>]`: este pago vuelve a cobrar ese devuelto |
 | `payment_method` | enum 👁 | Como en el compromiso. `direct_debit` y `card` nunca se marcan a mano |
 | `amount`, `payment_date` | dec / date | |
 
