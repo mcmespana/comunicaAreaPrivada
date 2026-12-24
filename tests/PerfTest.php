@@ -86,7 +86,7 @@ class PerfTest extends TestCase
             if (basename($f) === 'stic-perf.php') {
                 continue; // aquí se nombran a propósito
             }
-            if (basename($f) === 'stic-externos.php') {
+            if (in_array(basename($f), array('stic-externos.php', 'stic-formulario-evento.php'), true)) {
                 // La inscripción pública de gente de fuera es una página suelta de FORMULARIO (no del
                 // área): enlaza ella sola `/crm_comunica_estilos.css` y se viste con él a propósito
                 // (propietario, 20/12/2026). No carga nada del área ni el área carga nada de ella.

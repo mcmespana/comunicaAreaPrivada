@@ -1386,17 +1386,18 @@ function sticpa_crm_amount($n)
     return number_format($n, 2, $sep, '');
 }
 
-function sticpa_registration_ensure_commitment($objSCP, $regId, $eventNvl, $choice, $delegacion)
+function sticpa_registration_ensure_commitment($objSCP, $regId, $eventNvl, $choice, $delegacion, $quien = null)
 {
+    // `$quien`: sin sesión (el formulario público de un evento) dice quién paga, para quién y desde dónde.
     $price = sticpa_event_price($eventNvl);
     if ($price <= 0 || $choice === null) {
         return array('estado' => 'omitido', 'id' => '');
     }
-    $personas = sticpa_registration_payer();
+    $personas = $quien !== null ? $quien : sticpa_registration_payer();
     $eventName = trim(function_exists('mcm_cuerpo_normalizar')
         ? mcm_cuerpo_normalizar((string) ($eventNvl->name->value ?? ''))
         : (string) ($eventNvl->name->value ?? ''));
-    $participante = trim((string) ($_SESSION['scp_user_contact_name'] ?? ''));
+    $participante = $quien !== null ? (string) $quien['participante'] : trim((string) ($_SESSION['scp_user_contact_name'] ?? ''));
     $hoy = date('Y-m-d');
 
     $campos = array(
@@ -1414,7 +1415,8 @@ function sticpa_registration_ensure_commitment($objSCP, $regId, $eventNvl, $choi
         'first_payment_date' => $hoy,
         'signature_date' => $hoy,
         'active' => 1,
-        'description' => sprintf('Creado desde el área privada al inscribirse a «%s» el %s.', $eventName, date('d/m/Y')),
+        'description' => sprintf('Creado desde %s al inscribirse a «%s» el %s.',
+            $quien !== null ? $quien['origen'] : 'el área privada', $eventName, date('d/m/Y')),
     );
     if ($choice['iban'] !== '') {
         $campos['bank_account'] = $choice['iban'];

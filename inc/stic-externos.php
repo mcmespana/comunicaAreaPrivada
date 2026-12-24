@@ -25,7 +25,8 @@
  *     dice quién es ni de qué delegación (la página es pública).
  *   · Una ficha que ya era de fuera se reaprovecha (no se toca); si ya estaba
  *     apuntada a ese evento, se dice y no se crea nada.
- *   · Tope de envíos por IP y campo trampa. Nunca salud, IBAN ni token.
+ *   · Tope de envíos por IP y campo trampa. Nunca token; salud, IBAN y autorizaciones, solo si el
+ *     evento tiene publicado un formulario completo (inc/stic-formulario-evento.php, 24/12/2026).
  */
 
 if (!defined('ABSPATH')) {
@@ -568,6 +569,17 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
         $tutorId = isset($known[0]) ? $known[0]['id'] : '';
     }
     $fullName = $p['firstName'] . ' ' . $p['lastName'];
+    // El formulario completo (inc/stic-formulario-evento.php): null en el corto.
+    $full = isset($data['completo']) ? $data['completo'] : null;
+    $distinto = array();
+    if ($full && $personId !== '') {
+        $ficha = sticpa_fev_ficha($objSCP, $personId, array_values(array_unique(array_merge(array_keys($full['contacto']), array_keys($full['sin_salud'])))));
+        $huecos = $inside === false && $ficha !== null ? sticpa_fev_huecos($full, $ficha) : array();
+        if (!empty($huecos)) {
+            $objSCP->set_entry('Contacts', array('id' => $personId) + $huecos);
+        }
+        $distinto = sticpa_fev_diferencias($full, $ficha === null ? null : array_merge($ficha, $huecos));
+    }
     if ($personId === '') {
         $row = array(
             'first_name' => $p['firstName'],
@@ -592,6 +604,9 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
         if ($p['doc'] !== '') {
             $row['stic_identification_number_c'] = $p['doc'];
             $row['stic_identification_type_c'] = sticpa_ext_doc_type($p['doc']);
+        }
+        if ($full) {
+            $row = $full['contacto'] + $row;
         }
         $personId = (string) $objSCP->set_entry('Contacts', $row);
         if ($personId === '') {
@@ -661,12 +676,22 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
             'ajmcm_tutor1_relationship_c' => $t['relation'],
             'ajmcm_tutor1_dni_c' => $t['doc'],
         );
-        if ($t['phone'] !== '') {
-            $reg['ajmcm_tutor1_phone_c'] = $t['phone'];
+        // La inscripción solo guarda 10 y 48 caracteres; entero está en la ficha del tutor.
+        $phone = sticpa_fev_telefono_corto($t['phone']);
+        if ($phone !== '') {
+            $reg['ajmcm_tutor1_phone_c'] = $phone;
+        } elseif ($full && $t['phone'] !== '') {
+            $data['completo']['avisos'][] = 'Teléfono de contacto: ' . $t['phone'];
         }
-        if ($t['email'] !== '') {
+        if ($t['email'] !== '' && strlen($t['email']) <= 48) {
             $reg['ajmcm_tutor1_email_c'] = $t['email'];
+        } elseif ($full && $t['email'] !== '') {
+            $data['completo']['avisos'][] = 'Correo de contacto: ' . $t['email'];
         }
+    }
+    if ($full) {
+        $reg += $full['inscripcion'];
+        $reg['description'] = sticpa_fev_descripcion($data, $distinto, $today);
     }
     $regId = (string) $objSCP->set_entry('stic_Registrations', $reg);
     if ($regId === '') {
@@ -678,6 +703,10 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
     }
     $objSCP->set_relationship('stic_Registrations', $regId, 'stic_registrations_stic_events', array($event['id']));
     $objSCP->set_relationship('stic_Registrations', $regId, 'stic_registrations_contacts', array($personId));
+    // Un pago que falla no tumba la inscripción: quien organiza la ve sin pago en Comunica Tools.
+    if ($full && sticpa_fev_pago($objSCP, $regId, $event, $data, $personId, $tutorId) === 'error') {
+        error_log('[MCM] Formulario de evento: sin compromiso de pago para la inscripción ' . $regId);
+    }
     return array('ok' => true, 'inside' => $inside !== false);
 }
 
@@ -732,9 +761,11 @@ function sticpa_ext_route()
     $eventId = isset($_GET['e']) ? preg_replace('/[^0-9a-fA-F\-]/', '', (string) $_GET['e']) : '';
     $objSCP = SugarRestApiCall::getObjSCP();
     $event = $objSCP ? sticpa_ext_event($objSCP, $eventId, $today) : null;
+    // Con un formulario completo publicado desde Comunica Tools, se piden más cosas.
+    $cfg = $event ? sticpa_fev_config($event, $today) : null;
 
     $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => isset($_GET['ok']),
-        'inside' => isset($_GET['ok']) && $_GET['ok'] === '2');
+        'inside' => isset($_GET['ok']) && $_GET['ok'] === '2', 'cfg' => $cfg);
     if ($event && $_SERVER['REQUEST_METHOD'] === 'POST' && !$state['done']) {
         $in = wp_unslash($_POST);
         $state['values'] = $in;
@@ -748,10 +779,15 @@ function sticpa_ext_route()
         } elseif (!sticpa_ext_allowed()) {
             $state['msg'] = 'Se han enviado muchas inscripciones desde aquí. Prueba dentro de una hora.';
         } else {
-            sticpa_ext_note_try();
             list($data, $errors) = sticpa_ext_parse($in, $today);
+            if ($cfg) {
+                list($data['completo'], $more) = sticpa_fev_parse($in, $cfg, $data, $today);
+                $errors += $more;
+            }
             $state['errors'] = $errors;
             if (empty($errors)) {
+                // Solo cuenta lo que llega al CRM: con el formulario completo es normal que falte algo un par de veces.
+                sticpa_ext_note_try();
                 $res = sticpa_ext_register($objSCP, $event, $data, $today, $time);
                 if ($res['ok']) {
                     wp_safe_redirect(add_query_arg('ok', empty($res['inside']) ? '1' : '2', sticpa_ext_url($event['id'])));
@@ -827,7 +863,7 @@ function sticpa_ext_page_html($event, array $state)
             $head .= '<meta property="og:image" content="' . esc_url($img) . '">';
         }
     }
-    $head .= '<link rel="stylesheet" href="' . esc_url($css) . '"><style>' . sticpa_ext_page_css() . '</style></head>'
+    $head .= '<link rel="stylesheet" href="' . esc_url($css) . '"><style>' . sticpa_ext_page_css() . sticpa_fev_css() . '</style></head>'
         . '<body class="mcm-evento-body"><div class="mcm-evento mcm-ext">';
     $foot = '</div></body></html>';
 
@@ -912,6 +948,7 @@ function sticpa_ext_info_html(array $v)
 function sticpa_ext_form_html(array $event, array $view, array $state)
 {
     $url = sticpa_ext_url($event['id']);
+    $cfg = isset($state['cfg']) ? $state['cfg'] : null;
     $h = '<div class="crm-profile-app ext-app"><div class="form-body">';
 
     if ($state['done']) {
@@ -921,6 +958,7 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
             . '<p class="helper-text">' . (empty($state['inside'])
                 ? 'Ya tenemos tus datos para <b>' . esc_html($view['titulo']) . '</b>.'
                 : 'Ya estabas en Comunica: te hemos apuntado a <b>' . esc_html($view['titulo']) . '</b> con tu ficha de siempre.')
+            . ($cfg && $cfg['textos']['final'] !== '' ? '</p><p class="helper-text ext-intro">' . esc_html($cfg['textos']['final']) . '</p><p class="helper-text">' : '')
             . ' Si quieres apuntar a alguien más, rellena otra vez el formulario.</p>'
             . '<a class="primary-button full-width" href="' . esc_url($url) . '">Apuntar a otra persona</a>'
             . '</div></div></div>';
@@ -953,12 +991,32 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
     };
 
     $h .= '<div class="lookup-panel ext-head"><div class="lookup-title">Apúntate</div>'
-        . '<p class="helper-text">Te lleva un par de minutos. Lo marcado con <span class="required">*</span> es obligatorio.</p></div>';
+        . ($cfg && $cfg['textos']['intro'] !== '' ? '<p class="helper-text ext-intro">' . esc_html($cfg['textos']['intro']) . '</p>' : '')
+        . '<p class="helper-text">' . ($cfg ? 'Unos cinco minutos.' : 'Te lleva un par de minutos.') . ' Lo marcado con <span class="required">*</span> es obligatorio.</p>'
+        . ($cfg ? '<p class="ext-dentro"><span>¿Ya vienes a los grupos? <a href="' . esc_url((string) apply_filters('sticpa_ext_area_url', home_url('/area-privada/'))) . '">Apúntate desde tu área privada</a>, sin escribir todo esto.</span></p>' : '')
+        . '</div>';
     if ($state['msg'] !== '') {
         $h .= '<div class="status-alert" role="alert">' . wp_kses($state['msg'], array('a' => array('href' => array()))) . '</div>';
     } elseif (!empty($errs)) {
         $h .= '<div class="status-alert" role="alert"><strong>Falta algo.</strong> Revisa lo que está en rojo.</div>';
     }
+
+    // Las piezas para los bloques del formulario completo; en el corto, nada.
+    $ui = array('vals' => $vals, 'req' => $req, 'opt' => $opt, 'err' => $err, 'bad' => $bad, 'field' => $field,
+        'mal' => function ($k) use ($errs) { return isset($errs[$k]); });
+    $mas = function ($bloque) use ($cfg, $ui) {
+        return $cfg ? sticpa_fev_html($bloque, $cfg, $ui) : '';
+    };
+    $docLevel = $cfg ? sticpa_fev_nivel($cfg, 'doc') : '';
+    // Su teléfono y su correo, según el formulario; `data-adulto` = solo se enseñan (y se piden) a mayores de edad.
+    $propio = function ($k) use ($cfg, $opt, $req) {
+        if (!$cfg) {
+            return array(' ' . $opt, '');
+        }
+        $n = sticpa_fev_nivel($cfg, $k);
+        // El que se queda solo en su fila la ocupa entera.
+        return array($n === 'opcional' ? ' <span data-menor>' . $opt . '</span><span class="required" data-adulto aria-hidden="true">*</span>' : $req, ($n === 'no' ? ' data-adulto' : '') . ((sticpa_fev_nivel($cfg, 'movil') === 'no') !== (sticpa_fev_nivel($cfg, 'correo') === 'no') ? ' data-solo' : ''));
+    };
 
     $h .= '<form id="ext-form" method="post" action="' . esc_url($url) . '" novalidate>'
         . '<input type="hidden" name="_n" value="' . esc_attr(wp_create_nonce('sticpa_ext_' . $event['id'])) . '">'
@@ -977,7 +1035,10 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
         . '</div>' . $err('p_birth') . '</div>'
         . $field('text', 'p_doc', 'DNI, NIE o pasaporte<span class="required" id="p_doc_req" aria-hidden="true">*</span>',
             'autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="next"', false,
-            '<p class="helper-text" id="p_doc_hint">Obligatorio desde los 14 años.</p>');
+            '<p class="helper-text" id="p_doc_hint">Obligatorio desde los 14 años.</p>'
+            . ($docLevel === 'obligatoria' ? '<label class="checkbox-field ext-consent ext-sin-doc" for="x_sin_doc" id="ext-sin-doc"><input type="checkbox" id="x_sin_doc" name="x_sin_doc" value="1"'
+                . (!empty($vals['x_sin_doc']) ? ' checked' : '') . '><span>Todavía no tiene documento</span></label>' : ''))
+        . $mas('quien');
     // ¿Con qué MCM vienes? Por defecto, el de quien organiza; «Otro» queda de ECE (propietario, 20/12/2026).
     $mcmCur = isset($vals['p_mcm']) ? (string) $vals['p_mcm'] : sticpa_ext_mcm_of($event['owner']);
     $mcmOpts = '';
@@ -986,7 +1047,7 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
     }
     $mcmOpts .= '<option value="otros"' . ($mcmCur === 'otros' ? ' selected' : '') . '>Otro</option>';
     $h .= '<div class="field span-2"><label for="p_mcm">¿Con qué MCM vienes?</label><select id="p_mcm" name="p_mcm">' . $mcmOpts . '</select></div>';
-    if (sticpa_ext_ask_gender()) {
+    if (!$cfg && sticpa_ext_ask_gender()) {
         $cur = isset($vals['p_gender']) ? (string) $vals['p_gender'] : '';
         $o = '<option value="">Elige</option>';
         foreach (array('female' => 'Chica / mujer', 'male' => 'Chico / hombre', 'other' => 'Otro') as $k => $t) {
@@ -994,9 +1055,12 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
         }
         $h .= '<div class="field"><label for="p_gender">Sexo ' . $opt . '</label><select id="p_gender" name="p_gender">' . $o . '</select></div>';
     }
-    $h .= $field('tel', 'p_phone', 'Teléfono ' . $opt, 'autocomplete="tel" inputmode="tel" enterkeyhint="next"')
-        . $field('email', 'p_email', 'Correo ' . $opt, 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next"')
-        . '</div></div></section>';
+    list($telTag, $telQuien) = $propio('movil');
+    list($mailTag, $mailQuien) = $propio('correo');
+    $h .= str_replace('<div class="field">', '<div class="field"' . $telQuien . '>', $field('tel', 'p_phone', ($cfg ? 'Su teléfono' : 'Teléfono') . $telTag, 'autocomplete="tel" inputmode="tel" enterkeyhint="next"'))
+        . str_replace('<div class="field">', '<div class="field"' . $mailQuien . '>', $field('email', 'p_email', ($cfg ? 'Su correo' : 'Correo') . $mailTag, 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next"'))
+        . '</div></div></section>'
+        . $mas('antes_tutor');
 
     // 2 · El tutor (solo si es menor: lo esconde el script mientras no lo sea)
     $rel = isset($vals['t_rel']) ? (string) $vals['t_rel'] : '';
@@ -1012,15 +1076,17 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
         . $field('text', 't_first', 'Nombre' . $req, 'autocomplete="off" autocapitalize="words" enterkeyhint="next"')
         . $field('text', 't_last', 'Apellidos' . $req, 'autocomplete="off" autocapitalize="words" enterkeyhint="next"')
         . $field('text', 't_doc', 'DNI, NIE o pasaporte' . $req, 'autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="next"', true)
-        . $field('tel', 't_phone', 'Teléfono ' . $opt, 'autocomplete="tel" inputmode="tel" enterkeyhint="next"')
-        . $field('email', 't_email', 'Correo ' . $opt, 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next"')
+        . $field('tel', 't_phone', 'Teléfono' . ($cfg ? $req : ' ' . $opt), 'autocomplete="tel" inputmode="tel" enterkeyhint="next"')
+        . $field('email', 't_email', 'Correo' . ($cfg ? $req : ' ' . $opt), 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next"')
         . '</div>'
+        . $mas('tutor2')
         . $toggle('authorize', 'Soy su madre, padre o tutor/a legal y le <b>autorizo</b> a participar en esta actividad.')
-        . '</div></section>';
+        . '</div></section>'
+        . $mas('despues_tutor');
 
     // 3 · Para terminar
     $h .= '<section class="section" aria-labelledby="ext-s3"><div class="section-header" id="ext-s3"><span class="section-number" id="ext-n3">3</span> Para terminar</div>'
-        . '<div class="section-body"><div class="field"><label for="note">¿Algo que debamos saber? ' . $opt . '</label>'
+        . '<div class="section-body"><div class="field"><label for="note">' . ($cfg ? '¿Algo más que debamos saber? ' : '¿Algo que debamos saber? ') . $opt . '</label>'
         . '<textarea id="note" name="note" rows="3" maxlength="300" placeholder="Cualquier cosa que quieras contarnos">' . esc_textarea(isset($vals['note']) ? (string) $vals['note'] : '') . '</textarea></div>'
         . $toggle('privacy', 'Acepto que el Movimiento Consolación para el Mundo guarde estos datos para organizar la actividad. <a href="'
             . esc_url(home_url('/legal-rgpd')) . '" target="_blank" rel="noopener">Ver protección de datos</a>')
@@ -1105,17 +1171,24 @@ if(cta&&col&&'IntersectionObserver' in window){new IntersectionObserver(function
 if(!f)return;
 var aviso=d.querySelector('.ext-app .status-alert');if(aviso)aviso.scrollIntoView({block:'center'});
 function $(id){return d.getElementById(id)}
-var bd=[$('p_bd'),$('p_bm'),$('p_by')],tutor=$('ext-tutor'),n3=$('ext-n3'),docReq=$('p_doc_req'),docHint=$('p_doc_hint');
+var bd=[$('p_bd'),$('p_bm'),$('p_by')],tutor=$('ext-tutor'),docReq=$('p_doc_req'),docHint=$('p_doc_hint');
 function edad(){var dd=+bd[0].value,mm=+bd[1].value,yy=bd[2].value;if(!dd||!mm||yy.length!==4)return -1;yy=+yy;var b=new Date(yy,mm-1,dd);if(b.getMonth()!==mm-1||b.getDate()!==dd)return -1;var n=new Date(),a=n.getFullYear()-yy;if(n.getMonth()<mm-1||(n.getMonth()===mm-1&&n.getDate()<dd))a--;return a}
-function pinta(){var a=edad(),menor=a>=0&&a<18;tutor.hidden=!menor;n3.textContent=menor?'3':'2';var obl=a>=14;docReq.hidden=!obl;docHint.hidden=obl}
+function pinta(){var a=edad(),menor=a>=0&&a<18;tutor.hidden=!menor;var i=0;Array.prototype.forEach.call(f.querySelectorAll('.section'),function(s){if(!s.hidden)s.querySelector('.section-number').textContent=++i});
+Array.prototype.forEach.call(f.querySelectorAll('[data-adulto]'),function(x){x.hidden=menor||a<0});Array.prototype.forEach.call(f.querySelectorAll('[data-solo]'),function(x){x.classList.toggle('span-2',menor)});Array.prototype.forEach.call(f.querySelectorAll('[data-menor]'),function(x){x.hidden=!menor&&a>=0});
+var sin=$('ext-sin-doc'),obl=a>=14||(!!sin&&!$('x_sin_doc').checked);docReq.hidden=!obl;docHint.hidden=obl||!!sin;if(sin)sin.hidden=a>=14}
+/* Lo del formulario completo: cuadros que se abren con su «sí», el segundo tutor y el IBAN. */
+function abre(id,si){var c=typeof id==='string'?$(id):id;if(c)c.classList.toggle('is-abierto',si)}
+f.addEventListener('change',function(e){var c=e.target;if(c.id==='x_t2')abre('ext-t2',c.checked);if(c.id==='x_sin_doc'){if(c.checked)$('p_doc').value='';pinta()}if(c.name==='x_pago')abre('ext-iban',c.value==='cargo_cuenta');
+var s=f.querySelector('[data-si="'+c.name+'"]');if(s){abre(s,c.value==='1');if(c.value==='1')s.querySelector('textarea').focus()}});
+var ib=$('x_iban');if(ib)ib.addEventListener('blur',function(){ib.value=ib.value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1 ')});
 bd.forEach(function(inp,i){
 inp.addEventListener('input',function(){var v=inp.value.replace(/\D/g,'');if(v!==inp.value)inp.value=v;if(v.length>=inp.maxLength){(bd[i+1]||$('p_doc')).focus()}pinta()});
 inp.addEventListener('keydown',function(e){if(e.key==='Backspace'&&inp.value===''&&i>0){bd[i-1].focus()}});
 inp.addEventListener('blur',function(){if(i<2&&inp.value.length===1)inp.value='0'+inp.value;pinta()});
 });
 f.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var c=e.target;if(!c||c.tagName==='TEXTAREA'||c.tagName==='BUTTON'||c.type==='submit'||c.type==='checkbox'||c.type==='radio')return;e.preventDefault();var l=Array.prototype.filter.call(f.querySelectorAll('input:not([type=hidden]):not([tabindex="-1"]),select,textarea'),function(n){return n.offsetParent!==null&&!n.disabled&&n.type!=='radio'&&n.type!=='checkbox'});var k=l.indexOf(c);if(k>=0&&l[k+1])l[k+1].focus()});
-['p_doc','t_doc'].forEach(function(id){var c=$(id);c.addEventListener('blur',function(){c.value=c.value.toUpperCase().replace(/[\s.\-\/]/g,'')})});
-['p_first','p_last','t_first','t_last'].forEach(function(id){var c=$(id);c.addEventListener('blur',function(){if(c.value)c.value=c.value.replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s\-.'’])(\p{Ll})/gu,function(m,a,l){return a+l.toUpperCase()})})});
+['p_doc','t_doc','x_t2_doc'].forEach(function(id){var c=$(id);if(c)c.addEventListener('blur',function(){c.value=c.value.toUpperCase().replace(/[\s.\-\/]/g,'')})});
+['p_first','p_last','t_first','t_last','x_t2_first','x_t2_last'].forEach(function(id){var c=$(id);if(c)c.addEventListener('blur',function(){if(c.value)c.value=c.value.replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s\-.'’])(\p{Ll})/gu,function(m,a,l){return a+l.toUpperCase()})})});
 f.addEventListener('input',function(e){var c=e.target;if(c.classList.contains('is-invalid')){c.classList.remove('is-invalid');c.removeAttribute('aria-invalid')}var g=c.closest('.ext-rel');if(g)g.classList.remove('is-invalid')});
 f.addEventListener('submit',function(){var b=$('ext-send');if(b.disabled)return;setTimeout(function(){b.disabled=true;b.classList.add('is-loading')},0)});
 pinta();
