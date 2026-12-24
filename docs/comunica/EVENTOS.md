@@ -299,7 +299,7 @@ grave: una clave que no está en el mapa casa con el papel del mismo nombre.
 |---|---|
 | `local` | Solo su delegación |
 | `nacional` | Todas las delegaciones |
-| `interdelegaciones` ⏳ | Varias delegaciones (la que organiza y las invitadas, §4.4) |
+| `interdelegaciones` | Varias delegaciones (la que organiza y las invitadas, §4.4) |
 
 **Para qué, si ya se deduce.** Vacío, el ámbito se saca de `assigned_user_id`:
 con delegación es local, sin delegación (o asignado al «Administrador MCM») es
@@ -337,7 +337,7 @@ una persona marcada `na` quedaría fuera de cualquier evento que restrinja
 cursos. `otros` sí es un curso, y casa solo con `otros`
 (`sticpa_event_audience_cursos_no_aplica()`).
 
-### 4.4 `stic_Events` → `ajmcm_delegaciones_c` ⏳ **por crear** (24/12/2026)
+### 4.4 `stic_Events` → `ajmcm_delegaciones_c` ✅ **creado** (24/12/2026)
 
 Para compartir un evento entre varias delegaciones sin hacerlo nacional (la cena
 de Navidad de Castellón y Burriana). El evento sigue siendo de UNA delegación, la
@@ -347,7 +347,7 @@ lo ven en la web y en la app y su gente se apunta; en Comunica Tools, cada una v
 a **sus** inscritos y el total en números (`comunicaTools:docs/EVENTOS.md`
 §Varias delegaciones).
 
-**Pasos en el CRM** (Administración), en este orden:
+**Cómo se creó en el CRM** (Administración), por si hay que repetirlo:
 
 1. **Editor de listas desplegables** → `ajmcm_ambito_c_list` → añadir la clave
    `interdelegaciones` con la etiqueta «Varias delegaciones» → Guardar.
@@ -364,9 +364,14 @@ a **sus** inscritos y el total en números (`comunicaTools:docs/EVENTOS.md`
 3. (Si se quiere ver en el CRM) Estudio → Eventos → Diseños → Vista de edición y
    de detalle: ponerlo junto a «Ámbito».
 
-Mientras no exista, un evento con ese ámbito se comporta como local: nadie de más
-lo ve. Comunica Tools y la app lo notan solos (10 minutos como mucho); **la web
-guarda 6 horas la lista de campos del CRM**.
+**Comprobado el 24/12/2026** con un evento de prueba en el CRM real, creado y
+editado por la API: el ámbito y las invitadas se guardan como espera el código
+(`^burriana^,^nules^`). Con el valor guardado, las reglas de la app y de Comunica
+Tools dejan verlo a la que organiza y a las dos invitadas, y a ninguna otra.
+
+Si el campo faltara, un evento con ese ámbito se comportaría como local: nadie de
+más lo ve. Un campo nuevo, Comunica Tools y la app lo notan solos (10 minutos como
+mucho); **la web guarda 6 horas la lista de campos del CRM**.
 
 **A dónde se inclina la duda.** Una clave que no se conoce no invita a nadie, y
 la lista no cuenta si el ámbito es otro. Las claves se traducen al usuario de cada
