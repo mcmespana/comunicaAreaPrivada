@@ -8,7 +8,8 @@
 
 `comunicaMiddleware` (Vercel, `fra1`) lee la **base de datos del CRM** por SQL y aplica él el filtro por delegación y
 papel (la base no tiene grupos de seguridad). Las pantallas de Pasar Lista le piden sus lecturas en vez de pedirlas a la
-API v4.1; **si no contesta, siguen por la API como siempre** (decisión `plan-b`). Escribir sigue igual, por la API.
+API v4.1; **si no contesta, siguen por la API como siempre** (decisión `plan-b`). De lo que se escribe, **pasar lista**
+va por la cola del middleware (abajo); el resto, por la API.
 
 Medido en la base real el 29/10/2026: las 581 relaciones de Castellón, sus 19 listas o las 216 asistencias de su evento
 COM salen en décimas de segundo. Por la API, la portada eran ~9 llamadas en 5 esperas.
@@ -54,7 +55,7 @@ nombre, su delegación y sus relaciones (solo participante, monitor y acompañam
 curso. Antes era una consulta a la API por inscrito; ahora es una sola lectura. La pantalla del evento son 2 peticiones al
 middleware y ninguna al CRM, también la pestaña de grupos de actividad.
 
-Con esto está toda la parte de monitores de la fase 1. Siguen por la API las escrituras (todas).
+Con esto está toda la parte de monitores de la fase 1. De las escrituras, solo pasar lista va por el middleware (abajo).
 
 ## Lo de familias (06/11/2026)
 
@@ -125,16 +126,38 @@ texto no sale de la base. La ficha sí la lleva (es donde se enseña), y por eso
 lote de siempre y cualquier otra cosa por esa ruta. En la ficha, esa petición sale aparte dentro de la misma tanda: son
 5 peticiones al middleware y ninguna al CRM (antes, 13 viajes al CRM).
 
+## Pasar lista por la cola (24/12/2026)
+
+Guardar una lista eran decenas de llamadas seguidas a la API v4.1 con el monitor mirando la rueda. Ahora las tres listas
+(grupo, evento y monitores) se le mandan al middleware (`sticpa_mw_guardar()`, `POST /plugin/v1/guardar`), que las sube
+**con la misma ruta, las mismas barreras y la misma cola que la MCM App** (`comunicaMiddleware:docs/COLA.md`). En el
+plugin: [`inc/stic-pasar-lista-envio.php`](../../inc/stic-pasar-lista-envio.php).
+
+| Contesta | Qué ve el monitor |
+|---|---|
+| **hecho** | «Lista guardada · …», comprobada releyendo, como siempre |
+| **cola** (el CRM tarda más de 2,5 s, o no contesta) | «Subiendo a Comunica. Puedes salir, se guarda sola.» y el botón «Enviada ✓». La pantalla pregunta unas veces durante un minuto y cambia sola a «Lista guardada» |
+| nada que valga (apagado, caído, 403, 422, sin la ruta, o a alguien no lo marca) | Se guarda por la API, como antes |
+
+- **El envío** es un transient por persona y lista (7 días), solo mientras no se sabe que ha entrado: el `clientId` y lo
+  marcado. Con él, al volver a abrir la lista sale lo que se mandó aunque el CRM aún no lo tenga.
+- **Si al final no entra**, la pantalla lo dice («No se ha guardado. Tus marcas siguen aquí…»), con las marcas puestas, y
+  el siguiente «Guardar» va por la API.
+- **Nunca dos escrituras a la vez**: si la petición se corta sin respuesta, se pregunta primero (`/plugin/v1/guardado`) si
+  llegó; solo si no llegó se escribe por la API.
+- El endpoint que pregunta la pantalla es `admin-post.php?action=stic_pl_envio` y solo contesta por los envíos de quien
+  pregunta.
+- **Solo donde el middleware está encendido** para esa persona (`STICPA_MIDDLEWARE_MODO`, abajo). Para apagar solo esto:
+  `MW_OFF_RECURSOS=guardar` en Vercel, o el filtro `sticpa_mw_usar` con `'guardar'`.
+
 ## Pendiente para más adelante (7/11/2026)
 
 Anotado a petición del propietario; el detalle de cada uno está en `comunicaMiddleware:docs/SIGUIENTE.md`
 §«Familias de la web por el middleware».
 
-1. **Pasar lista desde la web por la cola del middleware** (`comunicaMiddleware:docs/COLA.md`): guardar en un par de segundos,
-   como la app, en vez de decenas de llamadas a la API. Cambia lo que enseña la pantalla tras guardar: enseñarlo antes.
-2. **Mis datos por el middleware**: hoy pide TODOS los campos del contacto (`getRecordDetail($id, 'Contacts')` sin lista) y
+1. **Mis datos por el middleware**: hoy pide TODOS los campos del contacto (`getRecordDetail($id, 'Contacts')` sin lista) y
    por eso sigue por la API. Fijar los campos que usan las pantallas de perfil y llevarlo por `/plugin/v1/sensible`.
-3. **La familia del tutor** (`inc/stic-family.php`): se lee del tutor, no de la persona de la sesión, y sigue por la API.
+2. **La familia del tutor** (`inc/stic-family.php`): se lee del tutor, no de la persona de la sesión, y sigue por la API.
 
 Y fuera del código: el usuario de lectura de la base tiene un tope de 5 conexiones a la vez para todo (middleware, Comunica
 Tools, MCP). Pedir más al hosting o un usuario propio para el middleware.

@@ -8,8 +8,9 @@
  * filtro por delegación y papel (la base no tiene grupos de seguridad). Aquí
  * está el cliente: cada cargador de Pasar Lista (pasos 1a y 1b del plan del
  * middleware) le pide sus filas y, si no contesta, sigue por la API v4.1 como
- * siempre (decisión `plan-b`). Nada se escribe por aquí: las escrituras siguen
- * por la API.
+ * siempre (decisión `plan-b`). Nada se escribe por SQL: pasar lista se le manda
+ * para que lo suba él por la API (`sticpa_mw_guardar()`, 24/12/2026) y el
+ * resto de escrituras salen de aquí.
  *
  * QUÉ DEVUELVE. Las filas de la MISMA consulta que hace el cargador, con los
  * nombres de campo de la API. `sticpa_mw_rows()` las convierte a la forma que
@@ -536,25 +537,14 @@ function sticpa_mw_send($deleg, $peticiones, $path = '/plugin/v1/lote')
             'params' => empty($p['params']) ? new stdClass() : $p['params'],
         );
     }
-    $raw = json_encode($body);
-    $ts = (string) time();
-
-    $started = microtime(true);
-    $res = sticpa_mw_http(sticpa_mw_url() . $path, $raw, array(
-        'Content-Type: application/json',
-        'x-mw-ts: ' . $ts,
-        'x-mw-sig: ' . sticpa_mw_signature(sticpa_mw_secret(), $ts, 'POST', $path, $raw),
-    ));
+    $res = sticpa_mw_post($path, $body);
     $st = &sticpa_mw_state();
-    $st['peticiones']++;
-    $st['ms'] += (microtime(true) - $started) * 1000;
-
-    $status = (int) $res['status'];
-    $json = ($res['body'] !== '') ? json_decode($res['body'], true) : null;
+    $status = $res['status'];
+    $json = $res['json'];
     if ($status === 200 && is_array($json) && isset($json['resultados']) && is_array($json['resultados'])) {
         return $json['resultados'];
     }
-    $reason = (is_array($json) && isset($json['error']['reason'])) ? (string) $json['error']['reason'] : '';
+    $reason = $res['reason'];
     // 403 y 422 son de ESTA persona o de esta petición: no se apaga para los demás.
     if ($status === 403 || $status === 422) {
         $st['rechazado'] = true;
@@ -568,15 +558,123 @@ function sticpa_mw_send($deleg, $peticiones, $path = '/plugin/v1/lote')
 }
 
 /**
+ * Un POST firmado. `$timeoutMs` = 0, el tope corto de las lecturas.
+ *
+ * @return array{status: int, json: array|null, reason: string, error: string}
+ */
+function sticpa_mw_post($path, $body, $timeoutMs = 0)
+{
+    $raw = json_encode($body);
+    $ts = (string) time();
+
+    $started = microtime(true);
+    $res = sticpa_mw_http(sticpa_mw_url() . $path, $raw, array(
+        'Content-Type: application/json',
+        'x-mw-ts: ' . $ts,
+        'x-mw-sig: ' . sticpa_mw_signature(sticpa_mw_secret(), $ts, 'POST', $path, $raw),
+    ), $timeoutMs);
+    $st = &sticpa_mw_state();
+    $st['peticiones']++;
+    $st['ms'] += (microtime(true) - $started) * 1000;
+
+    $json = ($res['body'] !== '') ? json_decode($res['body'], true) : null;
+    return array(
+        'status' => (int) $res['status'],
+        'json' => is_array($json) ? $json : null,
+        'reason' => (is_array($json) && isset($json['error']['reason'])) ? (string) $json['error']['reason'] : '',
+        'error' => (string) $res['error'],
+    );
+}
+
+/** Un `clientId` (UUID v4): con él el middleware no escribe dos veces lo mismo. */
+function sticpa_mw_client_id()
+{
+    $b = random_bytes(16);
+    $b[6] = chr((ord($b[6]) & 0x0f) | 0x40);
+    $b[8] = chr((ord($b[8]) & 0x3f) | 0x80);
+    return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4));
+}
+
+/**
+ * PASAR LISTA POR LA COLA (24/12/2026): la lista se le manda al middleware, que
+ * la sube al CRM como la de la MCM App. Contesta en un par de segundos aunque
+ * el CRM tarde, y sigue sola.
+ *
+ * Devuelve `estado`:
+ *   'hecho' ya está en el CRM (`omitidos`: a quién no ha marcado);
+ *   'cola'  apuntada, subiendo (`clientId` para preguntar cómo va);
+ *   'api'   no se ha apuntado: se guarda por la API, como siempre.
+ *
+ * @param string $operacion 'grupo' | 'evento' | 'monitores'.
+ * @param array  $params    los ids de la ruta de la app.
+ * @param array  $datos     el cuerpo de la ruta de la app, sin `clientId`.
+ */
+function sticpa_mw_guardar($objSCP, $operacion, $params, $datos)
+{
+    $api = array('estado' => 'api', 'clientId' => '', 'omitidos' => array());
+    if (!sticpa_mw_on('guardar')) {
+        return $api;
+    }
+    $clientId = sticpa_mw_client_id();
+    $datos['clientId'] = $clientId;
+    $body = array('persona' => sticpa_mw_persona(), 'operacion' => $operacion, 'params' => $params, 'datos' => $datos);
+    $deleg = function_exists('sticpa_pl_delegation') ? (string) sticpa_pl_delegation($objSCP) : '';
+    if ($deleg !== '') {
+        $body['delegacion'] = $deleg;
+    }
+
+    // Más margen que una lectura: el middleware espera hasta 2,5 s al CRM antes de contestar «en cola».
+    $res = sticpa_mw_post('/plugin/v1/guardar', $body, (int) apply_filters('sticpa_mw_guardar_timeout_ms', 8000));
+    $estado = isset($res['json']['estado']) ? (string) $res['json']['estado'] : '';
+    if ($res['status'] === 200 && ($estado === 'hecho' || $estado === 'cola')) {
+        return array('estado' => $estado, 'clientId' => $clientId, 'omitidos' => sticpa_mw_omitidos($res['json']));
+    }
+    // Un «no» claro: no se ha apuntado nada. 404 = el middleware aún no tiene la ruta.
+    if (in_array($res['status'], array(401, 403, 404, 422), true)
+        || in_array($res['reason'], array('switched_off', 'queue_unavailable'), true)) {
+        error_log('[sticpa] middleware (guardar): ' . $res['status'] . ' ' . $res['reason'] . '. Se guarda por la API.');
+        return $api;
+    }
+    // No se sabe si ha llegado. Se pregunta ANTES de escribir por otro lado: dos a la vez duplicarían.
+    $como = sticpa_mw_guardado($clientId);
+    if ($como['estado'] === 'hecho' || $como['estado'] === 'cola') {
+        return array('estado' => $como['estado'], 'clientId' => $clientId, 'omitidos' => $como['omitidos']);
+    }
+    if ($como['estado'] === 'sin_respuesta') {
+        sticpa_mw_mark_down('no contesta al guardar (' . ($res['error'] !== '' ? $res['error'] : 'HTTP ' . $res['status']) . ')');
+    }
+    return $api;
+}
+
+/**
+ * Cómo va un guardado: 'hecho', 'cola', 'fallo' (no va a entrar), 'nada' (allí
+ * no ha llegado) o 'sin_respuesta' (no se ha podido preguntar).
+ */
+function sticpa_mw_guardado($clientId)
+{
+    $res = sticpa_mw_post('/plugin/v1/guardado', array('persona' => sticpa_mw_persona(), 'clientId' => (string) $clientId));
+    $estado = isset($res['json']['estado']) ? (string) $res['json']['estado'] : '';
+    if ($res['status'] !== 200 || !in_array($estado, array('hecho', 'cola', 'fallo', 'nada'), true)) {
+        return array('estado' => 'sin_respuesta', 'omitidos' => array());
+    }
+    return array('estado' => $estado, 'omitidos' => sticpa_mw_omitidos($res['json']));
+}
+
+function sticpa_mw_omitidos($json)
+{
+    return isset($json['omitidos']) && is_array($json['omitidos']) ? array_values($json['omitidos']) : array();
+}
+
+/**
  * El POST de verdad. Aparte para que los tests lo cambien
  * (`$GLOBALS['sticpa_mw_http']`) sin red.
  *
  * @return array{status: int, body: string, error: string}
  */
-function sticpa_mw_http($url, $raw, $headers)
+function sticpa_mw_http($url, $raw, $headers, $timeoutMs = 0)
 {
     if (isset($GLOBALS['sticpa_mw_http']) && is_callable($GLOBALS['sticpa_mw_http'])) {
-        return call_user_func($GLOBALS['sticpa_mw_http'], $url, $raw, $headers);
+        return call_user_func($GLOBALS['sticpa_mw_http'], $url, $raw, $headers, $timeoutMs);
     }
     if (!function_exists('curl_init')) {
         return array('status' => 0, 'body' => '', 'error' => 'sin cURL');
@@ -589,7 +687,7 @@ function sticpa_mw_http($url, $raw, $headers)
         CURLOPT_RETURNTRANSFER => true,
         // Un tope corto: si el middleware no contesta, la API sigue estando ahí.
         CURLOPT_CONNECTTIMEOUT_MS => (int) apply_filters('sticpa_mw_connect_timeout_ms', 1500),
-        CURLOPT_TIMEOUT_MS => (int) apply_filters('sticpa_mw_timeout_ms', 4000),
+        CURLOPT_TIMEOUT_MS => $timeoutMs > 0 ? $timeoutMs : (int) apply_filters('sticpa_mw_timeout_ms', 4000),
         CURLOPT_ENCODING => '',
     ));
     $body = curl_exec($ch);

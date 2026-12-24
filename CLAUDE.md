@@ -166,6 +166,9 @@ contexto**. Reglas:
   filas de la MISMA consulta con los nombres de la API; no copies allí lo que el cargador hace después. Ver
   [`docs/comunica/MIDDLEWARE.md`](docs/comunica/MIDDLEWARE.md) y `tests/MiddlewareTest.php` (cada pantalla sale igual
   por los dos caminos).
+- **Pasar Lista guarda por la cola del middleware** (`inc/stic-pasar-lista-envio.php`, 24/12/2026), con la API detrás. Donde
+  está encendido, **quien escribe la lista es el middleware**: un cambio en cómo se guarda (asistencias, lista,
+  inscripciones) hay que hacerlo en los dos. Ver `docs/comunica/MIDDLEWARE.md` §«Pasar lista por la cola».
 
 ---
 

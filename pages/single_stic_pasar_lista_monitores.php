@@ -200,6 +200,11 @@ $regMap = sticpa_pl_event_registrations($objSCP, $event['id']);
 $saved = null;
 $saveProblems = array();
 $savedOk = false;
+// Guardado por la cola (stic-pasar-lista-envio.php): '' | 'cola' | 'fallo'.
+$envio = '';
+$envioApunte = null;
+$envioNuevo = false;
+$envioClave = sticpa_pl_envio_clave('monitores', array($session['id']));
 $isPost = (isset($_SERVER['REQUEST_METHOD']) && strtoupper($_SERVER['REQUEST_METHOD']) === 'POST');
 $marksRaw = isset($_POST['pl_marks']) ? (string) $_POST['pl_marks'] : '';
 
@@ -250,19 +255,56 @@ if (!empty($_POST['pl_action'])) {
         }
         $notes = array_intersect_key($notes, $deLaLista);
 
-        // `$regMap` vuelve con las inscripciones que se creen al guardar: la
-        // relectura de más abajo las necesita, o daría por no guardado lo que
-        // sí lo está (el fallo del 26/09/2026).
-        $saved = sticpa_pl_save_monitors(
-            $objSCP,
-            $session['id'],
-            $monitors,
-            $marks,
-            $regMap,
-            $event['id'],
-            isset($session['start']) ? (int) $session['start'] : 0,
-            $notes
+        // POR LA COLA, como la app (24/12/2026). Se mandan las marcas
+        // EFECTIVAS: quien no está marcado se guarda como «vino».
+        $apunte = array(
+            'eventId' => $event['id'],
+            'marks' => sticpa_pl_monitors_efectivas($monitors, $marks),
+            'notes' => $notes,
         );
+        $apunte['counts'] = sticpa_pl_envio_counts($apunte['marks']);
+        $lista = array();
+        foreach ($apunte['marks'] as $cid => $st) {
+            $lista[] = array('personId' => (string) $cid, 'mark' => $st, 'reason' => isset($notes[$cid]) ? $notes[$cid] : '');
+        }
+        $via = sticpa_pl_envio_mandar(
+            $objSCP,
+            $envioClave,
+            'monitores',
+            array('id' => $session['id']),
+            array('kind' => $isReunion ? 'meeting' : 'weekly', 'marks' => $lista),
+            $apunte
+        );
+        // Puede haber inscripciones nuevas (las del middleware incluidas).
+        $regMap = sticpa_pl_event_registrations($objSCP, $event['id']);
+        if ($via === 'cola') {
+            $envio = 'cola';
+            $envioApunte = $apunte;
+            $envioNuevo = true;
+            sticpa_pl_log_save(array(
+                'pantalla' => 'monitores', 'motivo' => 'en_cola',
+                'sesion' => $session['id'],
+                'marcas_post' => strlen($marksRaw), 'marcas_usadas' => count($apunte['marks']),
+            ));
+        } elseif ($via === 'hecho') {
+            $saved = sticpa_pl_envio_saved($apunte['counts'], $apunte['marks']);
+            $saved['written'] = $apunte['marks'];
+        } else {
+            // `$regMap` vuelve con las inscripciones que se creen al guardar: la
+            // relectura de más abajo las necesita, o daría por no guardado lo que
+            // sí lo está (el fallo del 26/09/2026).
+            $saved = sticpa_pl_save_monitors(
+                $objSCP,
+                $session['id'],
+                $monitors,
+                $marks,
+                $regMap,
+                $event['id'],
+                isset($session['start']) ? (int) $session['start'] : 0,
+                $notes
+            );
+            sticpa_pl_envio_borrar($envioClave);
+        }
     }
 } elseif ($isPost) {
     // Un POST sin acción: el mismo agujero que en la pantalla de participantes
@@ -274,6 +316,15 @@ if (!empty($_POST['pl_action'])) {
     $html .= '<p class="pl-notice pl-notice--error">' . sticpa_pl_icon('warn') . '<span>'
         . esc_html__('No se ha guardado: la petición llegó sin la orden de guardar. Vuelve a intentarlo.', 'sticpa')
         . '</span></p>';
+}
+
+// Sin guardar nada ahora, ¿queda un envío de antes subiendo o que falló?
+if ($envio === '' && $saved === null) {
+    $pendiente = sticpa_pl_envio_resolver($objSCP, $envioClave);
+    if ($pendiente !== null && $pendiente['estado'] !== 'hecho') {
+        $envio = $pendiente['estado'];
+        $envioApunte = $pendiente;
+    }
 }
 
 /* TANDA 3, y después del guardado a propósito: recolectar una lectura ANTES de
@@ -294,6 +345,10 @@ sticpa_pl_prime($objSCP, function () use ($objSCP, $session, $regMap, $sessions,
 });
 
 $attendances = sticpa_pl_session_attendances($objSCP, $session['id'], $regMap);
+// Lo mandado manda mientras el CRM no lo tenga (o si no ha entrado).
+if ($envio !== '') {
+    $attendances = sticpa_pl_envio_encima($attendances, $envioApunte);
+}
 
 /* EL SEGUIMIENTO, EN VERSIÓN MÍNIMA (plan 038 §4).
  *
@@ -373,6 +428,8 @@ $backUrl = $isReunion
 
 $html .= '<div data-pl-marcar data-pl-monitores'
     . ($savedOk ? ' data-pl-saved-ok' : '')
+    . ($envioNuevo ? ' data-pl-enviado' : '')
+    . ($envio === 'cola' ? sticpa_pl_envio_attrs($envioClave) : '')
     . ' data-session="' . esc_attr($session['id']) . '"'
     . ' data-group="monitores"'
     . ' data-queue-label="' . esc_attr(($isReunion ? __('Reunión', 'sticpa') : __('Monitores', 'sticpa'))
@@ -453,7 +510,7 @@ if (!$isReunion && count($listasEtapa) > 1) {
 $html .= sticpa_pl_notice_html($pick);
 
 // Si ya estaba pasada, se dice. Evita el «¿la pasé o no?» y el guardado doble.
-if ($saved === null && $listaMon !== null && $listaMon['estado'] !== '') {
+if ($saved === null && $envio === '' && $listaMon !== null && $listaMon['estado'] !== '') {
     $html .= '<p class="pl-hint">' . sticpa_pl_icon('info') . '<span>' . esc_html(sprintf(
         /* translators: 1: cuántos vinieron, 2: cuántas faltas */
         __('Esta lista de monitores ya está pasada: %1$d vinieron, %2$d faltas. Si la cambias, se actualiza.', 'sticpa'),
@@ -716,14 +773,8 @@ $html .= '<div class="pl-savebar">';
 $html .= sticpa_pl_savebar_status_html(
     $saved,
     $savedOk,
-    ($savedOk && isset($saved['counts'])) ? sprintf(
-        /* translators: 1: «12 vinieron», 2: «1 falta» */
-        __('Guardado · %1$s, %2$s', 'sticpa'),
-        /* translators: %d: cuántos vinieron */
-        sprintf(_n('%d vino', '%d vinieron', (int) $saved['counts']['yes'], 'sticpa'), (int) $saved['counts']['yes']),
-        /* translators: %d: cuántas faltas */
-        sprintf(_n('%d falta', '%d faltas', (int) $saved['counts']['no'], 'sticpa'), (int) $saved['counts']['no'])
-    ) : ''
+    ($savedOk && isset($saved['counts'])) ? sticpa_pl_mon_saved_summary($saved['counts']) : '',
+    $envio
 );
 // Los contadores se anuncian al cambiar (plan 042, PL-11): con lector de
 // pantalla, tocar una fila no decía nada.
@@ -737,12 +788,13 @@ $html .= '<span class="pl-count"><span class="pl-count-dot pl-count-dot--no"></s
     . ' data-one="' . esc_attr__('falta', 'sticpa') . '" data-many="' . esc_attr__('faltas', 'sticpa') . '">'
     . esc_html__('faltas', 'sticpa') . '</span></span>';
 $html .= '</div>';
-$html .= '<button type="submit" name="pl_action" value="save" class="pl-save' . ($savedOk ? ' is-saved' : '') . '" data-pl-save'
+$html .= '<button type="submit" name="pl_action" value="save" class="pl-save' . ($savedOk || $envio === 'cola' ? ' is-saved' : '') . '" data-pl-save'
+    . ' data-label-sent="' . esc_attr__('Enviada ✓', 'sticpa') . '"'
     . ' data-label-full="' . esc_attr__('Guardar', 'sticpa') . '"'
     . ' data-label-partial="' . esc_attr__('Guardar', 'sticpa') . '"'
     . ' data-label-saved="' . esc_attr__('Guardada ✓', 'sticpa') . '"'
     . ' data-label-saving="' . esc_attr__('Guardando…', 'sticpa') . '">'
-    . ($savedOk ? esc_html__('Guardada ✓', 'sticpa') : esc_html__('Guardar', 'sticpa')) . '</button>';
+    . ($savedOk ? esc_html__('Guardada ✓', 'sticpa') : ($envio === 'cola' ? esc_html__('Enviada ✓', 'sticpa') : esc_html__('Guardar', 'sticpa'))) . '</button>';
 $html .= '</div>';
 
 $html .= '</form>';

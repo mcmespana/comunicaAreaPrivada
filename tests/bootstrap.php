@@ -16,6 +16,7 @@ if (!defined('ABSPATH')) {
 if (!defined('MINUTE_IN_SECONDS')) { define('MINUTE_IN_SECONDS', 60); }
 if (!defined('HOUR_IN_SECONDS'))   { define('HOUR_IN_SECONDS', 3600); }
 if (!defined('DAY_IN_SECONDS'))    { define('DAY_IN_SECONDS', 86400); }
+if (!defined('WEEK_IN_SECONDS'))   { define('WEEK_IN_SECONDS', 604800); }
 if (!defined('YEAR_IN_SECONDS'))   { define('YEAR_IN_SECONDS', 31536000); }
 
 // Secreto HMAC fijo para que firmar/validar sea determinista en los tests.
@@ -272,6 +273,7 @@ require_once __DIR__ . '/../inc/stic-middleware.php';
 require_once __DIR__ . '/../inc/stic-pasar-lista-ui.php';
 // Pasar lista en un evento (el autobús): lógica pura y lecturas del CRM.
 require_once __DIR__ . '/../inc/stic-pasar-lista-eventos.php';
+require_once __DIR__ . '/../inc/stic-pasar-lista-envio.php';
 // Y sus grupos de actividad (patrullas, habitaciones…), solo lectura.
 require_once __DIR__ . '/../inc/stic-grupos-actividad.php';
 // El service worker: el archivo solo define funciones y un add_action (ya

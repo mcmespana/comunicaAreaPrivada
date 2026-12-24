@@ -23,6 +23,12 @@ class MiddlewareTest extends TestCase
     private $lotes = array();
     /** 'ok', 'caido' (no contesta) o 'rechaza' (403). */
     private $modo = 'ok';
+    /** Lo que hace `/guardar`: 'sin_ruta' (404), 'cola', 'hecho', 'omite', 'rechaza' (422), 'apagado' o 'no_contesta'. */
+    private $guardar = 'sin_ruta';
+    /** Lo que contesta `/guardado`: un estado, o null (no contesta). */
+    private $guardado = 'cola';
+    /** Los cuerpos mandados a `/guardar`. */
+    private $enviados = array();
 
     protected function setUp(): void
     {
@@ -38,6 +44,9 @@ class MiddlewareTest extends TestCase
         $this->scp = new FakeSCP();
         $this->lotes = array();
         $this->modo = 'ok';
+        $this->guardar = 'sin_ruta';
+        $this->guardado = 'cola';
+        $this->enviados = array();
     }
 
     protected function tearDown(): void
@@ -78,10 +87,253 @@ class MiddlewareTest extends TestCase
         return $html;
     }
 
+    /** La cola de mentira (src/plugin/guardar.ts). 'hecho' escribe en el doble, como haría el middleware. */
+    private function servirGuardado($ruta, $raw, $headers)
+    {
+        $h = array();
+        foreach ($headers as $line) {
+            list($k, $v) = array_map('trim', explode(':', $line, 2));
+            $h[strtolower($k)] = $v;
+        }
+        $this->assertSame(sticpa_mw_signature(self::SECRET, $h['x-mw-ts'], 'POST', $ruta, $raw), $h['x-mw-sig']);
+        $json = function ($status, $body) {
+            return array('status' => $status, 'body' => json_encode($body), 'error' => '');
+        };
+        $cortado = array('status' => 0, 'body' => '', 'error' => 'Operation timed out');
+        if ($ruta === '/plugin/v1/guardado') {
+            return $this->guardado === null ? $cortado : $json(200, array('estado' => $this->guardado, 'omitidos' => array()));
+        }
+        // El cuerpo se mira tal cual llega: `marks` y `notes` son objetos, no listas.
+        $this->enviados[] = json_decode($raw);
+        switch ($this->guardar) {
+            case 'sin_ruta':
+                return $json(404, array('error' => array('code' => 'not_found')));
+            case 'rechaza':
+                return $json(422, array('error' => array('code' => 'validation', 'reason' => 'session_in_future')));
+            case 'apagado':
+                return $json(503, array('error' => array('code' => 'crm_unavailable', 'reason' => 'switched_off')));
+            case 'no_contesta':
+                return $cortado;
+            case 'cola':
+                return $json(200, array('estado' => 'cola'));
+            case 'omite':
+                return $json(200, array('estado' => 'hecho', 'omitidos' => array('c1')));
+        }
+        $body = json_decode($raw, true);
+        $st = &sticpa_mw_state();
+        $antes = $st['forzar'];
+        $st['forzar'] = 'api';
+        $regMap = sticpa_pl_event_registrations($this->scp, 'ev-com');
+        sticpa_pl_save($this->scp, $body['params']['sid'], $body['params']['gid'], $body['datos']['marks'], false, $regMap, $body['datos']['notes'], 'ev-com');
+        $st['forzar'] = $antes;
+        return $json(200, array('estado' => 'hecho', 'omitidos' => array()));
+    }
+
+    // ---- Pasar lista por la cola (inc/stic-pasar-lista-envio.php) --------
+
+    /** Pasa lista de g1 con esas marcas y devuelve la pantalla. */
+    private function guardarG1($marks = array('c1' => 'no_justified'))
+    {
+        $_REQUEST = array('grupo' => 'g1');
+        $_POST = array('pl_action' => 'save', 'pl_nonce' => wp_create_nonce('pl_save_g1'), 'pl_marks' => json_encode($marks));
+        return $this->render('single_stic_pasar_lista_marcar');
+    }
+
+    /** Volver a abrir la lista de g1 (otra petición). */
+    private function abrirG1()
+    {
+        unset($GLOBALS['sticpa_mw']['memo']);
+        $GLOBALS['sticpa_mw'] = null;
+        $_REQUEST = array('grupo' => 'g1');
+        $_POST = array();
+        return $this->render('single_stic_pasar_lista_marcar');
+    }
+
+    private function asistenciasEscritas()
+    {
+        return array_values(array_filter($this->scp->writes, function ($w) {
+            return $w['module'] === 'stic_Attendances';
+        }));
+    }
+
+    private function claveG1()
+    {
+        $this->assertSame(1, preg_match('/clave=(grupo%3A[^"&]+)/', $this->ultima, $m), 'la pantalla dice por qué envío preguntar');
+        return rawurldecode($m[1]);
+    }
+
+    private $ultima = '';
+
+    public function testEnColaSeDiceYSePintaLoMandado()
+    {
+        $this->encender();
+        $this->guardar = 'cola';
+        $html = $this->guardarG1();
+
+        $this->assertStringContainsString('Subiendo a Comunica', $html);
+        $this->assertStringContainsString('data-pl-enviado', $html);
+        $this->assertStringContainsString('action=stic_pl_envio', $html);
+        $this->assertStringContainsString('>Enviada ✓</button>', $html);
+        $this->assertStringNotContainsString('Lista guardada', $html);
+        $this->assertStringNotContainsString('data-pl-saved-ok', $html);
+        $this->assertMatchesRegularExpression('/data-contact="c1"[^>]*data-state="no_justified"|data-state="no_justified"[^>]*data-contact="c1"/', $html);
+        $this->assertSame(array(), $this->scp->writes, 'con la lista en cola, la web no escribe nada');
+
+        $this->assertCount(1, $this->enviados);
+        $body = $this->enviados[0];
+        $this->assertSame('grupo', $body->operacion);
+        $this->assertSame('m1', $body->persona);
+        $this->assertSame('g1', $body->params->gid);
+        $this->assertSame('save', $body->datos->action);
+        $this->assertSame('no_justified', $body->datos->marks->c1);
+        $this->assertSame('', $body->datos->notes->c1, 'sin motivo se manda vacío: el de antes se borra');
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $body->datos->clientId);
+    }
+
+    public function testAlVolverMientrasSubeSigueDiciendoloSinSoltarElBorrador()
+    {
+        $this->encender();
+        $this->guardar = 'cola';
+        $this->guardarG1();
+        $html = $this->abrirG1();
+        $this->assertStringContainsString('Subiendo a Comunica', $html);
+        $this->assertStringContainsString('data-pl-envio=', $html);
+        $this->assertStringNotContainsString('data-pl-enviado', $html, 'al volver puede haber marcas nuevas en el móvil: no se sueltan');
+        $this->assertCount(1, $this->enviados);
+    }
+
+    public function testCuandoHaEntradoSeOlvidaElEnvio()
+    {
+        $this->encender();
+        $this->guardar = 'cola';
+        $this->ultima = $this->guardarG1();
+        $clave = $this->claveG1();
+        $this->assertSame(array('estado' => 'cola', 'texto' => ''), sticpa_pl_envio_estado($this->scp, $clave));
+
+        $this->guardado = 'hecho';
+        $this->assertSame(array('estado' => 'hecho', 'texto' => 'Lista guardada · 0 vinieron, 1 ausencia'), sticpa_pl_envio_estado($this->scp, $clave));
+        $this->assertNull(sticpa_pl_envio_leer($clave));
+        $this->assertStringNotContainsString('Subiendo', $this->abrirG1());
+    }
+
+    public function testElEnvioEsDeQuienLoMando()
+    {
+        $this->encender();
+        $this->guardar = 'cola';
+        $this->ultima = $this->guardarG1();
+        $clave = $this->claveG1();
+        $_SESSION['scp_user_id'] = 'otra-persona';
+        $this->assertNull(sticpa_pl_envio_leer($clave));
+    }
+
+    public function testSiNoEntraSeDiceYElSiguienteGuardarVaPorLaApi()
+    {
+        $this->encender();
+        $this->guardar = 'cola';
+        $this->guardarG1();
+        $this->guardado = 'fallo';
+        $html = $this->abrirG1();
+        $this->assertStringContainsString('No se ha guardado. Tus marcas siguen aquí', $html);
+        $this->assertMatchesRegularExpression('/data-contact="c1"[^>]*data-state="no_justified"|data-state="no_justified"[^>]*data-contact="c1"/', $html);
+        $this->assertStringNotContainsString('data-pl-envio=', $html);
+        $this->assertStringContainsString('>Guardar lista</button>', $html);
+
+        $html = $this->guardarG1();
+        $this->assertStringContainsString('Lista guardada', $html);
+        $this->assertCount(1, $this->enviados, 'no se vuelve a mandar a la cola');
+        $this->assertCount(1, $this->asistenciasEscritas());
+    }
+
+    public function testSiEntraAlMomentoSeConfirmaReleyendo()
+    {
+        $this->encender();
+        $this->guardar = 'hecho';
+        $html = $this->guardarG1();
+        $this->assertStringContainsString('Lista guardada · 0 vinieron, 1 ausencia', $html);
+        $this->assertStringContainsString('data-pl-saved-ok', $html);
+        $this->assertCount(1, $this->asistenciasEscritas(), 'escribe el middleware (aquí, su doble) y la web no repite');
+    }
+
+    public static function caminoDeSiempre()
+    {
+        return array(
+            'sin la ruta' => array('sin_ruta', 'cola'),
+            'un rechazo' => array('rechaza', 'cola'),
+            'apagado' => array('apagado', 'cola'),
+            'a quien no marca' => array('omite', 'cola'),
+            'no contesta y allí no hay nada' => array('no_contesta', 'nada'),
+            'no contesta a nada' => array('no_contesta', null),
+        );
+    }
+
+    #[PHPUnit\Framework\Attributes\DataProvider('caminoDeSiempre')]
+    public function testSiLaColaNoPuedeSeGuardaPorLaApi($guardar, $guardado)
+    {
+        $this->encender();
+        $this->guardar = $guardar;
+        $this->guardado = $guardado;
+        $html = $this->guardarG1();
+        $this->assertStringContainsString('Lista guardada', $html);
+        $this->assertCount(1, $this->enviados);
+        $this->assertCount(1, $this->asistenciasEscritas());
+    }
+
+    public function testSiSeCortaPeroLlegoNoSeEscribeDosVeces()
+    {
+        $this->encender();
+        $this->guardar = 'no_contesta';
+        $this->guardado = 'cola';
+        $html = $this->guardarG1();
+        $this->assertStringContainsString('Subiendo a Comunica', $html);
+        $this->assertSame(array(), $this->scp->writes);
+    }
+
+    public function testLaListaDeMonitoresMandaLasMarcasEfectivas()
+    {
+        $this->scp->coordEtapa = 'COM';
+        $_SESSION['scp_user_id'] = 'coord1';
+        $this->encender();
+        $this->guardar = 'cola';
+        $_REQUEST = array();
+        $_POST = array('pl_action' => 'save', 'pl_nonce' => wp_create_nonce('pl_monitores'), 'pl_marks' => '{}');
+        $html = $this->render('single_stic_pasar_lista_monitores');
+
+        $this->assertStringContainsString('Subiendo a Comunica', $html);
+        $this->assertSame(array(), $this->scp->writes);
+        $body = $this->enviados[0];
+        $this->assertSame('monitores', $body->operacion);
+        $this->assertSame('weekly', $body->datos->kind);
+        $marcas = array_column(json_decode(json_encode($body->datos->marks), true), 'mark', 'personId');
+        $this->assertSame('yes', $marcas['m1'], 'quien no está marcado va como «vino»');
+    }
+
+    public function testLaListaDeUnEventoMandaElDia()
+    {
+        $this->scp->conEventos = true;
+        $this->encender();
+        $this->guardar = 'cola';
+        $_REQUEST = $_GET = array('evento' => 'ev-bus');
+        $html = $this->render('single_stic_pasar_lista_evento');
+        $this->assertSame(1, preg_match('/data-contact="([^"]+)"/', $html, $m));
+
+        $_POST = array('pl_action' => 'save', 'pl_nonce' => wp_create_nonce('pl_save_ev_ev-bus'), 'pl_marks' => json_encode(array($m[1] => 'yes')));
+        $html = $this->render('single_stic_pasar_lista_evento');
+        $this->assertStringContainsString('Subiendo a Comunica', $html);
+        $this->assertSame(array(), $this->scp->writes);
+        $body = $this->enviados[0];
+        $this->assertSame('evento', $body->operacion);
+        $this->assertSame('ev-bus', $body->params->id);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $body->datos->day);
+        $this->assertSame('yes', $body->datos->marks->{$m[1]}->mark);
+    }
+
     // ---- El middleware de mentira ----------------------------------------
 
     public function servir($url, $raw, $headers)
     {
+        if (in_array($url, array('https://mw.test/plugin/v1/guardar', 'https://mw.test/plugin/v1/guardado'), true)) {
+            return $this->servirGuardado(substr($url, strlen('https://mw.test')), $raw, $headers);
+        }
         $this->assertContains($url, array('https://mw.test/plugin/v1/lote', 'https://mw.test/plugin/v1/sensible'));
         $ruta = substr($url, strlen('https://mw.test'));
         $h = array();

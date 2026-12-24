@@ -124,6 +124,12 @@ $savedOk = false;
 $marks = array();
 $notes = array();
 $omitida = false;
+// Guardado por la cola (stic-pasar-lista-envio.php): '' | 'cola' | 'fallo', y
+// lo que se mandó, para pintarlo mientras el CRM no lo tenga.
+$envio = '';
+$envioApunte = null;
+$envioNuevo = false;
+$envioClave = sticpa_pl_envio_clave('grupo', array($session['id'], $groupId));
 $isPost = (isset($_SERVER['REQUEST_METHOD']) && strtoupper($_SERVER['REQUEST_METHOD']) === 'POST');
 $marksRaw = isset($_POST['pl_marks']) ? (string) $_POST['pl_marks'] : '';
 
@@ -208,20 +214,58 @@ if (!empty($_POST['pl_action'])) {
                 . esc_html__('No has marcado a nadie, así que no se ha guardado nada. Marca al menos a una persona, o usa «Sin registro» si no hubo sesión.', 'sticpa')
                 . '</span></p>';
         } else {
-            // El evento y la hora de la sesión viajan al guardado: sin ellos
-            // una asistencia nueva nace sin inscripción y sin fecha, que es
-            // como se llenó el CRM de «Unknown - Unknown».
-            $saved = sticpa_pl_save(
-                $objSCP,
-                $session['id'],
-                $groupId,
-                $marks,
-                $omitida,
-                $regMap,
-                $notes,
-                $event['id'],
-                isset($session['start']) ? (int) $session['start'] : 0
+            // POR LA COLA, como la app (24/12/2026): el middleware contesta en
+            // un par de segundos. El motivo va para cada marca, vacío incluido:
+            // vacío es «borrado», y sin mandarlo se quedaría el de antes.
+            $apunte = array(
+                'eventId' => $event['id'],
+                'marks' => $omitida ? array() : $marks,
+                'notes' => $omitida ? array() : $notes,
+                'omitida' => $omitida,
             );
+            $apunte['counts'] = sticpa_pl_envio_counts($apunte['marks']);
+            $motivos = array();
+            foreach ($apunte['marks'] as $cid => $st) {
+                $motivos[$cid] = isset($notes[$cid]) ? $notes[$cid] : '';
+            }
+            $via = sticpa_pl_envio_mandar(
+                $objSCP,
+                $envioClave,
+                'grupo',
+                array('sid' => $session['id'], 'gid' => $groupId),
+                array('action' => $omitida ? 'skip' : 'save', 'marks' => (object) $apunte['marks'], 'notes' => (object) $motivos),
+                $apunte
+            );
+            // Puede haber inscripciones nuevas (las del middleware incluidas).
+            $regMap = sticpa_pl_event_registrations($objSCP, $event['id']);
+            if ($via === 'cola') {
+                $envio = 'cola';
+                $envioApunte = $apunte;
+                $envioNuevo = true;
+                sticpa_pl_log_save(array(
+                    'pantalla' => 'marcar', 'motivo' => 'en_cola',
+                    'grupo' => $groupId, 'sesion' => $session['id'],
+                    'marcas_post' => strlen($marksRaw), 'marcas_usadas' => count($marks),
+                ));
+            } elseif ($via === 'hecho') {
+                $saved = sticpa_pl_envio_saved($apunte['counts'], $apunte['marks']);
+            } else {
+                // El evento y la hora de la sesión viajan al guardado: sin ellos
+                // una asistencia nueva nace sin inscripción y sin fecha, que es
+                // como se llenó el CRM de «Unknown - Unknown».
+                $saved = sticpa_pl_save(
+                    $objSCP,
+                    $session['id'],
+                    $groupId,
+                    $marks,
+                    $omitida,
+                    $regMap,
+                    $notes,
+                    $event['id'],
+                    isset($session['start']) ? (int) $session['start'] : 0
+                );
+                sticpa_pl_envio_borrar($envioClave);
+            }
         }
     }
 } elseif ($isPost) {
@@ -243,6 +287,15 @@ if (!empty($_POST['pl_action'])) {
 // ---------------------------------------------------------------------------
 // Estado actual
 // ---------------------------------------------------------------------------
+
+// Sin guardar nada ahora, ¿queda un envío de antes subiendo o que falló?
+if ($envio === '' && $saved === null) {
+    $pendiente = sticpa_pl_envio_resolver($objSCP, $envioClave);
+    if ($pendiente !== null && $pendiente['estado'] !== 'hecho') {
+        $envio = $pendiente['estado'];
+        $envioApunte = $pendiente;
+    }
+}
 
 /* TANDA 3: las lecturas del estado, juntas (plan 042, VEL-2, 09/10/2026).
  *
@@ -282,6 +335,11 @@ $lista = sticpa_pl_lista($objSCP, $session['id'], $groupId);
 // "3 seguidas" no cambia lo que hay que hacer.
 $streaks = sticpa_pl_group_streaks($objSCP, $sessions, $session['id'], $regMap);
 
+// Lo mandado manda mientras el CRM no lo tenga (o si no ha entrado).
+if ($envio !== '') {
+    $attendances = sticpa_pl_envio_encima($attendances, $envioApunte);
+}
+
 // ¿DE VERDAD SE HA GUARDADO? Se comprueba releyendo el CRM, que es lo que
 // acaba de hacerse arriba (la caché de estado se invalida al guardar). No
 // cuesta ninguna llamada extra y convierte «Lista guardada» en un hecho
@@ -319,6 +377,9 @@ $html .= '<div data-pl-marcar'
     // cuando la ve: antes lo borraba al enviar, así que un guardado fallido se
     // llevaba por delante las marcas del monitor.
     . ($savedOk ? ' data-pl-saved-ok' : '')
+    // Mandada a la cola ahora mismo: el móvil ya puede soltar su copia.
+    . ($envioNuevo ? ' data-pl-enviado' : '')
+    . ($envio === 'cola' ? sticpa_pl_envio_attrs($envioClave) : '')
     . ' data-session="' . esc_attr($session['id']) . '"'
     . ' data-group="' . esc_attr($groupId) . '"'
     // Qué lista es, para decirlo fuera de esta pantalla si se queda en la cola
@@ -378,12 +439,12 @@ $html .= sticpa_pl_notice_html($pick);
 // El FALLO del guardado, contrastado con lo que dice el CRM al releerlo. El
 // éxito no se pinta aquí: lo dice la barra de guardado (plan 042, PL-5).
 $html .= sticpa_pl_save_result_html($saved, $saveProblems, $objSCP);
-if ($savedOk) {
+if ($savedOk || $envio === 'cola') {
     $html .= sticpa_pl_next_steps_html($groupId);
 }
 
 // Si la lista ya está pasada, se dice: evita el "¿la pasé o no?".
-if ($lista !== null && $lista['estado'] !== '') {
+if ($envio === '' && $lista !== null && $lista['estado'] !== '') {
     $estados = sticpa_pl_lista_estados();
     $txt = ($lista['estado'] === $estados['omitida'])
         ? __('Esta sesión está marcada como «sin registro».', 'sticpa')
@@ -439,7 +500,7 @@ $html .= '<input type="hidden" name="pl_notes" value="" data-pl-notes>';
 // registro») no se pinta: pasar de pasada a omitida no es un caso real, y si
 // alguna vez lo es se hace desde el CRM. El texto de la confirmación lo cambia
 // el JS en cuanto hay alguna marca en pantalla (`data-confirm-marks`).
-if ($lista === null || $lista['estado'] === '') {
+if ($envio !== 'cola' && ($lista === null || $lista['estado'] === '')) {
     $html .= '<button type="submit" name="pl_action" value="skip" class="pl-skip"'
         . ' data-pl-skip'
         . ' data-pl-confirm="' . esc_attr__('¿No hubo sesión con este grupo ese día? La lista se queda como «sin registro» y se deja de avisar.', 'sticpa') . '"'
@@ -492,7 +553,8 @@ $html .= '<div class="pl-savebar">';
 $html .= sticpa_pl_savebar_status_html(
     $saved,
     $savedOk,
-    is_array($saved) ? sticpa_pl_saved_summary(isset($saved['counts']) ? $saved['counts'] : array(), $omitida) : ''
+    is_array($saved) ? sticpa_pl_saved_summary(isset($saved['counts']) ? $saved['counts'] : array(), $omitida) : '',
+    $envio
 );
 // Los contadores se anuncian al cambiar (plan 042, PL-11): con lector de
 // pantalla, tocar una fila no decía nada.
@@ -512,12 +574,13 @@ $html .= '</div>';
 // Con el guardado confirmado y sin cambios, el botón pasa a secundario
 // («Guardada ✓»): el degradado solo invita a guardar cuando hay algo que
 // guardar. El primer toque lo devuelve a principal (setDirty en el JS).
-$html .= '<button type="submit" name="pl_action" value="save" class="pl-save' . ($savedOk ? ' is-saved' : '') . '" data-pl-save'
+$html .= '<button type="submit" name="pl_action" value="save" class="pl-save' . ($savedOk || $envio === 'cola' ? ' is-saved' : '') . '" data-pl-save'
+    . ' data-label-sent="' . esc_attr__('Enviada ✓', 'sticpa') . '"'
     . ' data-label-full="' . esc_attr__('Guardar lista', 'sticpa') . '"'
     . ' data-label-partial="' . esc_attr__('Guardar ({n} sin marcar)', 'sticpa') . '"'
     . ' data-label-saved="' . esc_attr__('Guardada ✓', 'sticpa') . '"'
     . ' data-label-saving="' . esc_attr__('Guardando…', 'sticpa') . '">'
-    . ($savedOk ? esc_html__('Guardada ✓', 'sticpa') : esc_html__('Guardar lista', 'sticpa')) . '</button>';
+    . ($savedOk ? esc_html__('Guardada ✓', 'sticpa') : ($envio === 'cola' ? esc_html__('Enviada ✓', 'sticpa') : esc_html__('Guardar lista', 'sticpa'))) . '</button>';
 $html .= '</div>';
 
 $html .= '</form>';

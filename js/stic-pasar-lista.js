@@ -291,7 +291,9 @@
                 return retry ? post(entry, nonce) : html;
             }).then(function (html) {
                 if (html === null) { return; }
-                if (html.indexOf('data-pl-saved-ok') !== -1) {
+                // `data-pl-enviado`: apuntada en la cola del servidor, que la
+                // sube aunque este móvil no vuelva.
+                if (html.indexOf('data-pl-saved-ok') !== -1 || html.indexOf('data-pl-enviado') !== -1) {
                     queueRemove(entry);
                     // El borrador de ESA lista, no el de la pantalla abierta:
                     // antes, enviar una entrada de otro grupo se llevaba el
@@ -438,6 +440,10 @@
         var serverKind = serverSaid ? status.getAttribute('data-kind') : '';
         var serverHtml = serverSaid ? status.innerHTML : '';
         var savedMode = root.hasAttribute('data-pl-saved-ok');
+        // La lista está subiendo en el servidor (cola): la dirección donde se
+        // pregunta si ya está.
+        var envioUrl = root.getAttribute('data-pl-envio') || '';
+        if (envioUrl) { savedMode = true; }
 
         /* ---- Estado en memoria ----------------------------------------- */
 
@@ -579,7 +585,8 @@
                     ? (saveBtn.getAttribute('data-label-partial') || 'Guardar ({n} sin marcar)')
                     : (saveBtn.getAttribute('data-label-full') || 'Guardar lista');
                 if (savedMode && saveBtn.getAttribute('data-label-saved')) {
-                    tpl = saveBtn.getAttribute('data-label-saved');
+                    tpl = saveBtn.getAttribute(envioUrl ? 'data-label-sent' : 'data-label-saved')
+                        || saveBtn.getAttribute('data-label-saved');
                 }
                 saveBtn.textContent = tpl.replace('{n}', nNone);
                 saveBtn.classList.toggle('is-saved', savedMode);
@@ -1438,13 +1445,67 @@
         // quedara en la cola de ESTA lista (revisión 042): es más viejo que lo
         // que se acaba de guardar, y enviarlo después lo pisaría. Va antes de
         // showConnectivity(), que es quien vacía la cola.
-        if (root.hasAttribute('data-pl-saved-ok')) {
+        if (root.hasAttribute('data-pl-saved-ok') || root.hasAttribute('data-pl-enviado')) {
             lsDel(draftKey);
             queueRemove({ session: sessionId, group: groupId });
         }
         restoreDraft();
         showConnectivity();
         refresh();
+        if (envioUrl) { watchEnvio(); }
+
+        /* ---- ¿Ha llegado ya lo que está subiendo? ----------------------- */
+
+        /* Se pregunta unas pocas veces, cada vez más espaciado (un minuto en
+           total). Si no llega, se dice que sigue solo y se deja: la pantalla
+           siguiente volverá a mirar. */
+        function watchEnvio() {
+            if (!window.fetch) { return; }
+            var waits = [2000, 4000, 8000, 15000, 30000];
+            var step = 0;
+
+            /* Lo que diga el servidor se queda en la barra hasta el primer
+               toque, igual que lo que llega pintado. Con cambios sin guardar
+               manda ese aviso: es lo más urgente. */
+            function tell(kind, text) {
+                if (dirty) { return; }
+                serverSaid = true;
+                serverKind = kind;
+                say(kind, text);
+                serverHtml = status ? status.innerHTML : '';
+            }
+
+            function again() {
+                if (step >= waits.length) {
+                    tell('sync', root.getAttribute('data-msg-envio-slow') || '');
+                    return;
+                }
+                setTimeout(ask, waits[step++]);
+            }
+
+            function ask() {
+                fetch(envioUrl, { credentials: 'same-origin' }).then(function (res) {
+                    return res.ok ? res.json() : null;
+                }).then(function (json) {
+                    var data = (json && json.success) ? json.data : null;
+                    if (!data || data.estado === 'cola') { again(); return; }
+                    envioUrl = '';
+                    if (data.estado === 'hecho') {
+                        tell('ok', data.texto);
+                    } else {
+                        // No ha entrado: el botón vuelve a ser la acción. Las
+                        // marcas siguen en pantalla y el servidor las recuerda.
+                        savedMode = false;
+                        tell('error', data.texto);
+                    }
+                    refresh();
+                }).catch(function () {
+                    again();
+                });
+            }
+
+            again();
+        }
     }
 
     /* =====================================================================
