@@ -23,6 +23,8 @@
  *
  *   1. ÁMBITO (¿de quién es el evento?)  →  delegación del evento
  *      Un evento local es de una delegación y solo se ofrece a su gente.
+ *      Uno de varias delegaciones (`interdelegaciones`), a la suya y a las
+ *      invitadas (`ajmcm_delegaciones_c`).
  *      Un congreso nacional no tiene delegación dueña: se ofrece a todas.
  *
  *   2. PERFIL (¿a qué papel va dirigido?)  →  `ajmcm_dirigido_a_c`
@@ -118,6 +120,17 @@ function sticpa_event_audience_field_ambito()
     return (string) apply_filters('sticpa_event_audience_field_ambito', 'ajmcm_ambito_c');
 }
 
+/**
+ * Campo (multienum) con las DELEGACIONES INVITADAS a un evento que comparten
+ * varias (24/12/2026). Usa el desplegable de «MCM Local» de la persona
+ * (`ajmcm_procendencia_c_list`, con sus erratas): `castellon`, `burriana`…
+ * Solo cuenta con el ámbito `interdelegaciones`; en los demás no dice nada.
+ */
+function sticpa_event_audience_field_invitadas()
+{
+    return (string) apply_filters('sticpa_event_audience_field_invitadas', 'ajmcm_delegaciones_c');
+}
+
 /** Campo (enum) de la persona con su curso escolar, en la RELACIÓN con el grupo. */
 function sticpa_event_audience_field_curso_persona()
 {
@@ -166,6 +179,7 @@ function sticpa_event_audience_fields()
 {
     return array_values(array_unique(array(
         sticpa_event_audience_field_ambito(),
+        sticpa_event_audience_field_invitadas(),
         sticpa_event_audience_field_perfiles(),
         sticpa_event_audience_field_cursos(),
         // No es audiencia, pero se decide en el mismo sitio y en las mismas
@@ -299,7 +313,7 @@ function sticpa_event_audience_keys($values)
  * Lee la audiencia de un evento de su `name_value_list`.
  *
  * @param object $nvl name_value_list del registro de stic_Events.
- * @return array delegacion, ambito, perfiles, cursos
+ * @return array delegacion, ambito, invitadas (usuarios del CRM), perfiles, cursos
  */
 function sticpa_event_audience_from_nvl($nvl)
 {
@@ -314,13 +328,41 @@ function sticpa_event_audience_from_nvl($nvl)
     return array(
         'delegacion' => $val('assigned_user_id'),
         'ambito'     => sticpa_event_audience_key($val($ambitoField)),
+        'invitadas'  => sticpa_event_audience_invited_users(sticpa_event_audience_multi($val(sticpa_event_audience_field_invitadas()))),
         'perfiles'   => sticpa_event_audience_keys(sticpa_event_audience_multi($val($perfilesField))),
         'cursos'     => sticpa_event_audience_keys(sticpa_event_audience_multi($val($cursosField))),
     );
 }
 
 /**
- * Ámbito EFECTIVO del evento: 'local' o 'nacional'.
+ * Las claves de «Delegaciones invitadas» → los usuarios del CRM de esas
+ * delegaciones, que es con lo que se compara a la persona. Una clave que no se
+ * conoce (`na`, `otros`, una delegación nueva sin dar de alta) no invita a
+ * nadie: aquí la duda va hacia NO enseñar, porque el evento sigue siendo de
+ * quien lo organiza y abrirlo de más es lo que no se puede deshacer.
+ */
+function sticpa_event_audience_invited_users($claves)
+{
+    $mcms = function_exists('sticpa_ext_mcms') ? sticpa_ext_mcms() : array();
+    // En el CRM conviven las dos formas de escribir Vila-real.
+    $alias = array('vilareal' => 'vila-real', 'madrid' => 'madird');
+    $out = array();
+    foreach (sticpa_event_audience_keys($claves) as $k) {
+        $k = $alias[$k] ?? $k;
+        if (isset($mcms[$k][1]) && !in_array($mcms[$k][1], $out, true)) {
+            $out[] = (string) $mcms[$k][1];
+        }
+    }
+    return $out;
+}
+
+/**
+ * Ámbito EFECTIVO del evento: 'local', 'interdelegaciones' o 'nacional'.
+ *
+ * `interdelegaciones` (24/12/2026) es un evento de una delegación al que se
+ * invita a otras. `interdelegacional` era sinónimo de nacional «por si acaso»
+ * y nunca se usó (el desplegable solo tenía `local` y `nacional`): ahora vale lo
+ * mismo que `interdelegaciones`, para que una errata no abra el evento a todos.
  *
  * Si el campo lo dice, manda el campo. Si está vacío —o no existe todavía— se
  * deduce de la delegación, que es como lo pensó quien lo pidió: «si un evento
@@ -330,7 +372,10 @@ function sticpa_event_audience_scope($audience)
 {
     $ambito = sticpa_event_audience_key($audience['ambito'] ?? '');
     if ($ambito !== '') {
-        return in_array($ambito, array('nacional', 'todas', 'interdelegacional'), true) ? 'nacional' : 'local';
+        if (in_array($ambito, array('nacional', 'todas'), true)) {
+            return 'nacional';
+        }
+        return in_array($ambito, array('interdelegaciones', 'interdelegacional'), true) ? 'interdelegaciones' : 'local';
     }
     $deleg = trim((string) ($audience['delegacion'] ?? ''));
     if ($deleg === '' || in_array($deleg, sticpa_event_audience_non_delegation_users(), true)) {
@@ -491,11 +536,15 @@ function sticpa_event_audience_match($audience, $viewer)
 
     // 1. ÁMBITO. Un evento local es de su delegación. Solo se esconde cuando
     // se saben las DOS delegaciones y son distintas: sin saber la de quien
-    // mira no se esconde nada (ver la doctrina de arriba).
-    if (sticpa_event_audience_scope($audience) === 'local') {
+    // mira no se esconde nada (ver la doctrina de arriba). Uno compartido es
+    // de su delegación y de las invitadas.
+    $ambito = sticpa_event_audience_scope($audience);
+    if ($ambito !== 'nacional') {
         $delegEvento = trim((string) ($audience['delegacion'] ?? ''));
         $delegPersona = trim((string) ($viewer['delegacion'] ?? ''));
-        if ($delegEvento !== '' && $delegPersona !== '' && $delegEvento !== $delegPersona) {
+        $invitada = $ambito === 'interdelegaciones'
+            && in_array($delegPersona, array_map('strval', (array) ($audience['invitadas'] ?? array())), true);
+        if ($delegEvento !== '' && $delegPersona !== '' && $delegEvento !== $delegPersona && !$invitada) {
             return array('ok' => false, 'motivo' => 'delegacion');
         }
     }

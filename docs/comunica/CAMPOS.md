@@ -184,6 +184,11 @@ rehacer nada.
 
 ### 2. `stic_Events.ajmcm_ambito_c` — ✅ CERRADO (08/10/2026): solo `local` y `nacional`
 
+> ⏳ **24/12/2026: falta añadirle una tercera opción, `interdelegaciones` («Varias
+> delegaciones»), y crear el campo `ajmcm_delegaciones_c` («Delegaciones
+> invitadas»)**, para compartir un evento entre varias delegaciones. El código ya
+> los entiende y funciona sin ellos. Pasos en `EVENTOS.md` §4.4.
+
 **El propietario confirma que el desplegable solo tiene `local` y `nacional`, y
 nada más.** Son exactamente las claves que espera el código, así que **ya no hay
 riesgo de que una clave no case**. El resto de este punto es el historial:
@@ -194,8 +199,10 @@ llevan `ajmcm_ambito_c = local`**, la clave literal que espera
 `sticpa_event_audience_scope()`. El eje local funciona.
 
 Lo que entonces no estaba confirmado era la clave de «para todas las delegaciones»
-(resuelto: es `nacional`). El código acepta tres sinónimos —`nacional`,
-`todas` e `interdelegacional`— y **cualquier otra cosa la entiende como local**.
+(resuelto: es `nacional`). El código acepta `todas` como sinónimo de `nacional` y
+**cualquier otra cosa la entiende como local**. (`interdelegacional` también lo
+era hasta el 24/12/2026; no se usó nunca y ahora vale lo mismo que
+`interdelegaciones`.)
 
 **Qué pasa si no casa:** el primer evento nacional que se cree marcado `estatal`
 o `todas_las_delegaciones` se trataría como **local** y solo lo vería su
@@ -936,17 +943,19 @@ funcional en [`EVENTOS.md`](EVENTOS.md) §5.
 - `assigned_user_id` — Asignado a → **la delegación dueña del evento**
   - Es lo que separa el evento local del de otra delegación. Un evento asignado
     al «Administrador MCM» (id `1`) o sin asignar se entiende como de todas.
-- `ajmcm_ambito_c` — Ámbito ✅ **creado** (`enum`, verificado el 10/09/2026; ficha en `EVENTOS.md` §4.2)
-  - ⚠️ **SUS CLAVES NO ESTÁN CONFIRMADAS.** El campo existe, pero nadie ha
-    leído sus opciones en Studio. Lo de abajo es **lo que espera el código**,
-    no lo que se ha comprobado que hay. Ver §⏳ punto 2: si no casan, el evento
-    se trata como local **sin dar ningún error**.
-  - Desplegable que espera el código: `local` [Solo su delegación] ·
-    `nacional` [Todas las delegaciones]. También se aceptan `todas` e
-    `interdelegacional` como sinónimos de `nacional`.
+- `ajmcm_ambito_c` — Ámbito ✅ **creado** (`enum`, lista `ajmcm_ambito_c_list`; ficha en `EVENTOS.md` §4.2)
+  - Claves (confirmadas por el propietario el 08/10/2026): `local` [Solo su
+    delegación] · `nacional` [Todas las delegaciones]. ⏳ **Por añadir**:
+    `interdelegaciones` [Varias delegaciones] (24/12/2026, `EVENTOS.md` §4.4).
+    `todas` vale como `nacional`; una clave que no se conoce, como `local`.
   - Si está vacío, el ámbito se deduce de `assigned_user_id` (con delegación =
     local; sin delegación = nacional), así que el campo es opcional: sirve para
     decir «este evento es de Castellón y AUN ASÍ es para todas».
+- `ajmcm_delegaciones_c` — Delegaciones invitadas ⏳ **por crear** (24/12/2026; `multienum`, ficha y pasos en `EVENTOS.md` §4.4)
+  - Las delegaciones con las que se comparte el evento. **Solo cuenta con el
+    ámbito `interdelegaciones`**; quien lo organiza (`assigned_user_id`) no se pone.
+  - Lista: `ajmcm_procendencia_c_list`, la de «MCM Local» de la persona (con sus
+    erratas: `madird`, `vilareal` y `vila-real`). `na` y `otros` no invitan a nadie.
 - `ajmcm_dirigido_a_c` — Dirigido a ✅ **creado** (ficha en `EVENTOS.md` §4.1)
   - **Selección múltiple (`multienum`)**, verificado el 25/09/2026 (se creó
     simple el 10/09 y se cambió después en Studio). Un evento puede ser de

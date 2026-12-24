@@ -144,8 +144,8 @@ grupo = cambiar el grupo de su relación.
 
 ## `stic_Events` — Eventos
 
-SQL: `stic_events` + `_cstm`. Quién puede apuntarse = `assigned_user_id` + `ajmcm_ambito_c` + `ajmcm_dirigido_a_c` +
-`ajmcm_filtro_edades_c`.
+SQL: `stic_events` + `_cstm`. Quién puede apuntarse = `assigned_user_id` + `ajmcm_ambito_c` (y `ajmcm_delegaciones_c`) +
+`ajmcm_dirigido_a_c` + `ajmcm_filtro_edades_c`.
 
 | Campo | Tipo | Qué es · claves |
 |---|---|---|
@@ -155,7 +155,8 @@ SQL: `stic_events` + `_cstm`. Quién puede apuntarse = `assigned_user_id` + `ajm
 | `max_attendees` | int | Aforo. `0` = sin rellenar. No existe `capacity` |
 | `price` | dec | `0.00` = sin rellenar, no «gratis» |
 | `assigned_user_id` | id | Delegación dueña. Id `1` o vacío = de todas |
-| `ajmcm_ambito_c` | enum ✅ | `local` · `nacional`. Vacío = se deduce de `assigned_user_id` |
+| `ajmcm_ambito_c` | enum ✅ | `local` · `nacional` · `interdelegaciones` (⏳ por añadir a la lista). Vacío = se deduce de `assigned_user_id` |
+| `ajmcm_delegaciones_c` | multi ⏳ | **Por crear.** Delegaciones invitadas, solo con `interdelegaciones`. Lista de «MCM Local» (`ajmcm_procendencia_c_list`) |
 | `ajmcm_dirigido_a_c` | multi ❓ | Usa la lista de etapa (`MIC` · `COM` · `LC` · `lcincorporado` · `asesora` · `apoyo`), pero el código espera `grupo` · `monitor` · `participante_mic_com` · `coordinacion` · `familiar_menor`. **Contradicción abierta**: no escribas sin preguntar. Vacío = para todos |
 | `ajmcm_filtro_edades_c` | multi ✅ | Cursos a los que va: MISMA lista que `ajmcm_curso_escolar_c`. Vacío = todos |
 | `ajmcm_etapa_c` | multi | `MIC` · `COM` · `LC`. Para Pasar Lista (sesiones compartidas), **no** para la audiencia |

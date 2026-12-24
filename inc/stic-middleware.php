@@ -152,6 +152,7 @@ function sticpa_mw_event_fields($conCuerpo = true)
         'ajmcm_start_inscripcion_c', 'ajmcm_end_inscripcion_c', 'ajmcm_etapa_c', 'ajmcm_filtro_edades_c', 'ajmcm_ambito_c', 'ajmcm_lugar_c',
         'ajmcm_direccion_c', 'ajmcm_mapa_c', 'ajmcm_dirigido_a_c', 'web_publicar_c', 'web_url_c', 'web_cartel_c', 'web_lema_c', 'web_slug_c',
         'ajmcm_fwa_url_c', 'ajmcm_pregunta_1_c', 'ajmcm_pregunta_2_c', 'ajmcm_ocultar_area_c', 'ajmcm_modo_respuesta_c',
+        'ajmcm_delegaciones_c',
     );
     if ($conCuerpo) {
         $campos[] = 'web_cuerpo_html_c';

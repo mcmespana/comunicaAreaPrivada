@@ -26,6 +26,7 @@ class EventAudienceTest extends TestCase
         require_once __DIR__ . '/../inc/stic-record-view.php';
         require_once __DIR__ . '/../inc/stic-events.php';
         require_once __DIR__ . '/../inc/stic-event-audience.php';
+        require_once __DIR__ . '/../inc/stic-externos.php';
         // Pasar Lista presta tres piezas que este módulo reutiliza a propósito
         // en vez de duplicar: el troceador de multienum, la delegación de la
         // sesión y `sticpa_pl_mis_rels()`, que es LA llamada de la que salen
@@ -164,6 +165,41 @@ class EventAudienceTest extends TestCase
     {
         $this->assertSame('nacional', sticpa_event_audience_scope(array('delegacion' => 'deleg-castellon', 'ambito' => 'nacional')));
         $this->assertSame('local', sticpa_event_audience_scope(array('delegacion' => '', 'ambito' => 'local')));
+    }
+
+    /** Un evento de Castellón al que se invita a Burriana (la cena de Navidad de 2026). */
+    public function testUnEventoCompartidoEsDeQuienOrganizaYDeLasInvitadas()
+    {
+        $mcms = sticpa_ext_mcms();
+        $a = sticpa_event_audience_from_nvl($this->nvl(array(
+            'assigned_user_id' => $mcms['castellon'][1],
+            'ajmcm_ambito_c' => 'interdelegaciones',
+            'ajmcm_delegaciones_c' => '^burriana^,^vilareal^,^na^',
+        )));
+        $this->assertSame('interdelegaciones', sticpa_event_audience_scope($a));
+        $this->assertSame(array($mcms['burriana'][1], $mcms['vila-real'][1]), $a['invitadas']);
+        foreach (array('castellon' => true, 'burriana' => true, 'vila-real' => true, 'nules' => false) as $mcm => $entra) {
+            $v = sticpa_event_audience_match($a, $this->viewer(array('delegacion' => $mcms[$mcm][1])));
+            $this->assertSame($entra, $v['ok'], $mcm);
+        }
+        // Y los otros dos ejes siguen contando también para las invitadas.
+        $a['perfiles'] = array('monitor');
+        $this->assertSame('perfil', sticpa_event_audience_match($a, $this->viewer(array('delegacion' => $mcms['burriana'][1])))['motivo']);
+    }
+
+    /** Sin invitadas (o sin el campo en el CRM) no se abre a nadie más, y la lista no cuenta en un evento local. */
+    public function testUnEventoCompartidoSinInvitadasEsComoLocal()
+    {
+        $mcms = sticpa_ext_mcms();
+        $deBurriana = $this->viewer(array('delegacion' => $mcms['burriana'][1]));
+        foreach (array(
+            array('ajmcm_ambito_c' => 'interdelegaciones'),
+            array('ajmcm_ambito_c' => 'interdelegacional', 'ajmcm_delegaciones_c' => ''),
+            array('ajmcm_ambito_c' => 'local', 'ajmcm_delegaciones_c' => '^burriana^'),
+        ) as $campos) {
+            $a = sticpa_event_audience_from_nvl($this->nvl($campos + array('assigned_user_id' => $mcms['castellon'][1])));
+            $this->assertSame('delegacion', sticpa_event_audience_match($a, $deBurriana)['motivo']);
+        }
     }
 
     /** El caso que ocurría de verdad: la convivencia de otra delegación. */
