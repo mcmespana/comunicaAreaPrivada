@@ -2,13 +2,92 @@
    SinergiaCRM Private Area — CAPA PREMIUM (custom-style.css)
    ------------------------------------------------------------
    "La mejor área privada de la historia" · Comunica / Movimiento
-   Consolación. Esta hoja se carga LA ÚLTIMA (después de
-   stic-modern-style.css), así que aquí mandas tú.
+   Consolación.
+
+   ORDEN DE CARGA: tema (Astra) → stic-base.css → selectize →
+   FullCalendar → ESTA → pasar-lista.css (solo en sus pantallas) →
+   Elementor. Para pisar a la base o a las librerías basta con ir
+   después; `!important` es solo para ganar al tema, a Elementor o a
+   un `!important` ajeno, y con un comentario que diga a cuál.
+   tests/CssImportantTest.php tiene un tope por hoja que solo baja.
 
    Sistema de diseño basado en design tokens. Para recolorear todo
-   el área de golpe, edita SOLO el bloque :root de marca de abajo.
+   el área de golpe, edita SOLO el bloque :root de marca de la §1.
 
    Marca real:  azul  #1c6fb3   ·   magenta  #9D1E74
+   ------------------------------------------------------------
+   ÍNDICE (van en este orden; busca «  45. » para saltar a la §45).
+   El número es un nombre, no un orden: los comentarios y los docs
+   citan secciones por él, así que no se renumera. Una nueva coge el
+   siguiente libre y se apunta aquí (lo comprueba el test). La §43
+   (las tarjetas de los listados) se retiró: css/archivo/.
+
+   §1    DESIGN TOKENS — la fuente de la verdad
+   §2    CONTENEDOR GENERAL
+   §3    PANTALLA DE AUTENTICACIÓN — hero a pantalla completa
+   §4    TARJETA DE LOGIN / RECUPERAR — glassmorphism premium
+   §5    OVERLAY DE CARGA — al enviar formularios (login, enlace…)
+   §6-7  NAVEGACIÓN ÚNICA — identidad (familiar/participante) + menú
+   §8    PANTALLA DE BIENVENIDA / DASHBOARD
+   §9    FORMULARIOS — superficie con tarjeta y respiración
+   §10   INPUTS GLOBALES — foco con glow de marca
+   §11   BOTONES DEL ÁREA PRIVADA — gradiente con barrido de brillo
+   §12   TABLAS (hoy, las del calendario; acotadas al área privada)
+   §13   MENSAJES (éxito / error)
+   §14   TARJETAS GENÉRICAS + foto de perfil
+   §15   SCROLLBAR personalizada (WebKit)
+   §16   RESPONSIVE
+   §17   MODO OSCURO → ESTÁ EN LA §44
+   §18   ACCESIBILIDAD — respeta "reducir movimiento"
+   §19   CORRECCIONES — tarjetas del dashboard (legibilidad + tema)
+   §20   REDISEÑO — claro siempre + aplanar cajas + 2 columnas
+   §21   ANIMACIONES SUTILES — entrada escalonada de campos
+   §22   AGRUPACIÓN EN TARJETAS — datos por sección + listados
+   §23   BOTONES DE ACCIÓN, ESTADO VACÍO Y CALENDARIO
+   §24   PULIDO — chip destacado, dropzones, botón suave
+   §52   OPTIMIZACIÓN PANTALLA LOGIN PARA ORDENADOR (PC)
+   §25   CUSTOM PREMIUM CHECKBOXES & SELECTIZE STYLING
+   §26   PREMIUM FILE UPLOAD — DROPZONE MODERNO
+   §27   CAMPOS NO EDITABLES + AVISO DE REFERENCIA
+   §53   MODAL DE CONFIRMACIÓN DE BORRADO (custom, sin confirm nativo)
+   §28   LISTADOS: CELDAS VACÍAS, ESTADO VACÍO + GUARDAR STICKY
+   §29   TOOLTIPS DE AYUDA ⓘ + HINTS + NOTAS DE FORMULARIO
+   §30   CONSENTIMIENTOS LEGALES — enlace "ver condiciones"
+   §31   TARJETAS DE OPCIÓN (radio) — p. ej. Delitos Sexuales auto/manual
+   §32   SELECCIÓN DE PARTICIPANTE (familias) — tarjetas grandes
+   §33   SWITCHER RÁPIDO DE PARTICIPANTE — en la barra de navegación
+   §34   LOGIN — tabs segmentadas (enlace mágico / contraseña) + confianza
+   §35   BLOQUE DE FOTO DE PERFIL — avatar + dropzone alineados
+   §36   ALERTAS DESTACADAS — avisos accionables (p. ej. certificado DS)
+   §37   SECCIONES DE FORMULARIO COLAPSABLES (con memoria local)
+   §38   CONSENTIMIENTOS COMO SWITCH — Autorizaciones legales
+   §39   CROPPER DE FOTOS — recorte pensado para móvil
+   §40   FOTO PENDIENTE DE GUARDAR — preview tras el recorte
+   §41   MICRO-ANIMACIONES DE ENTRADA (mensajes + filas de listado)
+   §42   VALIDACIÓN INLINE, FOCO DE BOTONES Y PULIDO A11Y
+   §44   TEMA OSCURO — [data-stic-scheme="dark"] (plan 016, 2ª vuelta)
+   §45   CALENDARIO DE ACTIVIDADES — pulido de FullCalendar
+   §46   HOME — layout en 2 columnas + widget "Próximas actividades"
+   §54   CALENDARIO EN MÓVIL — el sitio principal es la app (?app=1)
+   §47   AVISOS EN LÍNEA DEL MOTOR DE FORMULARIOS
+   §48   MÓVIL — HOME COMPACTA Y PULIDO TÁCTIL
+   §49   FICHA DE REGISTRO — tarjetas del listado y ficha de detalle
+   §50   LOGIN — que dé gusto entrar
+   §51   LA TARJETA DE BIENVENIDA — se cierra y vuelve al mes
+   §55   CÓDIGO DE ACCESO (OTP de 6 cifras)
+   §56   FICHA DE REGISTRO — lo que Eventos no necesitaba
+   §57   EL EQUIPO DE MONITORES — y por qué ves lo que ves
+   §58   «¿NO TE LLEGA NADA?» — el rescate de la pantalla del código
+   §59   EVENTOS — la información de la web, dentro de la ficha
+   §60   INSCRIPCIONES — cambiar, cancelar y el enlace a la ficha
+   §61   EVENTOS — «Te has apuntado» y «Para apuntarte» (30/09/2026)
+   §62   INSCRIPCIONES — el paraguas «Otros eventos» (30/09/2026)
+   §63   PAGAR CON TARJETA — un resumen, no un formulario (02/10/2026)
+   §64   FAMILIAS — pulido del plan 042 (lote L1, 09/10/2026)
+   §65   ZONA SEGURA — `viewport-fit=cover` y lo que se pega abajo
+   §66   CARCASA — la barra y el toque (plan 042, 10/10/2026)
+   §67   ACCESIBILIDAD — el :hover, solo con ratón (plan 042, A11Y-2)
+   §68   MIDDLEWARE — por dónde se ha leído la pantalla (solo administradores)
    ============================================================ */
 
 /* ============================================================
@@ -4222,7 +4301,9 @@ span.stic-field {
 @media (hover: hover) {
     .fc .fc-daygrid-event:hover { background: var(--surface-2) !important; }
 }
-.fc .fc-daygrid-event:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* !important: el `box-shadow: none !important` de arriba (contra FullCalendar) se
+   comía este anillo y, con el teclado, no se veía en qué actividad estabas. */
+.fc .fc-daygrid-event:focus-visible { outline: none; box-shadow: var(--focus-ring) !important; }
 .fc .fc-daygrid-event .fc-daygrid-event-dot { display: none !important; } /* usamos nuestro chip */
 .stic-fc-registered { opacity: 0.9; }
 
@@ -5400,7 +5481,7 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     padding: 0 !important;
     margin: 0 !important;
     border: 0 !important;
-    border-radius: 50%;
+    border-radius: 50% !important;
     background: rgba(255, 255, 255, 0.18) !important;
     box-shadow: none;
     color: #fff !important;

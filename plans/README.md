@@ -39,7 +39,7 @@ antes de empezar, respeta sus "STOP conditions" y actualiza su fila de estado al
 | 015 | Conectar o bloquear el formulario de pago del familiar | P1 | M | 013 | **HECHO (05/11/2026)** por otra vía: pantalla propia «Forma de pago» para todas las personas (`docs/comunica/FORMA-DE-PAGO.md`); la sección falsa se quitó. Cierra `FAM-02` |
 | 016 | Tema claro/oscuro AUTOMÁTICO (dispositivo + app MCM) | P2 | L | 018 | **DONE** → [`archive/016-dark-theme.md`](archive/016-dark-theme.md) |
 | 017 | Foto de perfil por endpoint con miniatura (fuera base64) | P1 | M | — | **DONE** → `archive/` |
-| 018 | Consolidar CSS: un solo :root, menos duplicados/!important | P2 | L | — | **PARCIAL** (F1 hecha; F2/3 medidas = no-batch, ver ficha) |
+| 018 | Consolidar CSS: un solo :root, menos duplicados/!important | P2 | L | — | **HECHO** (25/12/2026: 1.063 → 826 `!important`, 0 cambios; ver ficha) |
 | 019 | Integrar (o retirar) el chrome de DataTables en listados | P2 | M | 010 | **DONE** → `archive/` |
 | 020 | Aligerar el coste de pintura del login (blur/glass) | P2 | S-M | — | **DONE** → `archive/` |
 | 021 | Externalizar los script inline de init (DT/FullCalendar) | P3 | S-M | 019 | **DONE** → `archive/` |
@@ -157,7 +157,7 @@ Los planes **DONE** están en producción y sus fichas se movieron a
 >     no pelea con `!important`;
 >   · lógica extraída a `inc/stic-theme.php` (con el modo app) y cubierta por `tests/ThemeTest.php`
 >     (18 tests: prioridades + saneado); contrato en `docs/comunica/CONTRATO-APP-WEBVIEW.md`.
-> - **018 PARCIAL**: hecha la Fase 1 (un solo `:root`, sin `var()` huérfanos). La Fase 2/3 se intentó
+> - **018** (terminado el 25/12/2026, ver ficha; esto es lo de julio): hecha la Fase 1 (un solo `:root`, sin `var()` huérfanos). La Fase 2/3 se intentó
 >   y se **midió a nivel de píxel** (2026-07-22): los `!important` son *portantes* (quitarlos cambia el
 >   render de las tarjetas ~16–20k px; base compite desde varios sitios). NO es un batch seguro; queda
 >   como QA visual iterativo con el runbook (curl-login → render offline → diff Pillow) que está en la

@@ -496,7 +496,9 @@ Archivar bien son cuatro cosas, y las cuatro las fija `tests/ArchivoTest.php`:
 - ❌ Colores hex nuevos fuera de los tokens (§1 para el claro, §44 para el oscuro).
 - ❌ Colores dentro de un atributo `style=` (imposible de tematizar; usa una clase).
 - ❌ Selectores globales sin acotar (`button {…}`, `input {…}`).
-- ❌ `!important` nuevo salvo para ganar a estilos del tema WP (documenta por qué).
+- ❌ `!important` nuevo salvo para ganar a estilos del tema WP, a Elementor o a una
+  librería (documenta a cuál). Para pisar a `stic-base.css` basta con ir después.
+  `tests/CssImportantTest.php` tiene un tope por hoja que solo baja.
 - ❌ Librerías de UI externas (todo es CSS/JS propio y ligero).
 - ❌ Texto hardcodeado sin `__()`.
 - ❌ Ocultar el botón Guardar bajo el teclado móvil (la botonera es sticky, §28).

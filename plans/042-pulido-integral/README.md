@@ -58,7 +58,7 @@ ramas se fusionan en la rama de trabajo.
 | A | **L3 · Coordinación** | COO-1, 2, 7, 4, 3, 9, 6, 5 | **HECHO** (09-10/10) — todos |
 | B · `lote-B-familias-velocidad` | **L1 · Familias** | FAM-a1, a3, a6, a2, a7, a5, a4, a9, a12, a11 y la parte sin decisión de a13 | **HECHO** (09/10) — todos, ninguno saltado |
 | B | **L4 · Velocidad** | VEL-1, 5, 4, 7, 6 (sin subir la concurrencia), 10 mínima (cabecera `Server-Timing`), 9 y 3 | **HECHO** (10/10) — VEL-1, 4, 5, 6, 7, 10; VEL-9 punto 1 y VEL-3 punto 2. Lo demás de 9 y 3, anotado en su auditoría (necesita prueba en el CRM o una decisión) |
-| A (tras L3) | **L5 · Carcasa y accesibilidad** | CAR-2 (`viewport-fit=cover`), CAR-3, CAR-4, CAR-5 (puntos 1 y 3), CAR-7, A11Y-6, A11Y-2, A11Y-3, A11Y-4 | **HECHO** (10/10). A11Y-5 (componentes duplicados) no se hizo: queda para otra pasada |
+| A (tras L3) | **L5 · Carcasa y accesibilidad** | CAR-2 (`viewport-fit=cover`), CAR-3, CAR-4, CAR-5 (puntos 1 y 3), CAR-7, A11Y-6, A11Y-2, A11Y-3, A11Y-4 | **HECHO** (10/10). A11Y-5 (componentes duplicados) se hizo el 25/12/2026 con el plan 018 |
 
 Si una sesión se corta: las ramas de los carriles viven en el contenedor
 (`git branch`), con un commit por hallazgo, y los worktrees en el scratchpad de la
