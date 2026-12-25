@@ -72,14 +72,11 @@ Tampoco se suben al hosting: el workflow de despliegue excluye `**/archivo/**`.
 
 ## Lo que NO se archivó
 
-`inc/stic-listController.php` **se queda entero**, y por dos razones:
+`renderDeleteMessage()` (`inc/stic-listController.php`): la usan los listados
+vivos.
 
-- `renderDeleteMessage()`, que está ahí dentro, la usan **siete listados vivos**
-  (Eventos, Inscripciones, Pagos, Compromisos, Documentos, Sesiones y
-  Asistencias).
-- `makeList()` ya no lo usa nadie vivo —solo las tres pantallas de esta
-  carpeta—, pero borrarlo obligaría a reescribirlas enteras el día que se
-  recuperen, que es justo lo que este archivo intenta evitar.
-
-Si algún día se decide que no vuelve ninguna, ese es el momento de tirar también
-`makeList()` y su CSS (§22). Hasta entonces es la red, no deuda.
+`makeList()` **sí se archivó el 25/12/2026**, al ordenar el CSS. No lo usaba nadie
+vivo, solo las tres pantallas de esta carpeta. No se ha borrado nada: la función
+está en `inc/archivo/stic-makelist.php`, su CSS en `css/archivo/listado-tabla.css`
+y DataTables en `css/archivo/` y `js/archivo/`. Si se recupera una pantalla, el
+paso 3 de arriba sigue mandando: se migra a la ficha de registro.
