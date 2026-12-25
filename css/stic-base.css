@@ -56,30 +56,16 @@
 /* ============================================================
    FORM STRUCTURE
    ============================================================ */
-.stic-form h5 {
-    background-color: var(--gray-100, #f3f4f6);
-    padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
-    border-bottom: 2px solid var(--primary-color, #253782);
-    font-size: var(--font-size-lg, 1.125rem);
-    font-weight: 600;
-    color: var(--gray-800, #1f2937);
-    border-radius: var(--radius-md, 0.5rem) var(--radius-md, 0.5rem) 0 0;
-    margin-bottom: var(--space-4, 1rem);
-}
 
 .stic-form ul {
     width: 100%;
     display: block;
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 .stic-form li {
     width: 100%;
     display: block;
     padding-bottom: var(--space-4, 1rem);
-    margin-bottom: var(--space-2, 0.5rem);
 }
 
 .stic-form li label {
@@ -116,28 +102,12 @@
 }
 
 .stic-form input[type="file"] {
-    border: 2px dashed var(--gray-300, #d1d5db);
-    padding: var(--space-4, 1rem);
     line-height: normal;
     height: auto;
-    font-size: var(--font-size-sm, 0.875rem);
-    border-radius: var(--radius-lg, 0.75rem);
-    background-color: var(--gray-50, #f9fafb);
-    cursor: pointer;
-    transition: var(--transition-fast, 150ms); transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter;
-    width: 100%;
-}
-
-@media (hover: hover) {
-    .stic-form input[type="file"]:hover {
-        border-color: var(--secondary-color, #34aadf);
-        background-color: var(--white, #ffffff);
-    }
 }
 
 .stic-form textarea.input-text {
     min-height: 150px;
-    line-height: var(--line-height-normal, 1.5);
 }
 
 /* Form columns - Mobile first (stacked) */
@@ -151,9 +121,6 @@
    ============================================================ */
 .stic-tab-content {
     width: 100%;
-    border: none;
-    padding: var(--space-4, 1rem);
-    background: var(--white, #ffffff);
 }
 
 .stic-tab-content h3 {
@@ -173,18 +140,12 @@
    ============================================================ */
 .stic-info {
     font-style: italic;
-    color: var(--gray-500, #6b7280);
-    font-size: var(--font-size-sm, 0.875rem);
 }
 
 /* ============================================================
    CHECKBOX CONTAINER
    ============================================================ */
 .stic-check-container {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3, 0.75rem);
-    margin-bottom: var(--space-4, 1rem);
     padding: var(--space-3, 0.75rem);
     background: var(--gray-50, #f9fafb);
     border-radius: var(--radius-md, 0.5rem);
@@ -198,8 +159,6 @@
 .stic-form li label.stic-check-label {
     width: auto;
     flex: 1;
-    font-size: var(--font-size-sm, 0.875rem);
-    font-weight: 400;
     padding-bottom: 0;
     margin-bottom: 0;
     line-height: var(--line-height-normal, 1.5);
@@ -294,13 +253,6 @@ ul.stic-button-list {
 /* ============================================================
    PROFILE PICTURE
    ============================================================ */
-.stic-profile-picture {
-    border: 3px solid var(--gray-200, #e5e7eb);
-    padding: var(--space-1, 0.25rem);
-    max-width: 180px;
-    border-radius: var(--radius-lg, 0.75rem);
-    box-shadow: var(--shadow-sm);
-}
 
 /* ============================================================
    FULLCALENDAR EVENT CURSORS
@@ -330,20 +282,6 @@ ul.stic-button-list {
    RESPONSIVE - TABLET (min-width: 640px)
    ============================================================ */
 @media (min-width: 640px) {
-    .stic-tab-content {
-        padding: var(--space-6, 1.5rem);
-    }
-    
-    .stic-form-two-col li {
-        width: calc(50% - var(--space-3, 0.75rem));
-        display: inline-block;
-        margin-right: var(--space-3, 0.75rem);
-        vertical-align: top;
-    }
-    
-    .stic-form-two-col li:nth-child(2n) {
-        margin-right: 0;
-    }
     
     :where(.stic-container, .stic-auth-shell, .stic-modal-overlay, .stic-loading-overlay, .stic-info-tip) form[flex] ul {
         flex-direction: row;
@@ -420,7 +358,6 @@ ul.stic-button-list {
 }
 
 .stic-container, .stic-auth-shell {
-    font-family: var(--font-family);
     font-size: var(--font-size-base);
     line-height: var(--line-height-normal);
     color: var(--gray-800);
@@ -443,7 +380,6 @@ ul.stic-button-list {
    ============================================================ */
 .stic-container {
     width: 100%;
-    padding: var(--space-4);
     margin: 0 auto;
 }
 
@@ -467,7 +403,6 @@ ul.stic-button-list {
 
 @media (hover: hover) {
     .stic-logout:hover {
-        background-color: var(--danger-color);
         color: var(--white);
         transform: translateY(-1px);
     }
@@ -929,10 +864,6 @@ ul.stic-button-list {
 
 .stic-tab-content {
     padding: var(--space-4);
-    background: var(--white);
-    border: 2px solid var(--gray-200);
-    border-top: none;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 /* ============================================================
@@ -956,50 +887,20 @@ ul.stic-button-list {
 
 .fc .fc-toolbar-title {
     font-size: var(--font-size-lg) !important;
-    font-weight: 600;
-    color: var(--gray-900);
 }
 
 .fc .fc-button {
-    padding: var(--space-2) var(--space-3) !important;
     font-size: var(--font-size-sm) !important;
-    font-weight: 500 !important;
-    border-radius: var(--radius-md) !important;
-    background: var(--primary-color) !important;
-    border: none !important;
-    transition: var(--transition-fast) !important; transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter !important;
-}
-
-@media (hover: hover) {
-    .fc .fc-button:hover {
-        background: var(--primary-dark) !important;
-    }
 }
 
 .fc .fc-button-active {
     background: var(--accent-color) !important;
 }
 
-.fc .fc-daygrid-day-number {
-    color: var(--gray-700);
-    font-weight: 500;
-    text-decoration: none;
-    padding: var(--space-2);
-}
-
 .fc .fc-daygrid-event {
-    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
     font-size: var(--font-size-xs);
     cursor: pointer;
-}
-
-.fc .fc-col-header-cell-cushion {
-    color: var(--gray-600);
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: var(--font-size-xs);
-    letter-spacing: 0.05em;
 }
 
 /* ============================================================
@@ -1081,10 +982,7 @@ ul.stic-button-list {
    ============================================================ */
 .stic-profile-picture {
     max-width: 150px;
-    border-radius: var(--radius-lg);
-    border: 3px solid var(--gray-200);
     padding: var(--space-1);
-    box-shadow: var(--shadow-sm);
 }
 
 /* ============================================================
@@ -1128,9 +1026,6 @@ ul.stic-button-list {
    RESPONSIVE - TABLET (min-width: 640px)
    ============================================================ */
 @media (min-width: 640px) {
-    .stic-container {
-        padding: var(--space-6);
-    }
     
     .current-menu-item a {
         border-bottom-color: var(--secondary-color) !important;
@@ -1176,7 +1071,6 @@ ul.stic-button-list {
 @media (min-width: 768px) {
     .stic-container {
         max-width: 1200px;
-        padding: var(--space-8);
     }
     
     /* Tables más amplias (acotadas al área: ver «LINKS») */

@@ -381,7 +381,7 @@ html.pl-holding body * {
 /* Mientras se mantiene pulsado, la fila se hunde un poco. El hundido es la
    respuesta INSTANTÁNEA al dedo; el anillo de abajo es la que dice cuánto
    queda. Las dos juntas convierten un gesto invisible en uno que se ve. */
-.pl-row.is-holding { background: var(--gray-50); transform: scale(0.988); }
+.pl-row.is-holding { transform: scale(0.988); }
 .pl-row { transition: transform 160ms var(--ease-out), background 160ms linear; }
 
 /* El anillo del gesto largo: se dibuja alrededor del círculo de estado y se
@@ -901,7 +901,6 @@ body.sticpa-app-mode .pl-sheet { padding-bottom: calc(var(--stic-app-bottom) + 1
    flotante ni asterisco: el marcador de posición ya dice que se puede dejar
    vacío, y una etiqueta más en una hoja de móvil es una línea que sobra. */
 .pl-motive {
-    display: flex;
     align-items: center;
     gap: 0.6rem;
     margin: 0.6rem 0 0.2rem;
@@ -916,8 +915,6 @@ body.sticpa-app-mode .pl-sheet { padding-bottom: calc(var(--stic-app-bottom) + 1
     min-width: 0;
     min-height: 48px;
     padding: 0;
-    border: 0;
-    background: none;
     font-family: inherit;
     font-size: 1rem;             /* 16 px: menos que eso y iOS hace zoom al enfocar */
     color: inherit;
@@ -927,7 +924,6 @@ body.sticpa-app-mode .pl-sheet { padding-bottom: calc(var(--stic-app-bottom) + 1
 
 /* Solo tiene sentido cuando hay un estado puesto: quitar la marca borra el
    motivo, así que con "sin marcar" el campo no pinta nada. */
-.pl-sheet[data-state=""] .pl-motive { display: none; }
 
 /* Nota al pie: lo que hay que poder saber sin que estorbe. Gris, pequeña y
    al final — si compitiera con el contenido dejaría de ser una nota. */
@@ -1173,7 +1169,6 @@ body.sticpa-app-mode .pl-sheet { padding-bottom: calc(var(--stic-app-bottom) + 1
 }
 .pl-done--yes svg  { width: 20px; height: 20px; stroke: var(--success-color); stroke-width: 3; fill: none; }
 .pl-done--no       { border: 2px solid var(--gray-300); }
-.pl-done--skip svg { width: 20px; height: 20px; stroke: var(--gray-400); fill: none; }
 
 /* La excepción: dentro de «tu grupo», el disco relleno del artboard. */
 .pl-mine-inner .pl-done       { width: 26px; height: 26px; }
@@ -1929,14 +1924,7 @@ a.pl-group .pl-name { display: block; }
     gap: 0.45rem;
     width: 100%;
     min-height: 46px;
-    padding: 0 1rem;
-    background: none;
-    border: 0;
-    border-top: 1px solid var(--gray-100);
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--warning-dark);      /* mismo motivo que .pl-avi-count */
+    padding: 0 1rem;      /* mismo motivo que .pl-avi-count */
     cursor: pointer;
 }
 .pl-avi-add svg { width: 15px; height: 15px; flex-shrink: 0; }
@@ -1952,7 +1940,6 @@ a.pl-group .pl-name { display: block; }
     background: var(--surface-2);
 }
 .pl-avi-check {
-    display: flex;
     align-items: center;
     gap: 0.55rem;
     font-size: 0.87rem;
@@ -2035,7 +2022,7 @@ a.pl-group .pl-name { display: block; }
     border-top: 1px solid var(--gray-100);
 }
 .pl-rowwrap:first-child { border-top: 0; }
-.pl-rowwrap .pl-row { border-top: 0 !important; flex-grow: 1; min-width: 0 !important; padding-right: 0; }
+.pl-rowwrap .pl-row { border-top: 0 !important; flex-grow: 1; min-width: 0 !important; }
 .pl-rowwrap .pl-detail { text-decoration: none; }
 
 /* Asistencia de la ficha: el porcentaje grande, y a su lado SIEMPRE el
@@ -2272,14 +2259,6 @@ a.pl-group .pl-name { display: block; }
 
 .pl-review-btn {
     min-height: 44px;
-    padding: 0 0.9rem;
-    border-radius: var(--radius-md);
-    border: 0;
-    background: var(--warning-dark);
-    color: var(--white);
-    font-family: inherit;
-    font-size: 0.83rem;
-    font-weight: 700;
     cursor: pointer;
 }
 
@@ -2429,7 +2408,7 @@ a.pl-group .pl-name { display: block; }
 /* Abierto con «+ Nueva reunión», el botón desaparece y su margen con él: lo
    hereda el formulario, o se queda pegado a la lista de encima. */
 .pl-seg-add + .pl-newmeet { margin-top: 0.7rem; }
-.pl-field { display: flex; flex-direction: column; gap: 0.25rem; flex-grow: 1; min-width: 0; }
+.pl-field { flex-direction: column; gap: 0.25rem; flex-grow: 1; min-width: 0; }
 .pl-field-label {
     font-size: 0.73rem;
     font-weight: 800;
@@ -3184,13 +3163,6 @@ a.pl-group .pl-name { display: block; }
     justify-content: center;
     position: relative;
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-full);
-    background: var(--primary-50);
-    color: var(--primary-color);
     cursor: pointer;
     transition: background-color 140ms ease, color 140ms ease;
 }
@@ -3198,10 +3170,6 @@ a.pl-group .pl-name { display: block; }
 .pl-copy .pl-copy-ok,
 .pl-copy.is-done .pl-copy-i { display: none; }
 .pl-copy.is-done .pl-copy-ok { display: block; }
-.pl-copy.is-done {
-    background: var(--success-light, var(--primary-50));
-    color: var(--success-dark);
-}
 .pl-contactrow-main:active { opacity: 0.72; }
 .pl-copy:active { transform: scale(0.92); }
 
@@ -3503,7 +3471,6 @@ a.pl-group .pl-name { display: block; }
     gap: 0.6rem;
     padding: 0.7rem 0.85rem;
 }
-.pl-suelto .pl-row-body { min-width: 8rem; }
 
 /* El desplegable y el botón van JUNTOS y al final: son un solo gesto —«este
    chaval, a este grupo»— y separarlos convierte veinte asignaciones en

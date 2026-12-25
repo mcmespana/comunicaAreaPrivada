@@ -242,7 +242,6 @@ html.sticpa-app-sin-flechas body.sticpa-app-mode {
 
 .stic-tab-content {
     margin-top: 0.65rem;
-    padding: clamp(0.9rem, 2.5vw, 1.5rem);
     /* OJO: EL RELLENO LATERAL DE AQUÍ NO SE APLICA.
        §20.a, más abajo en esta misma hoja, lo pisa entero con
        `padding: clamp(0.5rem, 2vw, 1rem) 0 !important` — regla global, no de
@@ -256,10 +255,6 @@ html.sticpa-app-sin-flechas body.sticpa-app-mode {
        Antes de volver a intentarlo: MEDIR el relleno real del tema en la
        página de verdad. Adivinarlo es lo que salió mal la vez anterior. */
     animation: stic-fade-up 0.5s var(--ease-out) backwards;
-    background: var(--surface);
-    border: 1px solid var(--gray-200);
-    border-radius: var(--radius-xl) !important;
-    box-shadow: var(--shadow-sm);
 }
 
 @keyframes stic-fade-up {
@@ -575,11 +570,6 @@ span.stic-field {
     gap: 0.6rem;
     padding: 1rem 1.25rem;
     font-size: 1.02rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: #fff;
-    border: 0;
-    border-radius: var(--radius-md);
     cursor: pointer;
 }
 .stic-btn-magic-icon { display: inline-grid; place-items: center; }
@@ -718,10 +708,7 @@ span.stic-field {
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
 }
 .stic-account-name a,
-.stic-account-name a:visited { color: #fff !important; text-decoration: none; }
-@media (hover: hover) {
-    .stic-account-name a:hover { text-decoration: underline; }
-}
+.stic-account-name a:visited { color: #fff !important; }
 .stic-account-sub {
     display: flex; align-items: center; gap: 0.4rem; min-width: 0;
     font-size: 0.84rem; color: rgba(255, 255, 255, 0.88);
@@ -734,11 +721,8 @@ span.stic-field {
     background: rgba(255, 255, 255, 0.2); color: #fff;
 }
 .stic-account-participant {
-    color: #fff; font-weight: 600; text-decoration: none;
+    color: #fff; font-weight: 600;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-@media (hover: hover) {
-    .stic-account-participant:hover { text-decoration: underline; }
 }
 
 /* ---- Acciones derechas (salir + hamburguesa) ---- */
@@ -747,9 +731,7 @@ span.stic-field {
     display: inline-flex; align-items: center; gap: 0.45rem;
     padding: 0.55rem 0.8rem;
     border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.14) !important;
-    color: #fff;
-    text-decoration: none; font-weight: 600; font-size: 0.9rem;
+    background: rgba(255, 255, 255, 0.14) !important; font-weight: 600; font-size: 0.9rem;
     border: 0; cursor: pointer;
     transition: background 0.2s ease, transform 0.15s var(--ease-spring);
 }
@@ -1005,7 +987,6 @@ span.stic-field {
     .stic-account-tag { display: none; } /* la etiqueta sobra en móvil: prima el nombre */
     /* El nombre del participante respira: ahora que la hamburguesa no lleva texto
        hay sitio; solo recorta si de verdad no cabe. */
-    .stic-part-switch-btn { max-width: 100%; }
     .stic-part-switch-btn .stic-part-name { max-width: 46vw; }
     /* CERRADO NO OCUPA NADA. El relleno de la regla base va con !important,
        así que aquí también: sin él, la lista cerrada dejaba ~15 px bajo la
@@ -1105,7 +1086,6 @@ span.stic-field {
 }
 
 .stic-welcome-hero {
-    position: relative;
     overflow: hidden;
     padding: clamp(1.75rem, 4vw, 2.75rem);
     margin-bottom: 1.75rem;
@@ -1176,13 +1156,9 @@ span.stic-field {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
-    padding: 1.5rem;
     border-radius: var(--radius-xl);
     background: var(--surface);
     border: 1px solid var(--gray-200);
-    box-shadow: var(--shadow-sm);
-    text-decoration: none;
     color: inherit;
     overflow: hidden;
     isolation: isolate;
@@ -1201,7 +1177,6 @@ span.stic-field {
 @media (hover: hover) {
     .stic-dash-card:hover {
         transform: translateY(-6px);
-        box-shadow: var(--shadow-lg);
         border-color: transparent;
     }
     .stic-dash-card:hover::before { opacity: 1; }
@@ -1238,7 +1213,6 @@ span.stic-field {
 
 .stic-dash-title {
     font-size: 1.15rem;
-    font-weight: 750;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--gray-800);
@@ -1269,11 +1243,7 @@ span.stic-field {
    9. FORMULARIOS — superficie con tarjeta y respiración
    ============================================================ */
 .stic-form:not(.stic-login-form):not(.stic-forgotpas-form) {
-    background: var(--surface);
-    border: 1px solid var(--gray-200);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-sm);
-    padding: clamp(1.25rem, 3vw, 2rem);
 }
 .stic-form h3 { font-weight: 800; letter-spacing: -0.02em; }
 
@@ -1363,7 +1333,6 @@ span.stic-field {
 
 /* el toggle de contraseña y enlaces no deben heredar el gradiente */
 .stic-pass-toggle { background: transparent !important; }
-.stic-pass-toggle::after { display: none; }
 
 /* ============================================================
    12. TABLAS (hoy, las del calendario; acotadas al área privada)
@@ -1456,7 +1425,7 @@ span.stic-field {
        estrecho. Los propios `stic-form`/`stic-dash-card`/etc. ya usan clamp()
        para el "aire" interno; aquí se afina el margen exterior. */
     .stic-container { margin-top: 0.85rem; }
-    .stic-tab-content { padding: 0.75rem; border-radius: var(--radius-lg) !important; }
+    .stic-tab-content { padding: 0.75rem; }
 }
 
 /* (Plan 020) Cristal más barato en móvil: un fondo más opaco permite bajar el
@@ -1676,7 +1645,6 @@ span.stic-field {
     border: 0 !important;
     border-radius: 0 !important;
     padding: 0 0 0.55rem !important;
-    margin: 1.9rem 0 1.1rem !important;
     font-size: 1.18rem !important;
     font-weight: 800 !important;
     letter-spacing: -0.01em;
@@ -2059,22 +2027,6 @@ span.stic-field {
 .stic-event-card-desc { margin: 0.75rem 0 0; font-size: 0.92rem; line-height: 1.5; color: var(--gray-600); }
 
 /* Botón suave (descargar, acciones secundarias) */
-.stic-soft-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1.05rem;
-    border-radius: var(--radius-md);
-    background: var(--primary-50);
-    color: var(--primary-color) !important;
-    font-weight: 600;
-    text-decoration: none !important;
-    border: 1.5px solid color-mix(in srgb, var(--primary-color) 22%, transparent);
-    transition: background 0.18s ease, color 0.18s ease, transform 0.12s var(--ease-spring);
-}
-@media (hover: hover) {
-    .stic-soft-btn:hover { background: var(--brand-blue-fixed); color: var(--on-brand) !important; transform: translateY(-1px); }
-}
 .stic-soft-btn svg { width: 18px; height: 18px; }
 
 /* Chip "Perfil detectado" — pastilla blanca, marca dentro (más destacado) */
@@ -2090,39 +2042,8 @@ span.stic-field {
 .stic-welcome-hero .stic-role-chip svg { color: var(--secondary-color); }
 
 /* Subida de archivos como "dropzone" (foto, certificados, documentos) */
-.stic-form input[type="file"] {
-    width: 100%;
-    padding: 0.75rem 0.85rem;
-    border: 1.5px dashed var(--gray-300);
-    border-radius: var(--radius-md);
-    background: var(--surface-2);
-    color: var(--gray-600);
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: border-color 0.18s ease, background 0.18s ease;
-}
-@media (hover: hover) {
-    .stic-form input[type="file"]:hover { border-color: var(--primary-color); background: var(--primary-50); }
-}
-.stic-form input[type="file"]::file-selector-button {
-    margin-right: 0.85rem;
-    padding: 0.5rem 0.95rem;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: var(--grad-brand);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-}
 
 /* Cada certificado / bloque de archivo = subtarjeta dentro de su sección */
-.stic-form > form > ul > li:has(input[type="file"]),
-.stic-form > form > ul > li:has(.stic-profile-picture) {
-    background: var(--surface-2);
-    border: 1px solid var(--gray-200);
-    border-radius: var(--radius-md);
-    padding: 1rem 1.1rem;
-}
 
 /* --- 23.d FullCalendar: rejilla legible y de marca --- */
 .fc {
@@ -2858,7 +2779,6 @@ span.stic-field {
 .stic-info,
 .stic-form li .stic-info,
 .stic-form li label .stic-info {
-    position: relative;
     display: inline-grid !important;
     place-items: center;
     width: 18px !important;
@@ -3020,7 +2940,6 @@ span.stic-field {
     max-width: 100%;
     transition: background 0.18s ease, color 0.18s ease;
 }
-.stic-legal-link svg { flex-shrink: 0; }
 @media (hover: hover) {
     .stic-legal-link:hover { background: var(--brand-blue-fixed); color: var(--on-brand) !important; }
 }
@@ -4137,7 +4056,6 @@ span.stic-field {
 :root[data-stic-scheme="dark"] .fc .fc-col-header-cell-cushion,
 :root[data-stic-scheme="dark"] .fc .fc-list-day-text,
 :root[data-stic-scheme="dark"] .fc .fc-list-day-side-text { color: var(--gray-800); }
-:root[data-stic-scheme="dark"] .fc .fc-day-other .fc-daygrid-day-number { color: var(--gray-400); }
 
 /* --- 44.h Selectize (multiselect) ---------------------------------------- */
 /* El desplegable se ancla a <body>, por eso está en la lista de tokens de
@@ -4736,14 +4654,9 @@ span.stic-field {
 /* --- 48.c Home compacta en móvil --- */
 @media (max-width: 640px) {
     /* Hero: saluda sin comerse media pantalla. */
-    .stic-welcome-hero {
-        padding: 1.1rem 1.15rem;
-        margin-bottom: 1.05rem;
-        border-radius: var(--radius-xl);
-    }
     .stic-container .stic-welcome-title,
-    .stic-welcome-title { font-size: 1.32rem; margin: 0 0 0.3rem; }
-    .stic-welcome-lead { font-size: 0.9rem; line-height: 1.45; }
+    .stic-welcome-title { margin: 0 0 0.3rem; }
+    .stic-welcome-lead { line-height: 1.45; }
 
     .stic-section-label { margin-bottom: 0.6rem; font-size: 0.72rem; letter-spacing: 0.08em; }
 
@@ -4974,7 +4887,7 @@ span.stic-field {
     min-width: 0;
 }
 .stic-rec-where svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--primary-color); }
-.stic-rec-where span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stic-rec-where span { text-overflow: ellipsis; }
 .stic-rec-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.15rem; }
 /* Un trozo de la descripción del evento: dos líneas y «…» (01/12/2026). */
 .stic-rec-excerpt {
@@ -5531,7 +5444,6 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     .stic-welcome-lead { font-size: 0.92rem; }
     /* Sitio para el botón de cierre, que no pise al saludo. */
     .stic-welcome-hero { padding-right: 3rem; }
-    .stic-hero-close { width: 32px; height: 32px; top: 0.45rem; right: 0.45rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6877,7 +6789,6 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
    botón de la pantalla es «Apuntarme»). En azul desde que la tarjeta es
    neutra (FAM-a5). */
 .stic-event-card-link {
-    display: inline-flex;
     align-items: center;
     gap: 0.35rem;
     min-height: 44px;
@@ -7013,7 +6924,6 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
 .stic-form li.stic-text-question textarea {
     width: 100%;
     min-height: 64px;
-    padding: 0.6rem 0.75rem;
     border: 1px solid var(--gray-200);
     border-radius: var(--radius-md);
     font: inherit;
