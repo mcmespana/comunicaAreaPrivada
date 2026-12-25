@@ -1867,6 +1867,7 @@ function sticpa_serve_contact_photo($userId, $maxAge = DAY_IN_SECONDS)
     // Una foto de ficha no cambia, y cuando cambia desde el área (subida de
     // foto) se borra a mano. Cada vuelta al CRM es una llamada por cara.
     $ttlDisco = (int) apply_filters('sticpa_photo_disk_ttl', 7 * DAY_IN_SECONDS);
+    sticpa_protect_dir(dirname($cachePath));
     // «No tiene foto» también se recuerda: sin esto, una lista con cien
     // chavales sin foto eran cien llamadas al CRM en CADA visita, para
     // contestar cien veces el mismo 404.
@@ -1909,6 +1910,7 @@ function sticpa_serve_contact_photo($userId, $maxAge = DAY_IN_SECONDS)
         if (!is_dir($cacheDir)) {
             wp_mkdir_p($cacheDir);
         }
+        sticpa_protect_dir($cacheDir);
 
         // wp_get_image_editor() necesita un archivo de origen en disco.
         $tmpPath = $cachePath . '.tmp';

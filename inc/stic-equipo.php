@@ -333,6 +333,10 @@ function sticpa_equipo_puede_abrir($page)
     if (!sticpa_equipo_es_pagina_del_equipo($page)) {
         return true;
     }
+    // El cambio de delegación, ANTES de mirar el papel: se es del equipo en una delegación, no en general.
+    if (isset($_GET['delegacion']) && function_exists('sticpa_pl_maybe_switch_delegation') && class_exists('SugarRestApiCall')) {
+        sticpa_pl_maybe_switch_delegation(SugarRestApiCall::getObjSCP());
+    }
     return (bool) apply_filters('sticpa_equipo_puede_abrir', sticpa_equipo_es_del_equipo(), $page);
 }
 

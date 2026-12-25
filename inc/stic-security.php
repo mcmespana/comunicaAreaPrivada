@@ -514,3 +514,16 @@ function sticpa_record_denied_html($objSCP, $module, $id, $listPage, $title)
         array('label' => __('Volver', 'sticpa'), 'url' => '?internalpage=' . $listPage, 'primary' => true)
     );
 }
+
+/**
+ * Una carpeta de `uploads/` que solo lee PHP (las miniaturas de las fotos): que
+ * el servidor web no la sirva por su URL. Se escribe una vez.
+ */
+function sticpa_protect_dir($dir)
+{
+    $file = $dir . '/.htaccess';
+    if (is_dir($dir) && !is_file($file)) {
+        @file_put_contents($file, "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+    }
+}
