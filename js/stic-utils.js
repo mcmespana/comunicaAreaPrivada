@@ -260,17 +260,8 @@ function getCurrentDateTime() {
         String(date.getUTCHours()).padStart(2,"0") + ":" + String(date.getUTCMinutes()).padStart(2,"0") + ":" + String(date.getUTCSeconds()).padStart(2,"0");
 }
 
-function getCurrentDate() {
-    var date = new Date();
-    return String(date.getFullYear()) + "-" + String(date.getMonth() + 1).padStart(2,"0") + "-" + String(date.getDate()).padStart(2,"0");
-}
-
 function enableDownload(elem) {
     $("#download").val(true);
-}
-
-function disableDownload(elem) {
-    $("#download").val(false);
 }
 
 /**

@@ -482,7 +482,7 @@ por el correo y, quien quiera contraseña, se la pone **dentro** del área
 
 El flujo vive en `sticpa_handle_send_access` (`inc/stic-action.php`):
 
-- La persona introduce **solo su email** → WordPress busca el contacto (`getContactByEmail`) y le
+- La persona introduce **solo su email** → WordPress busca el contacto (`getContactsByEmail`) y le
   manda **un correo con las dos formas de entrar**: un **código de 6 cifras** (§8.7) y el enlace
   mágico de siempre.
 - Si el email **no está en el CRM se dice** (desde el 31/10/2026): se vuelve al login con el correo

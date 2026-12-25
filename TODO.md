@@ -133,8 +133,6 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
 - [~] `ADMIN-04` (P1 · M) **«Entrar como»**: falta el registro de quién entró como quién, un
       banner visible y un enlace de un solo uso. ↳ `inc/stic-magic-login.php`.
 - [~] `UI-24` (P2 · M) **Encaje con los grises de WordPress** (plan 024-B): verlo en el sitio.
-- [ ] `MNT-05` (P3 · S) **Funciones que solo usan los tests**: `sticpa_pl_titulaciones`,
-      `sticpa_pl_seg_trimestre`, `sticpa_commitment_amount_line`. Usarlas o quitarlas.
 - [ ] `MNT-04` (P3 · S) i18n: cadenas nuevas por `__()` y `.po/.pot` al día.
 - [ ] `MNT-03` (P3 · M) Healthcheck de la conexión al CRM y de los flujos críticos.
 - [ ] `CI-02` (P3 · S) Entorno de **staging** propio (hoy `/ap/` es producción).

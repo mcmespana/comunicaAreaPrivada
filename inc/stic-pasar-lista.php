@@ -532,83 +532,6 @@ function sticpa_pl_ds_state($data)
 }
 
 /**
- * Las titulaciones de un monitor, ya resueltas para pintar.
- *
- * Devuelve una fila por titulación con:
- *   'label'  cómo se llama
- *   'has'    si la tiene
- *   'year'   el año o lo que haya escrito (el del DAT es texto libre: "2021 - EADB")
- *   'gap'    LA tiene pero NO hay archivo subido
- *
- * El `gap` es el descuadre típico y el motivo de que esto sea una función y no
- * cuatro líneas en la plantilla: alguien marca "titulado" y no sube el título,
- * y meses después nadie sabe si falta el papel o falta el curso.
- */
-function sticpa_pl_titulaciones($data)
-{
-    $val = function ($key) use ($data) {
-        return isset($data[$key]) ? trim((string) $data[$key]) : '';
-    };
-    // Los enum de formación valen 'titulado' / 'finalizado' / 'no' / '' y los
-    // de archivo son booleanos. "Tiene" es cualquier cosa que no sea no/vacío.
-    $has = function ($v) {
-        $v = strtolower($v);
-        return ($v !== '' && $v !== 'no' && $v !== '0');
-    };
-
-    $rows = array(
-        array(
-            'label' => __('Premonitores I', 'sticpa'),
-            'has' => $has($val('ajmcm_premonitores1_c')),
-            'year' => $val('ajmcm_premonitores_year_c'),
-            'file' => null,
-        ),
-        array(
-            'label' => __('Premonitores II', 'sticpa'),
-            'has' => $has($val('ajmcm_premonitores2_c')),
-            'year' => $val('ajmcm_premonitores_year_c'),
-            'file' => null,
-        ),
-        array(
-            'label' => __('MAT', 'sticpa'),
-            'has' => $has($val('ajmcm_mat_c')),
-            'year' => $val('ajmcm_mat_year_c'),
-            'file' => $val('ajmcm_mat_file_c') === '1',
-        ),
-        array(
-            'label' => __('DAT', 'sticpa'),
-            'has' => $has($val('ajmcm_dat_c')),
-            'year' => $val('ajmcm_dat_year_c'),
-            'file' => $val('ajmcm_dat_file_c') === '1',
-        ),
-        array(
-            'label' => __('FA', 'sticpa'),
-            'has' => $has($val('ajmcm_fa_c')),
-            'year' => $val('ajmcm_fa_year_c'),
-            'file' => null,
-        ),
-        array(
-            'label' => __('Manipulación de alimentos', 'sticpa'),
-            'has' => $has($val('ajmcm_alimentos_c')),
-            'year' => '',
-            'file' => null,
-        ),
-    );
-
-    $out = array();
-    foreach ($rows as $row) {
-        // Solo se enseña lo que tiene: una lista con cuatro "no" es ruido, y lo
-        // que se pregunta es qué titulaciones tiene, no las que le faltan.
-        if (!$row['has']) {
-            continue;
-        }
-        $row['gap'] = ($row['file'] === false);
-        $out[] = $row;
-    }
-    return $out;
-}
-
-/**
  * El año de "monitor/a desde", que en el CRM es una fecha completa.
  *
  * Se guarda como AAAA-01-01 y el 1 de enero nunca se enseña (ver el campo
@@ -903,26 +826,6 @@ function sticpa_pl_seg_filter($items, $roles, $viewerId = '', $subjectId = '')
         }
     }
     return $out;
-}
-
-/**
- * El trimestre del curso al que pertenece una fecha.
- *
- * Devuelve 1, 2 o 3, para agrupar las valoraciones. Los cortes son los del
- * curso escolar y no los del año natural: 1.º de septiembre a Navidad, de
- * Navidad a Semana Santa —aproximada por el 1 de abril, que no hace falta
- * clavarla— y de ahí a final de curso.
- */
-function sticpa_pl_seg_trimestre($ts)
-{
-    $month = (int) date('n', (int) $ts);
-    if ($month >= 9 && $month <= 12) {
-        return 1;
-    }
-    if ($month >= 1 && $month <= 3) {
-        return 2;
-    }
-    return 3;
 }
 
 /**

@@ -11,7 +11,7 @@
  * Aquí vive el formato propio de evento:
  *   · sticpa_event_view_model()  — normaliza un registro del CRM (fechas,
  *     estado, duración) para que listado y detalle digan exactamente lo mismo.
- *   · sticpa_event_date_line()   — el rango de fechas en lenguaje humano
+ *   · sticpa_record_date_line()  — el rango de fechas en lenguaje humano
  *     ("del 1 al 10 de julio de 2026", "5 de mayo de 2026").
  *   · sticpa_events_list_html()  — el listado como tarjetas.
  *   · sticpa_event_detail_html() — la ficha del evento.
@@ -780,11 +780,6 @@ function sticpa_event_signup_block($objSCP, $eventId, $nvl = null)
         );
     }
     return $libre;
-}
-
-function sticpa_event_date_line($startTs, $endTs)
-{
-    return sticpa_record_date_line($startTs, $endTs);
 }
 
 /**
