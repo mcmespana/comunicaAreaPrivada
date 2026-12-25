@@ -754,28 +754,6 @@ function sticpa_commitment_detail_fields()
 }
 
 /**
- * "20,00 € al mes": el importe y la periodicidad juntos, que es como se dice
- * en voz alta. Por separado no significan nada.
- *
- * La periodicidad se toma del CRM ya traducida; solo se le pone la preposición
- * delante. Si el CRM no sabe traducirla, se devuelve el importe solo antes que
- * enseñar la clave cruda.
- */
-function sticpa_commitment_amount_line($amountTxt, $periodicityLabel)
-{
-    $amountTxt = trim((string) $amountTxt);
-    $periodicityLabel = trim((string) $periodicityLabel);
-    if ($amountTxt === '') {
-        return $periodicityLabel;
-    }
-    if ($periodicityLabel === '') {
-        return $amountTxt;
-    }
-    /* translators: 1 = importe formateado, 2 = periodicidad traducida por el CRM */
-    return sprintf(__('%1$s · %2$s', 'sticpa'), $amountTxt, $periodicityLabel);
-}
-
-/**
  * Normaliza un compromiso del CRM.
  *
  * @return array|null null si la fila no tiene ni nombre ni importe.

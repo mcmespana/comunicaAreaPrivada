@@ -1656,13 +1656,6 @@ class SugarRestApiCall
         return $result->entry_list ?? array();
     }
 
-    // Find a contact/account by email address (used by the magic-link request flow).
-    public function getContactByEmail($email, $module)
-    {
-        $todos = $this->getContactsByEmail($email, $module, 1);
-        return $todos ? $todos[0] : null;
-    }
-
     /**
      * TODAS las fichas que llevan ese correo (hasta `$max`).
      *

@@ -38,19 +38,6 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-/** Recursos del middleware que sabe pedir el plugin (src/plugin/lote.ts). */
-function sticpa_mw_recursos()
-{
-    return array(
-        'groups', 'relations', 'myRels', 'events', 'eventSessions', 'listas',
-        'eventRegistrations', 'sessionAttendances', 'attendancesForSessions',
-        'ficha', 'familyRels', 'familyContacts', 'avisos', 'registrationAttendances', 'personEvents',
-        'monitorFicha', 'seguimientos',
-        'evInscripciones', 'evPersonas', 'evRelaciones', 'gacGrupos', 'gacMiembros',
-        'vinculo', 'eventosVentana', 'evento', 'inscripcion', 'pago', 'compromiso',
-    );
-}
-
 /**
  * Los que son de la PERSONA, no de la delegación: van sin delegación de trabajo
  * (el middleware toma la de la ficha), así sirven también a quien no es de

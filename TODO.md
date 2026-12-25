@@ -149,8 +149,6 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       las plantillas de correo del CRM.
 - [~] `UI-18` (P2 · L) **Consolidar CSS** (plan 018): F1 hecha; F2/F3 medidas, sin lote.
 - [~] `UI-24` (P2 · M) **Encaje con los grises de WordPress** (plan 024-B): verlo en el sitio.
-- [ ] `MNT-05` (P3 · S) **Funciones que solo usan los tests**: `sticpa_pl_titulaciones`,
-      `sticpa_pl_seg_trimestre`, `sticpa_commitment_amount_line`. Usarlas o quitarlas.
 - [ ] `MNT-04` (P3 · S) i18n: cadenas nuevas por `__()` y `.po/.pot` al día.
 - [ ] `MNT-03` (P3 · M) Healthcheck de la conexión al CRM y de los flujos críticos.
 - [ ] `CI-02` (P3 · S) Entorno de **staging** propio (hoy `/ap/` es producción).
