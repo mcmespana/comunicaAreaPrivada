@@ -4792,31 +4792,6 @@ function sticpa_pl_set_panuelo($objSCP, $contactId, $value)
 }
 
 /**
- * Todos los registros enlazados de una fila, de todos sus enlaces.
- *
- * sticpa_pl_link_id() devuelve el primero y vale cuando hay un solo enlace. En
- * las familias hay DOS enlaces a Contacts, así que hace falta verlos todos.
- */
-function sticpa_pl_link_records($row)
-{
-    $out = array();
-    $links = isset($row->link_list) ? $row->link_list : array();
-    foreach ((array) $links as $link) {
-        $name = isset($link->name) ? (string) $link->name : '';
-        if (!isset($link->records) || !is_array($link->records)) {
-            continue;
-        }
-        foreach ($link->records as $record) {
-            $lv = isset($record->link_value) ? $record->link_value : null;
-            if ($lv && !empty($lv->id->value)) {
-                $out[] = array('link' => $name, 'value' => $lv);
-            }
-        }
-    }
-    return $out;
-}
-
-/**
  * La familia de un participante: quién es, cómo contactar y quién es la
  * referencia.
  *

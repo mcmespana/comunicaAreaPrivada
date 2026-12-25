@@ -638,7 +638,7 @@ Reglas:
   declara, la tarjeta se pinta sin ella y no se rompe nada.
 - **Fechas en lenguaje humano**, nunca `01/07/2026 – 01/07/2026`. Un evento de
   un día dice "5 de mayo de 2026"; uno del mismo mes, "del 1 al 10 de julio de
-  2026" (ver `sticpa_event_date_line()`).
+  2026" (ver `sticpa_record_date_line()`).
 - **El estado es un chip** (`.stic-rec-chip`), no una fila "ESTADO: valor".
 - **La barra de acciones va al pie**, separada por una línea y sobre
   `--surface-2`. La **primera** acción es la principal (`--primary`, degradado

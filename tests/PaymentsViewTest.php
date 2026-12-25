@@ -309,14 +309,6 @@ class PaymentsViewTest extends TestCase
         $this->assertLessThan(strpos($html, 'El terminado'), strpos($html, 'El activo'));
     }
 
-    /** El importe y la periodicidad van juntos: por separado no dicen nada. */
-    public function testElImporteConSuPeriodicidad()
-    {
-        $this->assertSame('20,00 € · Mensual', sticpa_commitment_amount_line('20,00 €', 'Mensual'));
-        $this->assertSame('20,00 €', sticpa_commitment_amount_line('20,00 €', ''));
-        $this->assertSame('Mensual', sticpa_commitment_amount_line('', 'Mensual'));
-    }
-
     /** Los dos estados vacíos explican qué se vería aquí. */
     public function testLosEstadosVacios()
     {

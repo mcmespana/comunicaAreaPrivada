@@ -1542,22 +1542,6 @@ function sticpa_registration_card_marker($regId)
     return '[insc:' . strtolower($regId) . ':' . $firma . ']';
 }
 
-/**
- * ¿Tiene este compromiso algún pago COBRADO? El formulario web crea el
- * compromiso y su pago (pendiente) ANTES de mandar al TPV; si la persona lo
- * abandona o el banco lo rechaza, el compromiso se queda. Atarlo quitaría el
- * botón de pagar de una inscripción sin pagar.
- */
-function sticpa_commitment_has_paid_payment($objSCP, $commitmentId)
-{
-    foreach (sticpa_commitment_payments($objSCP, $commitmentId) as $row) {
-        if ((string) ($row->name_value_list->status->value ?? '') === 'paid') {
-            return true;
-        }
-    }
-    return false;
-}
-
 /** Los pagos de un compromiso (id, estado, nombre y tipo). */
 function sticpa_commitment_payments($objSCP, $commitmentId)
 {

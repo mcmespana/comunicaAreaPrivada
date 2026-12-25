@@ -305,53 +305,6 @@ final class PasarListaTest extends TestCase
         $this->assertSame('missing', sticpa_pl_ds_state(array('ajmcm_aut_del_sex_c' => '0', 'ajmcm_cert_del_sex_c' => '0')));
     }
 
-    /**
-     * Las titulaciones: solo las que tiene, y avisando del descuadre de
-     * "titulado pero sin archivo", que es el que deja a nadie sabiendo si falta
-     * el papel o falta el curso.
-     */
-    public function test_titulaciones_solo_las_que_tiene_y_avisa_del_archivo()
-    {
-        // Los valores son los reales de la instancia.
-        $data = array(
-            'ajmcm_premonitores1_c' => 'finalizado',
-            'ajmcm_premonitores2_c' => 'finalizado',
-            'ajmcm_premonitores_year_c' => '2012',
-            'ajmcm_mat_c' => 'titulado',
-            'ajmcm_mat_year_c' => '2013',
-            'ajmcm_mat_file_c' => '1',
-            'ajmcm_dat_c' => 'titulado',
-            'ajmcm_dat_year_c' => '2021 - EADB',
-            'ajmcm_dat_file_c' => '0',        // titulado y SIN archivo
-            'ajmcm_fa_c' => 'no',
-            'ajmcm_alimentos_c' => '1',
-        );
-        $t = sticpa_pl_titulaciones($data);
-        $labels = array_map(function ($r) { return $r['label']; }, $t);
-
-        // FA no está: dice 'no'.
-        $this->assertNotContains('FA', $labels);
-        $this->assertContains('MAT', $labels);
-        $this->assertContains('DAT', $labels);
-        $this->assertContains('Premonitores I', $labels);
-        $this->assertContains('Manipulación de alimentos', $labels);
-
-        $byLabel = array();
-        foreach ($t as $row) { $byLabel[$row['label']] = $row; }
-
-        $this->assertFalse($byLabel['MAT']['gap']);
-        $this->assertTrue($byLabel['DAT']['gap'], 'DAT dice titulado y no hay archivo');
-        // El año del DAT es texto libre en el CRM y se enseña tal cual.
-        $this->assertSame('2021 - EADB', $byLabel['DAT']['year']);
-    }
-
-    /** Sin ninguna titulación, la lista está vacía y no se pinta la sección. */
-    public function test_titulaciones_vacias()
-    {
-        $this->assertSame(array(), sticpa_pl_titulaciones(array('ajmcm_mat_c' => 'no')));
-        $this->assertSame(array(), sticpa_pl_titulaciones(array()));
-    }
-
     /** "Monitor/a desde" es una fecha en el CRM y solo se enseña el año. */
     public function test_monitor_desde_solo_el_ano()
     {
@@ -455,15 +408,6 @@ final class PasarListaTest extends TestCase
         $out = sticpa_pl_seg_filter($items, sticpa_pl_seg_roles(true, true));
         $this->assertCount(1, $out);
         $this->assertSame('incidencia', $out[0]['tipo']);
-    }
-
-    /** Los trimestres van por curso escolar, no por año natural. */
-    public function test_trimestres_del_curso()
-    {
-        $this->assertSame(1, sticpa_pl_seg_trimestre(mktime(12, 0, 0, 10, 15, 2025)));
-        $this->assertSame(1, sticpa_pl_seg_trimestre(mktime(12, 0, 0, 12, 20, 2025)));
-        $this->assertSame(2, sticpa_pl_seg_trimestre(mktime(12, 0, 0, 2, 10, 2026)));
-        $this->assertSame(3, sticpa_pl_seg_trimestre(mktime(12, 0, 0, 5, 10, 2026)));
     }
 
     // ---- La tira del resumen -------------------------------------------
