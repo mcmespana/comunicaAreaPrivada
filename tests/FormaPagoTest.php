@@ -336,7 +336,7 @@ class FormaPagoTest extends TestCase
         $m = sticpa_fp_methods($this->crm);
         $v = sticpa_fp_validate(array(
             'ajmcm_forma_pago_c' => 'cargo_cuenta',
-            'ajmcm_iban_c' => 'es93 0049 4898 9825 1621 7890',
+            'ajmcm_iban_c' => 'es68 9999 0000 9012 3456 7890',
             'ajmcm_iban_titular_c' => '  Marta   Pérez <b>x</b> ',
         ), $this->actual(), $m);
         $this->assertTrue($v['ok']);
