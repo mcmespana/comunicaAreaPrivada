@@ -42,7 +42,7 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       bloques, el organizador es el dueño, fuera «aportación» y «compromiso»). Te queda el
       **formulario avanzado del Foro**: que pregunte cómo se paga (transferencia o tarjeta) y
       cree el compromiso con ESE medio (no «Especie»), de ECE. Y en el correo, las dos opciones.
-- [x] `FAM-02` **Forma de pago de todas las personas** — hecho el 05/11/2026. La sección falsa de
+- [~] `FAM-02` **Forma de pago de todas las personas** — hecho el 05/11/2026. La sección falsa de
       «Mis datos (familiar)» se quitó y hay una pantalla propia, «Forma de pago»
       ([`FORMA-DE-PAGO.md`](docs/comunica/FORMA-DE-PAGO.md)): menú «Tu perfil», tarjeta en «Datos de
       Lucía» y botón en Pagos. Solo cambia la cuenta de lo que aún no se ha cobrado.
@@ -64,10 +64,7 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       propietario (02/10): sacarlas de la delegación (organización) en MCM Bank. Para el futuro.
 
 **Crear en Studio** (el código está hecho y se activa solo)
-- [x] `EV-6` (P2 · S) **Preguntas simples — campos creados el 30/09**: `ajmcm_pregunta_1_c` y `ajmcm_pregunta_2_c` en
-      Eventos, `ajmcm_respuesta_1_c` y `ajmcm_respuesta_2_c` en Inscripciones (texto 255).
-      Otros nombres → cambiarlos en `sticpa_event_question_fields()`.
-- [x] `EV-3` (P1 · M) **Enlace del formulario web avanzado — en el área, hecho el 02/10**: con `ajmcm_fwa_url_c`
+- [~] `EV-3` (P1 · M) **Enlace del formulario web avanzado — en el área, hecho el 02/10**: con `ajmcm_fwa_url_c`
       relleno, «Inscribirme» lleva al FWA ya relleno (nombre, apellidos, correo, móvil, DNI y soporte) y el
       alta corta no se ofrece ni se guarda. EVENTOS.md §10.2.2.
       - [ ] Las dos puertas en la **página pública** del evento (`comunicaFormularios`).
@@ -77,17 +74,12 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       nueva en su página de WordPress.
 
 **Datos del CRM**
-- [ ] `CRM-05` (P1 · S) **Cuota de Solete sin compromiso**: la inscripción «Solete Valverde
-      Mesado -» (`00000900-db01-acfe-2649-6ab30955f412`, COM Curso 2026-2027) no tiene
-      compromiso de pago. Crearlo a mano (20 €, Domiciliación, Cuota, Pago único, pagadora la
-      madre, MCM Castellón) y arreglarle el nombre. Las otras ~150 con IBAN, sin revisar.
 - [ ] `CRM-03` (P2 · S) **Dos `LIS_listas` de pruebas** de la sesión del 02/05/2026 del evento
       de prueba 2025-2026 (`00000408…` monitores/pasada y `000007da…` participantes/omitida).
       Sus asistencias ya no existen: borrarlas.
-- [ ] `CRM-04` (P2 · S) **Claves de dos desplegables sin confirmar**: `ajmcm_dirigido_a_c`
-      (se esperan `grupo`, `monitor`, `participante_mic_com`, `coordinacion`,
-      `familiar_menor`) y `ajmcm_ambito_c` (`local`, falta confirmar `nacional`). Mirarlas en
-      Studio y apuntarlas en `CAMPOS.md`: una clave mal escrita no da error, deja de filtrar.
+- [ ] `CRM-04` (P2 · S) **Lista de `ajmcm_dirigido_a_c`**: la leída en Studio (etapas) no cuadra con lo guardado. El
+      25/12/2026 los 11 eventos que lo llevan usan las claves que espera el código (`grupo`, `monitor`,
+      `participante_mic_com`). Mirar en Studio cuál es la buena. `CAMPOS.md` → «Lo que queda por revisar», punto 1.
 - [!] `PL-MON-11` (P2 · S) **Relaciones de monitor sin `end_date`** de gente que ya no es
       monitor: salen en la lista. Cerrarlas en el CRM (las abiertas desde antes del 1/09).
 - [!] `PL-036` (P3 · S) **El correo automático de avisos** de Pasar Lista: se configura en el

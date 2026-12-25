@@ -137,7 +137,11 @@ usa la misma lista que la etapa, `ajmcm_etapa_c_list`:
 llevaban `^participante_mic_com^`, una clave del tipo de relación que **no está en
 esta lista**, y el texto de abajo decía que el vocabulario era el de
 `relationship_type`. Si el campo cambió de lista, esos valores ya no son
-seleccionables; si no, hay que mirar los datos. **Sin resolver.**
+seleccionables; si no, hay que mirar los datos.
+
+**Los datos, el 25/12/2026**: de 16 eventos, 11 lo llevan relleno y todos con claves de
+esta casa (`grupo`, `monitor`, `participante_mic_com`), las que espera el código. Ninguno
+usa una clave de etapa. Falta mirar en Studio qué lista tiene puesta el campo.
 
 ⚠️ **El código no casa con esta lista.** El mapa de
 `sticpa_event_audience_perfil_map()` espera `grupo`, `monitor`,
