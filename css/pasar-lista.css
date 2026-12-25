@@ -752,8 +752,10 @@ body.sticpa-app-mode [data-pl-form] { padding-bottom: var(--stic-app-bottom); }
     gap: 0.9rem;
     flex-wrap: wrap;
 }
-.pl-count { display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; font-weight: 700; color: var(--gray-700); }
-.pl-count-dot { width: 9px; height: 9px; border-radius: var(--radius-full); }
+/* Sin `gap`: el `&nbsp;` entre la cifra y la palabra es un elemento flex más y
+   el hueco salía por triplicado («2   vinieron»). El aire lo pone el punto. */
+.pl-count { display: flex; align-items: center; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gray-700); }
+.pl-count-dot { width: 9px; height: 9px; margin-right: 0.35rem; border-radius: var(--radius-full); }
 .pl-count-dot--yes  { background: var(--success-color); }
 .pl-count-dot--no   { background: var(--danger-color); }
 .pl-count-dot--none { border: 2px solid var(--gray-300); }
@@ -2295,6 +2297,7 @@ a.pl-group .pl-name { display: block; }
     font-size: 0.78rem;
     font-weight: 700;
     line-height: 1.35;
+    text-wrap: pretty;
     animation: pl-status-in 240ms var(--ease-out) both;
 }
 .pl-status[data-kind="draft"]   { background: var(--warning-soft); color: var(--warning-dark); }
