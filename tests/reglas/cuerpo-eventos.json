@@ -1,0 +1,86 @@
+[
+    {
+        "in": "<p>Hola <strong>mundo</strong> y <em>adiós</em></p>",
+        "out": "<p>Hola <strong>mundo</strong> y <em>adiós</em></p>\n"
+    },
+    {
+        "in": "<h1>¿Qué haremos?</h1><p>Pasaremos el día en la playa.</p><h2>Detalle</h2><h3>Más</h3>",
+        "out": "<h2>¿Qué haremos?</h2>\n<p>Pasaremos el día en la playa.</p>\n<h3>Detalle</h3>\n<h3>Más</h3>\n"
+    },
+    {
+        "in": "<blockquote><p>Plazo de inscripción hasta el 12 de diciembre. Las plazas son limitadas.</p></blockquote>",
+        "out": "<p class=\"evento-aviso\">Plazo de inscripción hasta el 12 de diciembre. Las plazas son limitadas.</p>\n"
+    },
+    {
+        "in": "<ul><li><strong>Cuándo:</strong> del sábado 12</li><li>Dónde: Tortosa<ul><li>Uno</li><li>Dos<ul><li>Tres</li></ul></li></ul></li></ul>",
+        "out": "<ul>\n<li><strong>Cuándo:</strong> del sábado 12</li>\n<li>Dónde: Tortosa\n<ul class=\"evento-sublista\">\n<li>Uno</li>\n<li>Dos</li>\n<li>Tres</li>\n</ul>\n</li>\n</ul>\n"
+    },
+    {
+        "in": "<ol start=\"3\"><li>a</li><li><p>b</p><p>c</p></li></ol>",
+        "out": "<ol start=\"3\">\n<li>a</li>\n<li>b<br>\nc</li>\n</ol>\n"
+    },
+    {
+        "in": "<p><a href=\"https://comunica.movimientoconsolacion.com/formularios/x\">Inscribirme</a></p>",
+        "out": "<p class=\"evento-boton-linea\"><a class=\"evento-boton\" href=\"https://comunica.movimientoconsolacion.com/formularios/x\">Inscribirme</a></p>\n"
+    },
+    {
+        "in": "<p><a href=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\">Mira</a></p>",
+        "out": "<div class=\"evento-video\"><iframe src=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\" title=\"Vídeo\" loading=\"lazy\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe></div>\n"
+    },
+    {
+        "in": "<p><a href=\"https://vimeo.com/123456789\">v</a></p>",
+        "out": "<div class=\"evento-video\"><iframe src=\"https://player.vimeo.com/video/123456789\" title=\"Vídeo\" loading=\"lazy\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe></div>\n"
+    },
+    {
+        "in": "<p><a href=\"javascript:alert(1)\">malo</a> y <a href=\"https://ejemplo.com\">bueno</a></p>",
+        "out": "<p>malo y <a href=\"https://ejemplo.com\" target=\"_blank\" rel=\"noopener noreferrer\">bueno</a></p>\n"
+    },
+    {
+        "in": "<p>Escribe a comunica@movimientoconsolacion.com o llama al 649 949 583, o mira www.ejemplo.com.</p>",
+        "out": "<p>Escribe a <a href=\"mailto:comunica@movimientoconsolacion.com\">comunica@movimientoconsolacion.com</a> o llama al <a href=\"tel:+34649949583\">649 949 583</a>, o mira <a href=\"https://www.ejemplo.com\" target=\"_blank\" rel=\"noopener noreferrer\">www.ejemplo.com</a>.</p>\n"
+    },
+    {
+        "in": "<p><img src=\"https://x.com/cartel.png\" alt=\"cartel.png\"></p><p>Texto</p><p><img src=\"https://x.com/a.jpg\"><img src=\"https://x.com/b.jpg\"></p>",
+        "out": "<figure class=\"evento-imagen\"><img src=\"https://x.com/cartel.png\" alt=\"cartel.png\" loading=\"lazy\"></figure>\n<p>Texto</p>\n<div class=\"evento-galeria\">\n<a href=\"https://x.com/a.jpg\" data-galeria><img src=\"https://x.com/a.jpg\" alt=\"\" loading=\"lazy\"></a>\n<a href=\"https://x.com/b.jpg\" data-galeria><img src=\"https://x.com/b.jpg\" alt=\"\" loading=\"lazy\"></a>\n</div>\n"
+    },
+    {
+        "in": "<figure><img src=\"https://x.com/c.jpg\"><figcaption>Pie de foto</figcaption></figure>",
+        "out": "<figure class=\"evento-imagen\"><img src=\"https://x.com/c.jpg\" alt=\"Pie de foto\" loading=\"lazy\"><figcaption>Pie de foto</figcaption></figure>\n"
+    },
+    {
+        "in": "<hr><table><tr><td>Sábado</td><td>10:00</td></tr><tr><th>Domingo</th><td><b>12:00</b></td></tr></table>",
+        "out": "<hr>\n<p>Sábado · 10:00</p>\n<p>Domingo · <strong>12:00</strong></p>\n"
+    },
+    {
+        "in": "Texto sin etiquetas\ncon salto\n\nY otro párrafo & cosas",
+        "out": "<p>Texto sin etiquetas<br>\ncon salto</p>\n<p>Y otro párrafo &amp; cosas</p>\n"
+    },
+    {
+        "in": "&lt;p&gt;Codificado &amp;amp; bien&lt;/p&gt;",
+        "out": "<p>Codificado &amp; bien</p>\n"
+    },
+    {
+        "in": "<p style=\"color:red\"><span style=\"font-size:20px\">Pegado de Word</span><script>alert(1)</script></p><iframe src=\"https://malo.com\"></iframe>",
+        "out": "<p>Pegado de Word</p>\n"
+    },
+    {
+        "in": "<p>Línea uno<br><br>línea dos<br></p><p>&nbsp;</p><p><strong>Nos vamos: </strong>viernes</p>",
+        "out": "<p>Línea uno<br>\nlínea dos</p>\n<p><strong>Nos vamos:</strong> viernes</p>\n"
+    },
+    {
+        "in": "<div>Suelto <b>negrita</b><p>dentro</p>fin</div>",
+        "out": "<p>Suelto <strong>negrita</strong></p>\n<p>dentro</p>\n<p>fin</p>\n"
+    },
+    {
+        "in": "<p><a href=\"mailto:a@b.com\">Correo</a> <a href=\"tel:+34 649 949 583\">Tel</a> <a href=\"/archivo.php?d=abc-123\">PDF</a> <a href=\"/archivo.php?d=ID-DEL-CARTEL\">no</a></p>",
+        "out": "<p><a href=\"mailto:a@b.com\">Correo</a> <a href=\"tel:+34649949583\">Tel</a> <a href=\"/archivo.php?d=abc-123\" target=\"_blank\" rel=\"noopener noreferrer\">PDF</a> no</p>\n"
+    },
+    {
+        "in": "<p><a href=\"https://ejemplo.com/doc.pdf\">Descargar PDF</a></p>",
+        "out": "<p class=\"evento-boton-linea\"><a class=\"evento-boton\" href=\"https://ejemplo.com/doc.pdf\" target=\"_blank\" rel=\"noopener noreferrer\">Descargar PDF</a></p>\n"
+    },
+    {
+        "in": "<p><a href=\"https://ejemplo.com\">https://ejemplo.com</a></p>",
+        "out": "<p><a href=\"https://ejemplo.com\" target=\"_blank\" rel=\"noopener noreferrer\">https://ejemplo.com</a></p>\n"
+    }
+]

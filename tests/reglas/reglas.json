@@ -1,0 +1,958 @@
+{
+ "_": "ORIGINAL en comunicaAreaPrivada:tests/reglas. Cómo se cambia una regla: docs/comunica/REGLAS-COMPARTIDAS.md. Datos inventados salvo las claves del CRM.",
+ "delegaciones": {
+  "benicarlovinaros": {
+   "nombre": "Benicarló-Vinaròs",
+   "usuario": "00000ff7-6d71-9fde-2161-68cd22c587de"
+  },
+  "burriana": {
+   "nombre": "Burriana",
+   "usuario": "00000cf9-ba07-d57b-7c55-68cd2162ad76"
+  },
+  "caravaca": {
+   "nombre": "Caravaca",
+   "usuario": "00000ec3-e6cc-49d5-9a6f-68cd2174cb65"
+  },
+  "castellon": {
+   "nombre": "Castellón",
+   "usuario": "00000cd2-159a-eef9-3639-68cd21b90b6a"
+  },
+  "ciutadella": {
+   "nombre": "Ciutadella",
+   "usuario": "00000ee1-579f-40c7-4b26-68e4e5b93fb8"
+  },
+  "espinardo": {
+   "nombre": "Espinardo",
+   "usuario": "000000fe-5d4f-03f8-4fcb-68cd216263c7"
+  },
+  "granada": {
+   "nombre": "Granada",
+   "usuario": "00000f26-a9ac-8357-368b-68e4e55ded84"
+  },
+  "huetor": {
+   "nombre": "Huétor-Santillán",
+   "usuario": "00000196-7e1f-3df8-eb2d-68e4e4d7f2fd"
+  },
+  "alcora": {
+   "nombre": "L'Alcora",
+   "usuario": "00000e1e-b9c9-ca31-14d9-68e4e4bddf83"
+  },
+  "madird": {
+   "nombre": "Madrid",
+   "usuario": "00000d4a-0d98-756b-6ca5-68cd215f8070"
+  },
+  "nules": {
+   "nombre": "Nules",
+   "usuario": "00000553-a1b6-48cc-1a09-68cd227c8165"
+  },
+  "onda": {
+   "nombre": "Onda",
+   "usuario": "00000845-9263-fefa-678f-68cd22dc0416"
+  },
+  "quintanar": {
+   "nombre": "Quintanar",
+   "usuario": "0000069f-1914-c73f-a261-68e4e3e8864f"
+  },
+  "reus": {
+   "nombre": "Reus",
+   "usuario": "00000088-1fc3-3f62-908f-68e4e42926de"
+  },
+  "tortosa": {
+   "nombre": "Tortosa",
+   "usuario": "000007ca-da9e-63bd-2a91-68e4e495f074"
+  },
+  "vila-real": {
+   "nombre": "Vila-real",
+   "usuario": "000000e9-a8a3-e85f-38f0-68cd227506ea"
+  },
+  "villacanas": {
+   "nombre": "Villacañas",
+   "usuario": "000009cb-c480-6675-f2f1-68cd220b6dd8"
+  },
+  "zaragoza": {
+   "nombre": "Zaragoza",
+   "usuario": "00000c17-ea7a-646a-0dc3-68cd22bedf0c"
+  }
+ },
+ "alias": {
+  "vilareal": "vila-real",
+  "madrid": "madird"
+ },
+ "ambito": [
+  {
+   "ambito": "nacional",
+   "dueno": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+   "es": "nacional"
+  },
+  {
+   "ambito": "Todas",
+   "dueno": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+   "es": "nacional"
+  },
+  {
+   "ambito": "local",
+   "dueno": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+   "es": "local"
+  },
+  {
+   "ambito": "local",
+   "dueno": "1",
+   "es": "local"
+  },
+  {
+   "ambito": "interdelegaciones",
+   "dueno": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+   "es": "interdelegaciones"
+  },
+  {
+   "ambito": "Interdelegacional",
+   "dueno": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+   "es": "interdelegaciones"
+  },
+  {
+   "ambito": "interdelegaciones",
+   "dueno": "1",
+   "es": "interdelegaciones"
+  },
+  {
+   "ambito": "",
+   "dueno": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+   "es": "local"
+  },
+  {
+   "ambito": "",
+   "dueno": "1",
+   "es": "nacional"
+  },
+  {
+   "ambito": "",
+   "dueno": "",
+   "es": "nacional"
+  },
+  {
+   "ambito": "otra_cosa",
+   "dueno": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+   "es": "local"
+  },
+  {
+   "ambito": "otra_cosa",
+   "dueno": "1",
+   "es": "local"
+  },
+  {
+   "ambito": "otra_cosa",
+   "dueno": "",
+   "es": "local"
+  }
+ ],
+ "audiencia": [
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cf9-ba07-d57b-7c55-68cd2162ad76",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": "delegacion"
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "nacional",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cf9-ba07-d57b-7c55-68cd2162ad76",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "1",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cf9-ba07-d57b-7c55-68cd2162ad76",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "interdelegaciones",
+    "invitadas": "^burriana^,^nules^",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cf9-ba07-d57b-7c55-68cd2162ad76",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "interdelegaciones",
+    "invitadas": "^burriana^",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000553-a1b6-48cc-1a09-68cd227c8165",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": "delegacion"
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "interdelegaciones",
+    "invitadas": "^vilareal^",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "000000e9-a8a3-e85f-38f0-68cd227506ea",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "interdelegaciones",
+    "invitadas": "^na^,^otros^",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "000000e9-a8a3-e85f-38f0-68cd227506ea",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": "delegacion"
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "interdelegaciones",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cf9-ba07-d57b-7c55-68cd2162ad76",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": "delegacion"
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "local",
+    "invitadas": "^burriana^",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cf9-ba07-d57b-7c55-68cd2162ad76",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": "delegacion"
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "^monitor^",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "monitor"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "^monitor^",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": "perfil"
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "monitor",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "monitor"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "^coordinacion^",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "acompanamiento_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "^clave_nueva^",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "clave_nueva"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": "^4_primaria^,^5_primaria^"
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": [
+     "5_primaria"
+    ]
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": "^4_primaria^"
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": [
+     "1_eso"
+    ]
+   },
+   "motivo": "curso"
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": "^4_primaria^"
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "monitor"
+    ],
+    "cursos": []
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "",
+    "invitadas": "",
+    "dirigido": "",
+    "cursos": "^4_primaria^"
+   },
+   "persona": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": [
+     "na"
+    ]
+   },
+   "motivo": ""
+  },
+  {
+   "evento": {
+    "delegacion": "00000cd2-159a-eef9-3639-68cd21b90b6a",
+    "ambito": "nacional",
+    "invitadas": "",
+    "dirigido": "^monitor^",
+    "cursos": ""
+   },
+   "persona": {
+    "delegacion": "00000cf9-ba07-d57b-7c55-68cd2162ad76",
+    "papeles": [
+     "participante_mic_com"
+    ],
+    "cursos": []
+   },
+   "motivo": "perfil"
+  }
+ ],
+ "inscripcion": {
+  "no_cuentan": [
+   "dropped",
+   "not_participate",
+   "cancelled"
+  ],
+  "cuentan": [
+   "confirmed",
+   "participates",
+   "invited",
+   "uninvited",
+   "maybe",
+   "waiting_list",
+   "rejected",
+   ""
+  ],
+  "equipo": [
+   "organizer",
+   "equipo"
+  ],
+  "no_equipo": [
+   "attendant",
+   ""
+  ]
+ },
+ "externo": [
+  {
+   "papeles": "^externo^",
+   "es": true
+  },
+  {
+   "papeles": "externo",
+   "es": true
+  },
+  {
+   "papeles": "^Externo^",
+   "es": true
+  },
+  {
+   "papeles": "^externo^,^monitor^",
+   "es": false
+  },
+  {
+   "papeles": "^monitor^",
+   "es": false
+  },
+  {
+   "papeles": "",
+   "es": false
+  }
+ ],
+ "recobro": [
+  {
+   "pagos": [
+    {
+     "status": "not_remitted",
+     "description": "Se vuelve a cobrar. [recobro:0000ABCD-1111-2222-3333-444444444444]"
+    }
+   ],
+   "devueltos": [
+    "0000abcd-1111-2222-3333-444444444444"
+   ]
+  },
+  {
+   "pagos": [
+    {
+     "status": "cancelled",
+     "description": "[recobro:0000abcd-1111-2222-3333-444444444444]"
+    }
+   ],
+   "devueltos": []
+  },
+  {
+   "pagos": [
+    {
+     "status": "paid",
+     "description": "Sin marca"
+    },
+    {
+     "status": "paid",
+     "description": ""
+    }
+   ],
+   "devueltos": []
+  }
+ ],
+ "iban": [
+  {
+   "iban": "ES9121000418450200051332",
+   "vale": true,
+   "sepa": true
+  },
+  {
+   "iban": "es91 2100 0418 4502 0005 1332",
+   "vale": true,
+   "sepa": true
+  },
+  {
+   "iban": "FR1420041010050500013M02606",
+   "vale": true,
+   "sepa": true
+  },
+  {
+   "iban": "NO9386011117947",
+   "vale": true,
+   "sepa": true
+  },
+  {
+   "iban": "TR330006100519786457841326",
+   "vale": true,
+   "sepa": false
+  },
+  {
+   "iban": "ES9121000418450200051333",
+   "vale": false,
+   "sepa": false
+  },
+  {
+   "iban": "ES82210004184502000513",
+   "vale": false,
+   "sepa": false
+  },
+  {
+   "iban": "ES822100041845020005133201",
+   "vale": false,
+   "sepa": false
+  },
+  {
+   "iban": "NO698601111794",
+   "vale": false,
+   "sepa": false
+  },
+  {
+   "iban": "ES00",
+   "vale": false,
+   "sepa": false
+  },
+  {
+   "iban": "9121000418450200051332ES",
+   "vale": false,
+   "sepa": false
+  },
+  {
+   "iban": "",
+   "vale": false,
+   "sepa": false
+  }
+ ],
+ "iban_con_signos": [
+  "ES91-2100-0418-4502-0005-1332",
+  "ES91.2100/0418 4502 0005 1332"
+ ],
+ "documento": [
+  {
+   "doc": "12345678Z",
+   "tipo": "nif",
+   "letra_mal": false
+  },
+  {
+   "doc": "12345678A",
+   "tipo": "nif",
+   "letra_mal": true
+  },
+  {
+   "doc": "X1234567L",
+   "tipo": "nie",
+   "letra_mal": false
+  },
+  {
+   "doc": "Y1234567X",
+   "tipo": "nie",
+   "letra_mal": false
+  },
+  {
+   "doc": "X1234567A",
+   "tipo": "nie",
+   "letra_mal": true
+  },
+  {
+   "doc": "AAB123456",
+   "tipo": "passport",
+   "letra_mal": false
+  },
+  {
+   "doc": "1234567Z",
+   "tipo": "passport",
+   "letra_mal": false
+  },
+  {
+   "doc": "",
+   "tipo": "",
+   "letra_mal": false
+  }
+ ],
+ "importe": [
+  {
+   "n": 20,
+   "crm": "20"
+  },
+  {
+   "n": 35.0,
+   "crm": "35"
+  },
+  {
+   "n": 17.5,
+   "crm": "17,50"
+  },
+  {
+   "n": 12.05,
+   "crm": "12,05"
+  },
+  {
+   "n": 1234.5,
+   "crm": "1234,50"
+  },
+  {
+   "n": 99.999,
+   "crm": "100"
+  }
+ ],
+ "cursos": [
+  "3_primaria",
+  "4_primaria",
+  "5_primaria",
+  "6_primaria",
+  "1_eso",
+  "2_eso",
+  "3_eso",
+  "4_eso",
+  "1_bachillerato",
+  "2_bachillerato",
+  "fp_gm",
+  "fp_gs",
+  "universitario",
+  "otros"
+ ],
+ "curso_de_texto": [
+  {
+   "texto": "3 ESO",
+   "es": "3_eso"
+  },
+  {
+   "texto": "1º Bachillerato",
+   "es": "1_bachillerato"
+  },
+  {
+   "texto": "2º BACHILLER",
+   "es": "2_bachillerato"
+  },
+  {
+   "texto": "1r Batxillerat",
+   "es": "1_bachillerato"
+  },
+  {
+   "texto": "4º Primaria",
+   "es": "4_primaria"
+  },
+  {
+   "texto": "5é Primària",
+   "es": "5_primaria"
+  },
+  {
+   "texto": "3º Secundaria",
+   "es": "3_eso"
+  },
+  {
+   "texto": "FP grado superior",
+   "es": "fp_gs"
+  },
+  {
+   "texto": "FP grado medio",
+   "es": "fp_gm"
+  },
+  {
+   "texto": "Universidad",
+   "es": "universitario"
+  },
+  {
+   "texto": "Universitarios",
+   "es": "universitario"
+  },
+  {
+   "texto": "Infantil",
+   "es": ""
+  },
+  {
+   "texto": "",
+   "es": ""
+  }
+ ],
+ "monitor": {
+  "_": "¿Es monitor SOLO de grupos que no pasan lista? Las fechas, muy lejos de hoy. Relación: tipo, grupo, fin, delegación (vacía = la de la ficha).",
+  "grupos": {
+   "g-c1": {
+    "nombre": "Los Peques",
+    "pasa_lista": true
+   },
+   "g-comser": {
+    "nombre": "Comser",
+    "pasa_lista": false
+   },
+   "g-apoyo": {
+    "nombre": "Apoyo",
+    "pasa_lista": false
+   }
+  },
+  "comodin": {
+   "id": "g-comodin",
+   "nombre": "⚠️ Grupo monitoreado - POR DEFINIR!"
+  },
+  "casos": [
+   {
+    "que": "solo un grupo que no pasa lista",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-comser",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": true
+   },
+   {
+    "que": "un grupo que pasa lista",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-c1",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": false
+   },
+   {
+    "que": "uno de cada",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-comser",
+      "fin": "",
+      "delegacion": ""
+     },
+     {
+      "tipo": "monitor",
+      "grupo": "g-c1",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": false
+   },
+   {
+    "que": "el que pasa lista ya terminó",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-c1",
+      "fin": "2020-08-31",
+      "delegacion": ""
+     },
+     {
+      "tipo": "monitor",
+      "grupo": "g-apoyo",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": true
+   },
+   {
+    "que": "fin en el futuro: sigue vigente",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-c1",
+      "fin": "2099-08-31",
+      "delegacion": ""
+     },
+     {
+      "tipo": "monitor",
+      "grupo": "g-apoyo",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": false
+   },
+   {
+    "que": "relación sin grupo: no se juzga",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": false
+   },
+   {
+    "que": "solo el comodín POR DEFINIR",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-comodin",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": true
+   },
+   {
+    "que": "comodín y uno que pasa lista",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-comodin",
+      "fin": "",
+      "delegacion": ""
+     },
+     {
+      "tipo": "monitor",
+      "grupo": "g-c1",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": false
+   },
+   {
+    "que": "sin relaciones de monitor",
+    "relaciones": [
+     {
+      "tipo": "grupo",
+      "grupo": "g-comser",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": false
+   }
+  ]
+ }
+}

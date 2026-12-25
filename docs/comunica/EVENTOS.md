@@ -372,8 +372,8 @@ mucho); **la web guarda 6 horas la lista de campos del CRM**.
 **A dónde se inclina la duda.** Una clave que no se conoce no invita a nadie, y
 la lista no cuenta si el ámbito es otro. Las claves se traducen al usuario de cada
 delegación con `sticpa_ext_mcms()` (`inc/stic-externos.php`), que tiene copia en
-el middleware (`src/crm/delegations.ts`) y en Comunica Tools
-(`src/domain/delegations.ts`): una delegación nueva va en las tres.
+el middleware, en Comunica Tools y en los formularios: una delegación nueva va en
+las cuatro ([`REGLAS-COMPARTIDAS.md`](REGLAS-COMPARTIDAS.md)).
 
 **Para el futuro, sin empezar:** un evento conjunto con salidas distintas
 (Benicarló, con autobuses desde Castellón, Nules y Burriana a distinta hora).

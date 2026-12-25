@@ -1,0 +1,760 @@
+{
+ "_": "ORIGINAL en comunicaAreaPrivada:tests/reglas. Validan lo mismo comunicaFormularios:formularios_motor/motor.php y comunicaTools:src/domain/forms.ts. Ver docs/comunica/REGLAS-COMPARTIDAS.md.",
+ "temas": [
+  "green",
+  "teal",
+  "amber",
+  "purple"
+ ],
+ "formas_pago": [
+  "cargo_cuenta",
+  "transferencia"
+ ],
+ "preguntas": [
+  "doc",
+  "genero",
+  "talla",
+  "centro",
+  "curso",
+  "clase",
+  "direccion",
+  "movil",
+  "correo",
+  "tutor2",
+  "alergias",
+  "intolerancias",
+  "enfermedades",
+  "medicacion",
+  "otros_salud",
+  "salidas",
+  "solo_a_casa",
+  "imagenes"
+ ],
+ "provincias": {
+  "02": "Albacete",
+  "03": "Alicante/Alacant",
+  "04": "Almería",
+  "01": "Araba/Álava",
+  "33": "Asturias",
+  "05": "Ávila",
+  "06": "Badajoz",
+  "07": "Balears, Illes",
+  "08": "Barcelona",
+  "48": "Bizkaia",
+  "09": "Burgos",
+  "10": "Cáceres",
+  "11": "Cádiz",
+  "39": "Cantabria",
+  "12": "Castellón/Castelló",
+  "51": "Ceuta",
+  "13": "Ciudad Real",
+  "14": "Córdoba",
+  "15": "Coruña, A",
+  "16": "Cuenca",
+  "20": "Gipuzkoa",
+  "17": "Girona",
+  "18": "Granada",
+  "19": "Guadalajara",
+  "21": "Huelva",
+  "22": "Huesca",
+  "23": "Jaén",
+  "24": "León",
+  "25": "Lleida",
+  "27": "Lugo",
+  "28": "Madrid",
+  "29": "Málaga",
+  "52": "Melilla",
+  "30": "Murcia",
+  "31": "Navarra",
+  "32": "Ourense",
+  "34": "Palencia",
+  "35": "Palmas, Las",
+  "36": "Pontevedra",
+  "26": "Rioja, La",
+  "37": "Salamanca",
+  "38": "Santa Cruz de Tenerife",
+  "40": "Segovia",
+  "41": "Sevilla",
+  "42": "Soria",
+  "43": "Tarragona",
+  "44": "Teruel",
+  "45": "Toledo",
+  "46": "Valencia/València",
+  "47": "Valladolid",
+  "49": "Zamora",
+  "50": "Zaragoza",
+  "99": "No residentes"
+ },
+ "curso": {
+  "vale": {
+   "clave": "ejemplo",
+   "tipo": "curso",
+   "curso": "2026-2027",
+   "nombre": "Ejemplo",
+   "tema": "teal",
+   "asignado": "00000abc-1111-2222-3333-444444444440",
+   "procedencia": "ejemplo",
+   "centro": "Centro de ejemplo",
+   "poblacion": "Ejemplo",
+   "codigo_postal": "12000",
+   "provincia": "12",
+   "cuota": 12.5,
+   "formas_pago": [
+    "cargo_cuenta",
+    "transferencia"
+   ],
+   "eventos_curso": {
+    "MIC": "00000abc-1111-2222-3333-444444444441",
+    "COM": "00000abc-1111-2222-3333-444444444442"
+   },
+   "convivencia": {
+    "pregunta": "¿Vienes?",
+    "pago": "",
+    "eventos": {
+     "MIC": {
+      "id": "00000abc-1111-2222-3333-444444444443",
+      "nombre": "Convivencia",
+      "lugar": "",
+      "fecha": "2026-10-17",
+      "fechaFin": "2026-10-18",
+      "precio": "45"
+     }
+    }
+   },
+   "alta_url": "/ejemplo",
+   "renovacion_url": "/renovacion/ejemplo",
+   "renovacion": {
+    "fecha_cobro": "2026-11-05",
+    "correo_con": "00000abc-1111-2222-3333-444444444444",
+    "correo_sin": "00000abc-1111-2222-3333-444444444445"
+   },
+   "plantilla_correo": "00000abc-1111-2222-3333-444444444446",
+   "campana": "",
+   "textos": {
+    "saludo": "Hola",
+    "cobro": "",
+    "cobro_convivencia": ""
+   },
+   "notas": ""
+  },
+  "casos": [
+   {
+    "cambia": {},
+    "errores": []
+   },
+   {
+    "cambia": {
+     "curso": "2026-2028"
+    },
+    "errores": [
+     "curso"
+    ]
+   },
+   {
+    "cambia": {
+     "curso": "2026-2027\n"
+    },
+    "errores": [
+     "curso"
+    ]
+   },
+   {
+    "cambia": {
+     "nombre": ""
+    },
+    "errores": [
+     "nombre"
+    ]
+   },
+   {
+    "cambia": {
+     "nombre": "ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ"
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "nombre": "ñññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ"
+    },
+    "errores": [
+     "nombre"
+    ]
+   },
+   {
+    "cambia": {
+     "tema": "rojo"
+    },
+    "errores": [
+     "tema"
+    ]
+   },
+   {
+    "cambia": {
+     "procedencia": "a\"b"
+    },
+    "errores": [
+     "procedencia"
+    ]
+   },
+   {
+    "cambia": {
+     "codigo_postal": "1200"
+    },
+    "errores": [
+     "codigo_postal"
+    ]
+   },
+   {
+    "cambia": {
+     "provincia": "00"
+    },
+    "errores": [
+     "provincia"
+    ]
+   },
+   {
+    "cambia": {
+     "provincia": "99"
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "plantilla_correo": ""
+    },
+    "errores": [
+     "plantilla_correo"
+    ]
+   },
+   {
+    "cambia": {
+     "plantilla_correo": "00000abc-1111-2222-3333-444444444446\n"
+    },
+    "errores": [
+     "plantilla_correo"
+    ]
+   },
+   {
+    "cambia": {
+     "campana": "x"
+    },
+    "errores": [
+     "campana"
+    ]
+   },
+   {
+    "cambia": {
+     "cuota": "20"
+    },
+    "errores": [
+     "cuota"
+    ]
+   },
+   {
+    "cambia": {
+     "cuota": -1
+    },
+    "errores": [
+     "cuota"
+    ]
+   },
+   {
+    "cambia": {
+     "cuota": 2001
+    },
+    "errores": [
+     "cuota"
+    ]
+   },
+   {
+    "cambia": {
+     "cuota": 0
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "formas_pago": []
+    },
+    "errores": [
+     "formas_pago"
+    ]
+   },
+   {
+    "cambia": {
+     "formas_pago": [
+      "transferencia",
+      "transferencia"
+     ]
+    },
+    "errores": [
+     "formas_pago"
+    ]
+   },
+   {
+    "cambia": {
+     "formas_pago": [
+      "bizum"
+     ]
+    },
+    "errores": [
+     "formas_pago"
+    ]
+   },
+   {
+    "cambia": {
+     "eventos_curso": "00000abc-1111-2222-3333-444444444441"
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "eventos_curso": {
+      "MIC": "00000abc-1111-2222-3333-444444444441"
+     }
+    },
+    "errores": [
+     "eventos_curso"
+    ]
+   },
+   {
+    "cambia": {
+     "convivencia": {
+      "pregunta": "¿Vienes?",
+      "pago": "",
+      "eventos": []
+     }
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "convivencia": {
+      "pregunta": "",
+      "pago": "",
+      "eventos": {
+       "MIC": {
+        "id": "00000abc-1111-2222-3333-444444444443",
+        "nombre": "Convivencia",
+        "lugar": "",
+        "fecha": "2026-10-17",
+        "fechaFin": "2026-10-18",
+        "precio": "45"
+       }
+      }
+     }
+    },
+    "errores": [
+     "convivencia"
+    ]
+   },
+   {
+    "cambia": {
+     "convivencia": {
+      "pregunta": "¿Vienes?",
+      "pago": "",
+      "eventos": {
+       "id": "00000abc-1111-2222-3333-444444444443",
+       "nombre": "Convivencia",
+       "lugar": "",
+       "fecha": "2026-10-17",
+       "fechaFin": "2026-10-18",
+       "precio": "45"
+      }
+     }
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "convivencia": {
+      "pregunta": "¿Vienes?",
+      "pago": "",
+      "eventos": {
+       "LC": {
+        "id": "00000abc-1111-2222-3333-444444444443",
+        "nombre": "Convivencia",
+        "lugar": "",
+        "fecha": "2026-10-17",
+        "fechaFin": "2026-10-18",
+        "precio": "45"
+       }
+      }
+     }
+    },
+    "errores": [
+     "convivencia"
+    ]
+   },
+   {
+    "cambia": {
+     "convivencia": {
+      "pregunta": "¿Vienes?",
+      "pago": "",
+      "eventos": {
+       "MIC": {
+        "id": "00000abc-1111-2222-3333-444444444443",
+        "nombre": "Convivencia",
+        "lugar": "",
+        "fecha": "2026-02-31",
+        "fechaFin": "2026-10-18",
+        "precio": "45"
+       }
+      }
+     }
+    },
+    "errores": [
+     "convivencia"
+    ]
+   },
+   {
+    "cambia": {
+     "convivencia": {
+      "pregunta": "¿Vienes?",
+      "pago": "",
+      "eventos": {
+       "MIC": {
+        "id": "00000abc-1111-2222-3333-444444444443",
+        "nombre": "Convivencia",
+        "lugar": "",
+        "fecha": "2026-10-17",
+        "fechaFin": "2026-10-18",
+        "precio": "45,5"
+       }
+      }
+     }
+    },
+    "errores": [
+     "convivencia"
+    ]
+   },
+   {
+    "cambia": {
+     "convivencia": {
+      "pregunta": "¿Vienes?",
+      "pago": "",
+      "eventos": {
+       "MIC": {
+        "id": "00000abc-1111-2222-3333-444444444443",
+        "nombre": "Convivencia",
+        "lugar": "",
+        "fecha": "2026-10-17",
+        "fechaFin": "2026-10-18",
+        "precio": "45.50"
+       }
+      }
+     }
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "renovacion": null,
+     "renovacion_url": ""
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "renovacion_url": ""
+    },
+    "errores": [
+     "renovacion"
+    ]
+   },
+   {
+    "cambia": {
+     "renovacion_url": "https://otra.web/x"
+    },
+    "errores": [
+     "renovacion_url"
+    ]
+   },
+   {
+    "cambia": {
+     "renovacion": {
+      "fecha_cobro": "hoy",
+      "correo_con": "00000abc-1111-2222-3333-444444444444",
+      "correo_sin": "00000abc-1111-2222-3333-444444444445"
+     }
+    },
+    "errores": [
+     "renovacion"
+    ]
+   },
+   {
+    "cambia": {
+     "textos": {
+      "saludo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "cobro": "",
+      "cobro_convivencia": ""
+     }
+    },
+    "errores": [
+     "textos.saludo"
+    ]
+   },
+   {
+    "cambia": {
+     "textos": {
+      "saludo": ""
+     }
+    },
+    "errores": [
+     "textos.cobro",
+     "textos.cobro_convivencia"
+    ]
+   }
+  ]
+ },
+ "evento": {
+  "vale": {
+   "clave": "evento-00000abc-1111-2222-3333-444444444447",
+   "tipo": "evento",
+   "evento": "00000abc-1111-2222-3333-444444444447",
+   "asignado": "00000abc-1111-2222-3333-444444444440",
+   "nombre": "Campamento",
+   "preguntas": {
+    "alergias": "obligatoria",
+    "talla": "no"
+   },
+   "propias": [
+    {
+     "texto": "¿Bus?",
+     "opciones": [
+      "Sí",
+      "No"
+     ],
+     "obligatoria": true
+    }
+   ],
+   "formas_pago": [
+    "transferencia"
+   ],
+   "textos": {
+    "intro": "",
+    "pago": "",
+    "final": ""
+   }
+  },
+  "casos": [
+   {
+    "cambia": {},
+    "errores": []
+   },
+   {
+    "cambia": {
+     "evento": "00000abc-1111-2222-3333-444444444448"
+    },
+    "errores": [
+     "evento"
+    ]
+   },
+   {
+    "cambia": {
+     "asignado": ""
+    },
+    "errores": [
+     "asignado"
+    ]
+   },
+   {
+    "cambia": {
+     "nombre": ""
+    },
+    "errores": [
+     "nombre"
+    ]
+   },
+   {
+    "cambia": {
+     "preguntas": {
+      "iban": "opcional"
+     }
+    },
+    "errores": [
+     "preguntas"
+    ]
+   },
+   {
+    "cambia": {
+     "preguntas": {
+      "talla": "quizá"
+     }
+    },
+    "errores": [
+     "preguntas"
+    ]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {
+       "texto": "¿Bus?",
+       "opciones": [
+        "Sí",
+        "No"
+       ],
+       "obligatoria": true
+      },
+      {
+       "texto": "¿Bus?",
+       "opciones": [
+        "Sí",
+        "No"
+       ],
+       "obligatoria": true
+      },
+      {
+       "texto": "¿Bus?",
+       "opciones": [
+        "Sí",
+        "No"
+       ],
+       "obligatoria": true
+      }
+     ]
+    },
+    "errores": [
+     "propias"
+    ]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {
+       "texto": "¿Bus?",
+       "opciones": [
+        "Una"
+       ],
+       "obligatoria": true
+      }
+     ]
+    },
+    "errores": [
+     "propias"
+    ]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {
+       "texto": "¿Bus?",
+       "opciones": [],
+       "obligatoria": true
+      }
+     ]
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "propias": [
+      {
+       "texto": "¿Bus?",
+       "opciones": [
+        "Sí",
+        "No"
+       ],
+       "obligatoria": "1"
+      }
+     ]
+    },
+    "errores": [
+     "propias"
+    ]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {
+       "texto": " ",
+       "opciones": [
+        "Sí",
+        "No"
+       ],
+       "obligatoria": true
+      }
+     ]
+    },
+    "errores": [
+     "propias"
+    ]
+   },
+   {
+    "cambia": {
+     "formas_pago": []
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "formas_pago": [
+      "bizum"
+     ]
+    },
+    "errores": [
+     "formas_pago"
+    ]
+   },
+   {
+    "cambia": {
+     "formas_pago": [
+      "transferencia",
+      "transferencia"
+     ]
+    },
+    "errores": [
+     "formas_pago"
+    ]
+   },
+   {
+    "cambia": {
+     "textos": {
+      "intro": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "pago": "",
+      "final": ""
+     }
+    },
+    "errores": [
+     "textos.intro"
+    ]
+   }
+  ]
+ },
+ "vigente": {
+  "_": "La versión que manda es la última cuyo día ya ha llegado.",
+  "versiones": [
+   {
+    "desde": "2027-09-01",
+    "config": {
+     "nombre": "nueva"
+    }
+   },
+   {
+    "desde": "2026-09-01",
+    "config": {
+     "nombre": "vieja"
+    }
+   }
+  ],
+  "casos": [
+   {
+    "hoy": "2026-08-31",
+    "es": null
+   },
+   {
+    "hoy": "2026-09-01",
+    "es": "vieja"
+   },
+   {
+    "hoy": "2027-08-31",
+    "es": "vieja"
+   },
+   {
+    "hoy": "2027-09-01",
+    "es": "nueva"
+   }
+  ]
+ }
+}

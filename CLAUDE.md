@@ -39,6 +39,12 @@ cargaba este plugin está deprecada desde el 14/11/2026.
   `inc/eventos-cuerpo.php` (copia en comunicaFormularios).
 - Si `CAMPOS.md` y los datos reales del CRM se contradicen, dilo en vez de elegir por tu cuenta.
 
+## Reglas repetidas en otros repos
+
+Delegaciones, ámbito de un evento, IBAN, cuerpo de los eventos…: cada repo tiene su código y todos pasan los casos de `tests/reglas/`, cuyo
+original está aquí. Si falla `ReglasCompartidasTest`, lee [`REGLAS-COMPARTIDAS.md`](docs/comunica/REGLAS-COMPARTIDAS.md) antes de cambiar un caso. Al
+cambiar uno, cópialo a los otros tres repos.
+
 ## Consultas al CRM por MCP
 
 El MCP devuelve respuestas enormes: acota siempre lo que pides.
@@ -112,6 +118,7 @@ Un documento cuenta cómo son las cosas hoy; lo hecho y su fecha van a git o a `
 |---|---|
 | Campos del CRM (**la fuente de la verdad**) | `docs/comunica/CAMPOS.md` |
 | Campos del CRM — **resumen de una página** (lo sirve el MCP) | `docs/comunica/CAMPOS-RESUMEN.md` |
+| **Reglas repetidas en otros repos** y sus casos comunes | `docs/comunica/REGLAS-COMPARTIDAS.md` |
 | Eventos e inscripciones | `docs/comunica/EVENTOS.md` |
 | **Forma de pago** (IBAN y medio de cada persona; solo toca lo no cobrado) | `docs/comunica/FORMA-DE-PAGO.md` |
 | **Cuerpo de los eventos** (renderizador compartido con la web; original aquí, copia en formularios) | `inc/eventos-cuerpo.php` + `EVENTOS.md` §9 |
