@@ -19,9 +19,9 @@ $scheme = (isset($argv[1]) && $argv[1] === 'dark') ? 'dark' : 'light';
 $_SESSION['sticpa_choose'] = array(
     'module' => 'Contacts',
     'people' => array(
-        array('id' => 'a', 'name' => 'Berta Granell Barbera'),
-        array('id' => 'b', 'name' => 'Candela Granell Barberá'),
-        array('id' => 'c', 'name' => 'Paula Barbera'),
+        array('id' => 'a', 'name' => 'Berta Gasco Bosch'),
+        array('id' => 'b', 'name' => 'Candela Gasco Barberá'),
+        array('id' => 'c', 'name' => 'Paula Bosch'),
     ),
     'exp' => time() + 600,
 );

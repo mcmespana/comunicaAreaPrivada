@@ -22,8 +22,8 @@ hace ahora**, para que no se pierda ni contamine el diseño de la fase 1.
 |---|---|
 | `COM \| Sesiones semanales 2025-2026` | 24 sesiones · 36,5 h · sábados 16:30-18:00 |
 | `MIC \| Sesiones semanales 2025-2026` | 23 sesiones · 34,5 h · sábados 16:30-18:00 |
-| Grupo `C1` | Monitor David Soler · participantes Solete Vilarroya y Sol Meseguer |
-| Inscripción de prueba | Solete Vilarroya en el COM, **79,45 %** de asistencia |
+| Grupo `C1` | Monitor David Soler · participantes Solete Valverde y Sol Mesado |
+| Inscripción de prueba | Solete Valverde en el COM, **79,45 %** de asistencia |
 | Módulo `LIS_listas` | Creado y verificado |
 
 Todo asignado al usuario **MCM Castellón**, que es lo que hace que el grupo de
@@ -38,7 +38,9 @@ convivencia de Benigànim, Navidad, Magdalena y Sábado Santo.
 
 ## Fases
 
-### Fase 0 — cerrar el CRM ⏳ casi
+### Fase 0 — cerrar el CRM ✅
+
+La lista de abajo es la del montaje inicial: los módulos y campos ya existen.
 
 - [x] Módulo `LIS_listas`
 - [x] Eventos, sesiones e inscripción de prueba del piloto
@@ -74,22 +76,11 @@ Falta de aquí: los **avisos de comportamiento**, que esperan a que exista
 `AVI_avisos`. No se pinta el bloque en vacío a propósito: una sección que no
 hace nada es peor que no enseñarla.
 
-### Fase 3 — coordinación ✅ casi
+### Fase 3 — coordinación ✅
 
-Hecho: resumen con recuentos por etapa, la **tira de listas** por grupo (una
-marca por sesión celebrada, que enseña de un vistazo qué días faltan) y «datos
-por revisar» con los participantes sin grupo, que coordinación asigna desde ahí.
-
-Pendiente:
-
-- **Quién es coordinador/a.** `sticpa_pl_is_coordinator()` existe pero devuelve
-  false mientras no haya dónde guardarlo (§7 de `PASAR-LISTA-CAMPOS-CRM.md`). El
-  defecto es el correcto: sin ese dato se ve todo y no se edita nada.
-- Recuentos por **segmento** COM I/II/III: esperan a `ajmcm_segmento_com_c`.
-- Buscador de participantes.
-- El aviso de ausencias seguidas en la **pantalla de marcado**. Hoy sale en la
-  ficha, donde cuesta una consulta; en la lista costaría una por participante.
-  Cuando el resumen recorra el curso, se puede alimentar de ahí.
+Resumen con recuentos por etapa, la **tira de listas** por grupo (una marca por
+sesión celebrada) y «datos por revisar». Quién coordina, el segmento y el
+buscador se completaron después (fase 5 y «Mis grupos»).
 
 ### Fase 4 — sin conexión ✅ hecha
 
@@ -151,7 +142,7 @@ de cada decisión. Lo construido:
 - Las dos secciones nuevas van **debajo** de los grupos en la misma pantalla, no
   en una interfaz aparte: coordinación también tiene grupo.
 
-Pendiente de campos que no existen todavía:
+Los campos que pedía (ya creados), y qué pasa en una instancia sin ellos:
 
 - `coordinacion_mic_com` en `relationship_type` → sin él, nadie coordina y todo
   se comporta como para un monitor (ver, no editar). Es el defecto seguro.
@@ -200,7 +191,7 @@ preguntas que tenía abiertas:
    sigue exigiendo `?grupo=` y comprobándolo, que es lo que impide que un id
    cambiado a mano enseñe a alguien de otra delegación.
 
-### 0. Recuentos y nombres de monitor en la ficha del grupo
+### 0. Recuentos y nombres de monitor en la ficha del grupo ✅ hecho (Guardián Nocturno)
 
 El árbol dice `MIC · 2025-2026` donde el diseño dice
 `Mercedes · 1º ESO · 10 participantes`, y las tarjetas del resumen ponen de
@@ -215,7 +206,9 @@ script nuestro por API que los rellene de noche. Lo primero que hay que
 averiguar es si hay acceso a ficheros de la instancia de SinergiaCRM, porque eso
 decide el camino.
 
-### 1. Pasar lista de un evento, no de una sesión semanal
+### 1. Pasar lista de un evento, no de una sesión semanal ✅ hecho
+
+Ver [`PASAR-LISTA-EVENTOS.md`](PASAR-LISTA-EVENTOS.md). Lo de abajo es la idea de partida.
 
 > «Me voy de convivencia, tengo inscripciones hechas y quiero pasar lista del
 > bus.»
@@ -257,14 +250,14 @@ Sin cerrar. Cuando toque, se piensa bien.
 
 Detalle en `PASAR-LISTA-ESTADO.md` §2.
 
-### 3. Inscripciones automáticas
+### 3. Inscripciones automáticas ✅ hecho (las crea el área al guardar la lista)
 
 Hoy la inscripción al evento de la etapa hay que crearla. Lo que se quiere:
 **que al apuntarse a un grupo, la inscripción al evento de su etapa se cree
 sola.** Vías: flujo de trabajo del CRM en el `after_save` de la relación con
 persona, o hacerlo desde el área privada al inscribirse. Pendiente de decidir.
 
-### 4. Grupos viejos y navegación
+### 4. Grupos viejos y navegación ✅ resuelto (casilla `ajmcm_pasar_lista_c`)
 
 Hay ~150 grupos en el CRM, muchos históricos. Los que van a usar Pasar Lista de
 verdad son bastantes menos:

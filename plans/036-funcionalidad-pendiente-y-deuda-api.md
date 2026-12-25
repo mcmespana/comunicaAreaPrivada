@@ -62,13 +62,13 @@ Consolidado de ESTADO §8, para despacharlo de una vez con quien administre el C
    nada que pedir.
 5. Renovar las vigencias de las relaciones del piloto (caducan 31/08/2026 —
    ESTADO §1: si el 1/09 C1 sale vacío, es ESTO, no un bug).
-6. 🔴 **NUEVO (28/08/2026): reasignar a la delegación el entorno personal de
+6. ✅ (27/09/2026) ~~**NUEVO (28/08/2026): reasignar a la delegación el entorno personal de
    Solete**, hoy a nombre de «Administrador MCM» (id `1`). De `assigned_user_id`
    cuelga el grupo de seguridad, así que el registro existe, está vigente,
-   enlaza bien con su madre… y la ficha no lo ve. **Revisar si hay más igual.**
-7. 🔴 **NUEVO (28/08/2026): borrar el centenar de `stic_Attendances`
+   enlaza bien con su madre… y la ficha no lo ve. **Revisar si hay más igual.**~~
+7. ✅ (27/09/2026) ~~**NUEVO (28/08/2026): borrar el centenar de `stic_Attendances`
    `Unknown - Unknown | `** (las que no tienen inscripción enlazada). El código
-   que las creaba ya está arreglado; las que hay siguen ahí.
+   que las creaba ya está arreglado; las que hay siguen ahí.~~
 
 ## 4. La doctrina de la API (lo que hace sufrir a quien encadena llamadas)
 

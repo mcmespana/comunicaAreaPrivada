@@ -341,7 +341,7 @@ entonces, este es el sitio.*
 
 - `ajmcm_iban_c` — IBAN (`varchar`, 34)
   - 34 es el largo del IBAN más largo que existe (Malta), así que cabe cualquiera.
-  - Se guarda **sin espacios** (así llegó la migración: `ES9300494898982516218644`).
+  - Se guarda **sin espacios** (así llegó la migración: `ES6899990000901234567890`).
     Quien lo enseñe que lo agrupe de cuatro en cuatro al pintarlo, no al guardarlo.
   - ⚠️ **No se pinta entero en pantalla.** El área privada lo enmascara a cuatro
     y cuatro (`sticpa_payment_mask_account()`); los formularios públicos hacen lo
@@ -541,7 +541,7 @@ stic_personal_environment_contacts_1   → lado B → EL FAMILIAR (la madre, el 
 **`relationship_type` describe al lado B respecto del lado A.** Un registro con
 `mother` significa «el del lado B es la madre del lado A», nunca al revés.
 Comprobado sobre los dos registros reales que hay en el CRM: el que lleva
-`mother` se llama «Sol Meseguer - Madre - Solete Vilarroya Messguer», y Sol
+`mother` se llama «Sol Mesado - Madre - Solete Valverde Mesadop», y Sol
 —la madre— está en `contacts_1`.
 
 Ponerlo al revés no da error: crea una relación que dice que la niña es la

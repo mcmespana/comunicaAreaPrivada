@@ -386,7 +386,7 @@ class TransportLinkListTest extends TestCase
             array($entry),
             array((object) array('link_list' => array(
                 $this->namedLink('ajmcm_grupos_stic_contacts_relationships', 'C1'),
-                $this->namedLink('stic_contacts_relationships_contacts', 'Solete Vilarroya'),
+                $this->namedLink('stic_contacts_relationships_contacts', 'Solete Valverde'),
             ))),
             array(
                 'grupo' => array('relationshipName' => 'ajmcm_grupos_stic_contacts_relationships'),
@@ -395,7 +395,7 @@ class TransportLinkListTest extends TestCase
         );
 
         $this->assertSame('C1', $out[0]->name_value_list->grupo->value);
-        $this->assertSame('Solete Vilarroya', $out[0]->name_value_list->persona->value);
+        $this->assertSame('Solete Valverde', $out[0]->name_value_list->persona->value);
     }
 
     /**
@@ -408,7 +408,7 @@ class TransportLinkListTest extends TestCase
         $out = SugarRestApiCall::flattenRelationshipFields(
             array($this->entry('r7')),
             array((object) array('link_list' => array(
-                $this->namedLink('stic_contacts_relationships_contacts', 'Sol Messeguer'),
+                $this->namedLink('stic_contacts_relationships_contacts', 'Sol Mesado'),
             ))),
             array(
                 'grupo' => array('relationshipName' => 'ajmcm_grupos_stic_contacts_relationships'),
@@ -417,7 +417,7 @@ class TransportLinkListTest extends TestCase
         );
 
         $this->assertSame('', $out[0]->name_value_list->grupo->value);
-        $this->assertSame('Sol Messeguer', $out[0]->name_value_list->persona->value);
+        $this->assertSame('Sol Mesado', $out[0]->name_value_list->persona->value);
     }
 
     /** Sin relationship_list ninguno: todos los campos vacios, sin morir. */
@@ -453,7 +453,7 @@ class TransportLinkListTest extends TestCase
     {
         $lv = new stdClass();
         $lv->first_name = (object) array('name' => 'first_name', 'value' => 'Solete');
-        $lv->last_name = (object) array('name' => 'last_name', 'value' => 'Vilarroya');
+        $lv->last_name = (object) array('name' => 'last_name', 'value' => 'Valverde');
         $link = new stdClass();
         $link->name = 'stic_contacts_relationships_contacts';
         $link->records = array((object) array('link_value' => $lv));
@@ -463,7 +463,7 @@ class TransportLinkListTest extends TestCase
             array((object) array('link_list' => array($link))),
             array('persona' => array('relationshipName' => 'stic_contacts_relationships_contacts'))
         );
-        $this->assertSame('Solete Vilarroya', $out[0]->name_value_list->persona->value);
+        $this->assertSame('Solete Valverde', $out[0]->name_value_list->persona->value);
     }
 
     /** Un bloque de enlace SIN nombre, con un registro dentro. */
@@ -493,7 +493,7 @@ class TransportLinkListTest extends TestCase
             array($this->entry('r1')),
             array((object) array('link_list' => array(
                 $this->unnamedLink('C1', 'g1'),
-                $this->unnamedLink('Solete Vilarroya', 'c1'),
+                $this->unnamedLink('Solete Valverde', 'c1'),
             ))),
             array(
                 'grupo' => array('relationshipName' => 'ajmcm_grupos_stic_contacts_relationships'),
@@ -505,7 +505,7 @@ class TransportLinkListTest extends TestCase
         $this->assertSame('g1', $v->grupo_id->value, 'el grupo NO puede llevarse el id de la persona');
         $this->assertSame('C1', $v->grupo->value);
         $this->assertSame('c1', $v->persona_id->value);
-        $this->assertSame('Solete Vilarroya', $v->persona->value);
+        $this->assertSame('Solete Valverde', $v->persona->value);
     }
 
     /** Con nombres, manda el nombre y el orden da igual. */
@@ -515,7 +515,7 @@ class TransportLinkListTest extends TestCase
             array($this->entry('r1')),
             array((object) array('link_list' => array(
                 // Al reves de como se piden.
-                $this->namedLink('stic_contacts_relationships_contacts', 'Solete Vilarroya'),
+                $this->namedLink('stic_contacts_relationships_contacts', 'Solete Valverde'),
                 $this->namedLink('ajmcm_grupos_stic_contacts_relationships', 'C1'),
             ))),
             array(
@@ -526,7 +526,7 @@ class TransportLinkListTest extends TestCase
 
         $v = $out[0]->name_value_list;
         $this->assertSame('C1', $v->grupo->value);
-        $this->assertSame('Solete Vilarroya', $v->persona->value);
+        $this->assertSame('Solete Valverde', $v->persona->value);
     }
 
     /**
@@ -539,7 +539,7 @@ class TransportLinkListTest extends TestCase
         $out = SugarRestApiCall::flattenRelationshipFields(
             array($this->entry('r1')),
             array((object) array('link_list' => array(
-                $this->namedLink('stic_contacts_relationships_contacts', 'Solete Vilarroya'),
+                $this->namedLink('stic_contacts_relationships_contacts', 'Solete Valverde'),
             ))),
             array(
                 'grupo' => array('relationshipName' => 'ajmcm_grupos_stic_contacts_relationships'),
@@ -550,7 +550,7 @@ class TransportLinkListTest extends TestCase
         $v = $out[0]->name_value_list;
         $this->assertSame('', $v->grupo->value);
         $this->assertSame('', $v->grupo_id->value);
-        $this->assertSame('Solete Vilarroya', $v->persona->value);
+        $this->assertSame('Solete Valverde', $v->persona->value);
     }
 }
 

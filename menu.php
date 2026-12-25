@@ -365,8 +365,8 @@ function sticpa_name_initial($name)
  * y la portada del familiar: antes la misma acción se pintaba de dos formas,
  * avatar con degradado en una e icono gris en la otra (plan 042, FAM-a11).
  *
- * El nombre, corto como en la barra («Lucía Messeguer», no «Messeguer
- * Villarroya, Lucía»), con el completo en el title.
+ * El nombre, corto como en la barra («Lucía Mesado», no «Mesado
+ * Valverde, Lucía»), con el completo en el title.
  *
  * @param string $url   Ya escapada (esc_url).
  * @param string $name  Nombre tal y como viene del CRM.

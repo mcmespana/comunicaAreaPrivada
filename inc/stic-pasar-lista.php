@@ -1169,7 +1169,7 @@ function sticpa_pl_group_in_bucket($group, $bucketKey)
 /**
  * El nombre como se lee en una lista: nombre y PRIMER apellido.
  *
- * «Solete Vilarroya Messguerr» ocupa dos líneas en un móvil y el segundo
+ * «Solete Valverde Mesadoo» ocupa dos líneas en un móvil y el segundo
  * apellido no distingue a nadie dentro de un grupo de doce. Se queda fuera
  * hasta que haga falta de verdad (dos personas con el mismo nombre y primer
  * apellido en el mismo grupo, que es cuando el dato empieza a servir).

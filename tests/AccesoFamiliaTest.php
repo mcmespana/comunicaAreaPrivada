@@ -165,9 +165,9 @@ final class AccesoFamiliaTest extends TestCase
         $GLOBALS['__stic_filters'] = array();
         $this->crm = new CrmDeFamilia();
         $this->crm->personas = array(
-            'paula' => array('name' => 'Paula Barbera', 'email' => self::MAIL, 'dni' => '20471700K', 'tutores' => array()),
-            'berta' => array('name' => 'Berta Granell', 'email' => self::MAIL, 'dni' => '27416303G', 'tutores' => array('paula')),
-            'candela' => array('name' => 'Candela Granell', 'email' => self::MAIL, 'dni' => '27416304M', 'tutores' => array('paula')),
+            'paula' => array('name' => 'Paula Bosch', 'email' => self::MAIL, 'dni' => '00000001R', 'tutores' => array()),
+            'berta' => array('name' => 'Berta Gasco', 'email' => self::MAIL, 'dni' => '00000002W', 'tutores' => array('paula')),
+            'candela' => array('name' => 'Candela Gasco', 'email' => self::MAIL, 'dni' => '00000003A', 'tutores' => array('paula')),
             'sola' => array('name' => 'Lucía Sola', 'email' => 'lucia@ejemplo.org', 'dni' => '11111111H', 'tutores' => array()),
             // Un hijo SIN correo propio, cuyo tutor sí lo tiene.
             'nico' => array('name' => 'Nico Soler', 'email' => '', 'dni' => '22222222J', 'tutores' => array('paula')),
@@ -277,7 +277,7 @@ final class AccesoFamiliaTest extends TestCase
         $this->assertArrayNotHasKey('scp_user_id', $_SESSION, 'todavía no ha elegido: no hay identidad');
         $choice = sticpa_choice_pending();
         $this->assertNotNull($choice);
-        $this->assertSame(array('Berta Granell', 'Candela Granell', 'Paula Barbera'), array_column($choice['people'], 'name'));
+        $this->assertSame(array('Berta Gasco', 'Candela Gasco', 'Paula Bosch'), array_column($choice['people'], 'name'));
     }
 
     public function test_elegir_una_ficha_de_las_del_correo_entra_como_ella(): void
@@ -418,7 +418,7 @@ final class AccesoFamiliaTest extends TestCase
 
     public function test_dos_tutores_con_el_mismo_correo_reciben_un_solo_correo_con_las_dos_fichas(): void
     {
-        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => self::MAIL, 'dni' => '', 'tutores' => array());
+        $this->crm->personas['padre'] = array('name' => 'Pere Gasco', 'email' => self::MAIL, 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
         $url = $this->pedirAccesoPorDni('22222222J');
 
@@ -431,7 +431,7 @@ final class AccesoFamiliaTest extends TestCase
 
     public function test_dos_tutores_con_distinto_correo_preguntan_a_cual_y_no_mandan_nada_todavia(): void
     {
-        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['padre'] = array('name' => 'Pere Gasco', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
         $url = $this->pedirAccesoPorDni('22222222J');
 
@@ -443,7 +443,7 @@ final class AccesoFamiliaTest extends TestCase
 
     public function test_la_pantalla_enseña_los_correos_tapados_y_nunca_enteros(): void
     {
-        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['padre'] = array('name' => 'Pere Gasco', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
         $this->pedirAccesoPorDni('22222222J');
         $html = sticpa_access_mailpick_html('/ap/?stic_auth=1');
@@ -461,7 +461,7 @@ final class AccesoFamiliaTest extends TestCase
 
     public function test_elegir_un_correo_manda_solo_a_ese_y_a_la_ficha_de_quien_lo_lleva(): void
     {
-        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['padre'] = array('name' => 'Pere Gasco', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
         $this->pedirAccesoPorDni('22222222J');
 
@@ -484,7 +484,7 @@ final class AccesoFamiliaTest extends TestCase
         $this->assertSame(array(), $GLOBALS['__stic_mails']);
 
         // Con lista, pero una posición que no está (o que no es un número).
-        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['padre'] = array('name' => 'Pere Gasco', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
         $this->pedirAccesoPorDni('22222222J');
         foreach (array('7', '-1', 'padre@ejemplo.org', '') as $malo) {
@@ -497,7 +497,7 @@ final class AccesoFamiliaTest extends TestCase
 
     public function test_la_eleccion_de_correo_caduca(): void
     {
-        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['padre'] = array('name' => 'Pere Gasco', 'email' => 'padre@ejemplo.org', 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('paula', 'padre');
         $this->pedirAccesoPorDni('22222222J');
         $_SESSION['sticpa_mailpick']['exp'] = time() - 1;
@@ -509,7 +509,7 @@ final class AccesoFamiliaTest extends TestCase
 
     public function test_un_tutor_sin_correo_no_es_una_opcion(): void
     {
-        $this->crm->personas['padre'] = array('name' => 'Pere Granell', 'email' => '', 'dni' => '', 'tutores' => array());
+        $this->crm->personas['padre'] = array('name' => 'Pere Gasco', 'email' => '', 'dni' => '', 'tutores' => array());
         $this->crm->personas['nico']['tutores'] = array('padre', 'paula');
         $url = $this->pedirAccesoPorDni('22222222J');
 

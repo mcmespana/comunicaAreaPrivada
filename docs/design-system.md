@@ -349,7 +349,7 @@ que cualquiera de los dos pueda saber **cómo se pagó** algo y pagarlo si hace
 falta.
 
 Lo único que cambia en la ficha del participante es que se **añade** un dato:
-«Lo paga: Marta Messeguer» (`sticpa_commitment_lo_paga_otra_persona()`). Un dato
+«Lo paga: Marta Mesado» (`sticpa_commitment_lo_paga_otra_persona()`). Un dato
 más, nunca uno menos.
 
 Por eso Pagos y Compromisos **sí** están en el menú de un familiar que solo es

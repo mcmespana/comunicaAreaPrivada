@@ -60,7 +60,7 @@ jobs:
       #
       # Solo --minify-whitespace (comentarios + espacios), NO --minify: el
       # minificado completo reescribe reglas, y este CSS tiene 726 !important
-      # portantes y una cascada delicada (ver plans/018-css-consolidation.md).
+      # portantes y una cascada delicada (ver plans/archive/018-css-consolidation.md).
       # En JS evita además renombrar identificadores, y hay funciones globales
       # (confirmDelete, verifyIban, getCurrentDateTime…) invocadas por nombre
       # desde atributos HTML generados en PHP.

@@ -1,6 +1,6 @@
 # Propuestas de funcionalidades nuevas — octubre 2026
 
-Esto es el frente 5 del [plan 042](../../plans/042-pulido-integral/README.md): funcionalidades nuevas para el área privada, ordenadas de más a menos recomendable. **No se implementa ninguna sin tu GO.**
+Esto es el frente 5 del [plan 042](../../plans/archive/042-pulido-integral/README.md): funcionalidades nuevas para el área privada, ordenadas de más a menos recomendable. **No se implementa ninguna sin tu GO.**
 Cómo usarlo: en cada ficha marca `[x] GO` o `[x] NO GO` y, si quieres, deja una nota detrás («sí, pero solo para coordinación», «después de Navidad»…).
 Lo que ya estaba previsto en `TODO.md` o en otros planes va aparte, al final, y no cuenta como nuevo. Escrito el 09/10/2026.
 
@@ -91,7 +91,7 @@ Dentro de MCM App la WebView no abre un `.ics` por sí sola: hace falta un mensa
 
 **Recomendación:** **GO.** Coste mínimo, dato que ya está y valor de seguridad real.
 
-**Decisión del propietario:** [ ] GO  [ ] NO GO — nota:
+**Decisión del propietario:** [x] GO  [ ] NO GO — nota: hecha el 11/10/2026 (plan 043, fila 9).
 
 ---
 
@@ -139,7 +139,7 @@ Dentro de MCM App la WebView no abre un `.ics` por sí sola: hace falta un mensa
 
 **Para quién:** familias con dos o más hijos en el MCM.
 
-**Problema:** la ficha solo dice si está apuntado el hijo activo. Apuntar a dos hermanos exige cambiar de participante entre una inscripción y otra, y ninguna pantalla contesta «¿a cuáles de mis hijos he apuntado ya?». El detalle está en `plans/042-pulido-integral/auditoria-familias.md`, FAM-a14.
+**Problema:** la ficha solo dice si está apuntado el hijo activo. Apuntar a dos hermanos exige cambiar de participante entre una inscripción y otra, y ninguna pantalla contesta «¿a cuáles de mis hijos he apuntado ya?». El detalle está en `plans/archive/042-pulido-integral/auditoria-familias.md`, FAM-a14.
 
 **Propuesta:** en la ficha, con 2+ hijos, una fila por hijo: «Apuntada ✓ · Ver», el botón «Apuntar» o «No es para su curso». El botón cambia de participante y lleva directo al formulario de ese evento.
 
@@ -291,14 +291,14 @@ Dentro de MCM App la WebView no abre un `.ics` por sí sola: hace falta un mensa
 |---|---|
 | Tarjeta «Te falta pagar…» en la portada y chip «Pendiente de pago» en Eventos | `plans/041` §5.3 (quedó para después de F2) |
 | Instrucciones de transferencia o Bizum en el pago pendiente, por evento | `TODO.md` PAG-02 · `plans/041` D-5 y F4 |
-| Pasar lista de un evento (el bus de la convivencia) | `PASAR-LISTA-ROADMAP.md` melón 1 · `plans/036` (P3). F8 es su primer paso |
+| Pasar lista de un evento (el bus de la convivencia) | Hecho (`PASAR-LISTA-EVENTOS.md`) |
 | Correo automático a coordinación al crear un aviso | `TODO.md` PL-036 · ROADMAP melón 5 |
-| Recordar en la portada la lista olvidada del sábado | Auditoría PL-4, lote L2 del 042 |
-| «A quién hay que mirar» también en Coordinación | COO-8, decisión en el 042 |
-| Quién lleva el grupo que no ha pasado lista | COO-7, lote L3 del 042 |
-| Cambiar de hijo sin volver a la portada | FAM-a8, decisión en el 042 |
-| «Apuntarse» y «Mis inscripciones» (o una sola sección) | FAM-a10, decisión en el 042 |
-| Que la app abra el enlace del correo en su destino | `TODO.md` EV-10 (repo de la app) |
+| Recordar en la portada la lista olvidada del sábado | Hecho (plan 042) |
+| «A quién hay que mirar» también en Coordinación | Decidido que NO (plan 043) |
+| Quién lleva el grupo que no ha pasado lista | Hecho (plan 042) |
+| Cambiar de hijo sin volver a la portada | Hecho (plan 043) |
+| «Apuntarse» y «Mis inscripciones» (o una sola sección) | «Mis inscripciones» hecho; «Apuntarse», NO (plan 043) |
+| Que la app abra el enlace del correo en su destino | Ya no aplica: la app es nativa |
 | Las dos puertas (área y formulario avanzado) en la página pública | `TODO.md` EV-3 |
 | Montar el curso de una delegación nueva con una skill | ROADMAP fase 7 |
 

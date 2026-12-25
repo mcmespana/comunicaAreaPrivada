@@ -2,8 +2,8 @@
 
 **Prioridad: P2. HECHO el 28/08/2026** (ver «Estado» al final). Esfuerzo: M. Depende de: 033 y del 072 (paginación) — sin
 datos completos cualquier porcentaje miente. Encaja con
-[`PASAR-LISTA-COORDINACION.md`](../docs/comunica/PASAR-LISTA-COORDINACION.md) §7
-y con [`PASAR-LISTA-SEGUIMIENTOS.md`](../docs/comunica/PASAR-LISTA-SEGUIMIENTOS.md),
+[`PASAR-LISTA-COORDINACION.md`](../../docs/comunica/PASAR-LISTA-COORDINACION.md) §7
+y con [`PASAR-LISTA-SEGUIMIENTOS.md`](../../docs/comunica/PASAR-LISTA-SEGUIMIENTOS.md),
 que es otra cosa (las notas de acompañamiento, no la asistencia).
 
 > Pedido por el propietario el 27/08/2026: «diseñar el seguimiento de los

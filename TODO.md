@@ -1,6 +1,6 @@
 # TODO / Roadmap — SinergiaCRM Private Area
 
-Lista viva de tareas del plugin. Pensada para que **agentes de IA o personas**
+Lista viva de tareas del plugin (la conjunta de los cuatro repos: `comunicaTools:docs/PENDIENTES.md`). Pensada para que **agentes de IA o personas**
 puedan coger una tarea, entender el porqué y hacerla sin contexto previo.
 
 > Antes de tocar nada, lee [`CLAUDE.md`](CLAUDE.md) y [`README.md`](README.md).
@@ -37,7 +37,7 @@ puedan coger una tarea, entender el porqué y hacerla sin contexto previo.
 Nada de esto es código; sin ello, el código que lo espera no avanza.
 
 **Decidir**
-- [ ] `PAG-01` (P1 · M) **Pagos: un solo flujo** — [`plans/041`](plans/041-pagos-un-solo-flujo.md).
+- [ ] `PAG-01` (P1 · M) **Pagos: un solo flujo** — [plan 041](plans/archive/041-pagos-un-solo-flujo.md).
       Hecho en el área el 01/10 (pagar con tarjeta sustituye el pendiente, Pagos en tres
       bloques, el organizador es el dueño, fuera «aportación» y «compromiso»). Te queda el
       **formulario avanzado del Foro**: que pregunte cómo se paga (transferencia o tarjeta) y
@@ -52,9 +52,6 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
 - [!] `PL-MON-2` (P1 · S) **Los eventos de prueba 2025-2026 ya no salen** en Pasar Lista (coge
       los del curso del nombre, «2026-2027»). Decidir si se prueba sobre los del curso nuevo o
       hace falta fijar el curso.
-- [!] `PL-MON-3` (P1 · M) **Coordinación de toda la delegación con MIC y COM en eventos
-      separados**: la lista de monitores usa el de COM para todos. Propuesta: selector de
-      etapa cuando el alcance es la delegación. ↳ `pages/single_stic_pasar_lista_monitores.php`.
 - [!] `PL-MON-6` (P2 · S) **Las inscripciones que crea Pasar Lista van sin `status`**
       (obligatorio en el CRM). Decidir cuál (¿`confirmed`?).
 - [!] `DOC-03` (P2 · S) **`/aptest/` da 404** desde el 24/09/2026 (es una página de
@@ -66,12 +63,6 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       (cuenta, concepto, a quién mandar el justificante). Hoy van solo en el correo. Idea del
       propietario (02/10): sacarlas de la delegación (organización) en MCM Bank. Para el futuro.
 
-- [x] `042` **Decisiones del pulido de octubre**: tomadas el 10/10/2026. Lo que sale de ellas
-      está ordenado en [`plans/043-decisiones-del-10-10.md`](plans/043-decisiones-del-10-10.md).
-- [ ] `043` (P1 · S por fila) **Siguiente tanda del área**: 9 filas en orden, en
-      [`plans/043`](plans/043-decisiones-del-10-10.md). ⏰ Tras desplegar: mirar que el CRM aguanta
-      las 6 consultas a la vez (cómo, en el 043).
-
 **Crear en Studio** (el código está hecho y se activa solo)
 - [x] `EV-6` (P2 · S) **Preguntas simples — campos creados el 30/09**: `ajmcm_pregunta_1_c` y `ajmcm_pregunta_2_c` en
       Eventos, `ajmcm_respuesta_1_c` y `ajmcm_respuesta_2_c` en Inscripciones (texto 255).
@@ -81,14 +72,13 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       alta corta no se ofrece ni se guarda. EVENTOS.md §10.2.2.
       - [ ] Las dos puertas en la **página pública** del evento (`comunicaFormularios`).
       - [ ] **Configurar en cada FWA** a dónde vuelve al terminar: el área, `…/ap/?internalpage=list_stic_registrations`.
-- [!] `EV-12` (P2 · S) **Ocultar en el área privada**: crear `ajmcm_ocultar_area_c` (casilla, sin marcar) en Eventos. El código ya está; ver `CAMPOS.md`.
 - [ ] `EV-4b` (P3 · S) **Pegar la ayuda en la ficha de Eventos**: campo de tipo HTML con
       `docs/comunica/AYUDA-FICHA-EVENTO.html`, arriba en la vista de edición. Y pegar la guía
       nueva en su página de WordPress.
 
 **Datos del CRM**
-- [ ] `CRM-05` (P1 · S) **Cuota de Solete sin compromiso**: la inscripción «Solete Villarroya
-      Meseguer -» (`00000900-db01-acfe-2649-6ab30955f412`, COM Curso 2026-2027) no tiene
+- [ ] `CRM-05` (P1 · S) **Cuota de Solete sin compromiso**: la inscripción «Solete Valverde
+      Mesado -» (`00000900-db01-acfe-2649-6ab30955f412`, COM Curso 2026-2027) no tiene
       compromiso de pago. Crearlo a mano (20 €, Domiciliación, Cuota, Pago único, pagadora la
       madre, MCM Castellón) y arreglarle el nombre. Las otras ~150 con IBAN, sin revisar.
 - [ ] `CRM-03` (P2 · S) **Dos `LIS_listas` de pruebas** de la sesión del 02/05/2026 del evento
@@ -104,6 +94,8 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       CRM. Es lo único que queda del plan 036.
 
 **Probar en producción**
+- [ ] `043` (P1 · S) **Pruebas de la tanda de octubre** (fila 10 del [plan 043](plans/archive/043-decisiones-del-10-10.md)): la lista está
+      en [plan 042](plans/archive/042-pulido-integral/README.md) «Para comprobar en producción», y mirar que el CRM aguanta las 6 consultas a la vez.
 - [ ] `SEC-10` (P2 · S) **Pruebas a mano**: subir y borrar un documento; cambiar la
       contraseña; con una cuenta de familia, cambiar a un hijo y volver; inscribirse a algo con
       precio por Bizum, por domiciliación y con tarjeta (un compromiso, atado y de la
@@ -135,19 +127,11 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
       comprueba que los campos planos atan solos; y que crear una reunión tire solo las
       sesiones de su evento, no toda la caché.
 
-**App MCM** (otro repo)
-- [ ] `EV-10` (P2 · S) **Pasar el destino al abrir el enlace del correo**: el puente
-      `/app/acceso` ya reenvía `internalpage`, `action`, `id` y `from`; la app tiene que
-      pasarlos a la WebView. ↳ `mcm-app/app/+native-intent.ts`, `CONTRATO-APP-WEBVIEW.md` §5.
-
 **Área privada**
 - [ ] `FAM-01` (P1 · M) **Perfiles de familia**: verificar la carga real de participantes con
       `stic_Personal_Environment` y el rol «familiar».
 - [~] `ADMIN-04` (P1 · M) **«Entrar como»**: falta el registro de quién entró como quién, un
       banner visible y un enlace de un solo uso. ↳ `inc/stic-magic-login.php`.
-- [ ] `ADMIN-05` (P2 · S) Campo **URL de portal precalculada** (`ajmcm_pa_portal_url_c`) para
-      las plantillas de correo del CRM.
-- [~] `UI-18` (P2 · L) **Consolidar CSS** (plan 018): F1 hecha; F2/F3 medidas, sin lote.
 - [~] `UI-24` (P2 · M) **Encaje con los grises de WordPress** (plan 024-B): verlo en el sitio.
 - [ ] `MNT-05` (P3 · S) **Funciones que solo usan los tests**: `sticpa_pl_titulaciones`,
       `sticpa_pl_seg_trimestre`, `sticpa_commitment_amount_line`. Usarlas o quitarlas.
@@ -159,6 +143,10 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
 
 ## 💤 Aparcado a propósito
 
+- [z] `APP-RETIRO` **Retirar los restos de la app antigua** (`?app=1`, `sticpa_is_app_mode()`, tema de la app, contrato de la
+      WebView): apuntado por el propietario el 25/12/2026, «no ahora». Son la vuelta atrás de la app nativa.
+- [z] `EV-10` Pasar el destino del enlace del correo a la WebView de la app: la app es nativa
+      desde el 14/11/2026 y la WebView está deprecada.
 - [z] `EV-5` Campos del DNI en Personas (número de soporte, expedición o caducidad): cuando se
       creen en Studio, a `CAMPOS.md`.
 - [z] `SEC-03` Contraseñas sin cifrar en el CRM (24/09): se entra por enlace, código o DNI; si
@@ -183,7 +171,11 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
   la campaña «Pagos con tarjeta» (la de antes no existía y la tarjeta nunca había ido) (29/09).
 - **Pasar Lista · monitores (26-27/09):** guardado sin «error», en tandas y en lotes
   (`set_entries`), motivo de las faltas, reuniones con su estado, monitores sin grupo
-  vinculables desde la app. Detalle en `PASAR-LISTA-ESTADO.md` §1.
+  vinculables desde la app. Detalle en `PASAR-LISTA-HISTORIAL.md`.
+- **Coordinación (06/12):** `PL-MON-3` una lista de monitores por etapa, con selector.
+- **CRM y correo:** `EV-12` casilla `ajmcm_ocultar_area_c` creada · `ADMIN-05` la URL de portal
+  (`ajmcm_pa_portal_url_c`) la rellena Comunica Tools (Ajustes → Acceso al área).
+- **CSS:** `UI-18` / plan 018 (25/12).
 - **Frontend:** `UI-01..16` y la pasada del 24-25/09 (menú del móvil, portada, pestañas,
   márgenes, calendario, buscador).
 - **Rendimiento:** `PERF-01..07` y plan 011 (caché de campos, sesión compartida, tandas,

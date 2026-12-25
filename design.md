@@ -507,7 +507,7 @@ grep -n ':hover' css/*.css | wc -l
 9. ¿Un solo botón de marca? ¿Un solo bloque con degradado?
 10. ¿Los nombres de campo del CRM salen de `docs/comunica/CAMPOS.md`? Si has
     aprendido algo de un campo, apúntalo **ahí** (es el original; la copia de
-    los formularios se sincroniza sola).
+    los formularios se copia a mano: su Action está desactivada).
 
 ---
 

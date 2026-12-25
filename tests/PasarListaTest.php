@@ -622,8 +622,8 @@ final class PasarListaTest extends TestCase
     public function testElNombreDeLaListaLlevaUnSoloApellido()
     {
         $this->assertSame(
-            'Solete Vilarroya',
-            sticpa_pl_short_name('Solete', 'Vilarroya Messguerr')
+            'Solete Valverde',
+            sticpa_pl_short_name('Solete', 'Valverde Mesadoo')
         );
     }
 

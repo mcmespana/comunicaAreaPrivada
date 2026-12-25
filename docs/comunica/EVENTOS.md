@@ -209,15 +209,11 @@ con el nombre exacto que esperaba el código:
 no restringen nada y el área se comporta igual que ayer. Empiezan a hacer efecto
 en cuanto alguien los rellene, evento por evento.
 
-> ⚠️ **PENDIENTE: las claves de los dos desplegables no están confirmadas.**
-> El MCP dice que `ajmcm_dirigido_a_c` y `ajmcm_ambito_c` existen, pero **no
-> devuelve sus opciones**, así que nadie ha comprobado que las claves de Studio
-> sean las que espera §4.1 y §4.2. Y como la API no valida los enum, una clave
-> que no casa **no da ningún error**: el evento se esconde a todo el mundo
-> (perfil) o se trata como local (ámbito), en silencio.
->
-> Es lo primero que hay que cerrar antes de empezar a rellenarlos. Ficha
-> completa del pendiente en [`CAMPOS.md`](CAMPOS.md) § Lo que queda por revisar.
+> ⚠️ **`ajmcm_dirigido_a_c`: el código no casa con la lista del CRM.** Leída en
+> Studio el 08/10/2026, es la de etapa (`MIC`, `COM`, `LC`…) y §4.2 espera
+> perfiles: un evento marcado así se escondería a todos. Está sin resolver.
+> De `ajmcm_ambito_c` está confirmada `local`; la de «nacional», no. Ficha en
+> [`CAMPOS.md`](CAMPOS.md) § Lo que queda por revisar.
 
 ### ✅ `ajmcm_dirigido_a_c` ya es MÚLTIPLE
 
@@ -846,7 +842,7 @@ en el Congreso de Monitores):
 > Lo de abajo (la marca `[insc:…]`) sigue valiendo para las inscripciones sin
 > compromiso. Sin pago ni inscripción, **el formulario ya no deja hacer un
 > donativo suelto**. Todo en `inc/stic-pay-card.php` y en
-> `plans/041-pagos-un-solo-flujo.md`.
+> `plans/archive/041-pagos-un-solo-flujo.md`.
 
 
 Hasta el 29/09 el formulario de pago mandaba a fuego `payment_type = donation` y
