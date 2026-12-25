@@ -40,7 +40,7 @@ El original de cada una es el del área privada, salvo que se diga otra cosa.
 | A quién va dirigido (papel y curso) | `stic-event-audience.php` | `app/profile-events.ts` | | |
 | Monitor solo de grupos que no pasan lista | `sticpa_pl_monitor_fuera_de_pasar_lista()` | `authz/principal.ts` | | |
 | Inscripciones que ya no cuentan | `sticpa_registration_inactive_statuses()` | `app/reg-status.ts` | `event-table.ts` (`REG_GONE`) | |
-| Inscritos que son del equipo | `sticpa_registration_is_team()` | `TEAM_PARTICIPATION` | `event-table.ts` (sin test, ver abajo) | |
+| Inscritos que son del equipo | `sticpa_registration_is_team()` | `TEAM_PARTICIPATION` | `event-table.ts` (`MONITOR_PARTICIPATION`) | |
 | Persona de fuera | `sticpa_ext_is_external()` | `crm/external.ts` | `externals.ts` | |
 | Devuelto que ya se vuelve a cobrar | `sticpa_pay_replaced_ids()` | `app/recharge.ts` | `rechargeMark` (`api/_lib/fields.ts`), que escribe la marca | |
 | IBAN | `sticpa_iban_is_valid()` | `app/iban.ts` | `fees.ts` | `ibanValido` e `isValidIban` (`crm_comunica_script.js`) |
@@ -56,13 +56,9 @@ El original de cada una es el del área privada, salvo que se diga otra cosa.
 ## Diferencias a propósito
 
 - **Tools no mira el papel ni el curso** de un evento: ve a los inscritos, no decide quién puede apuntarse.
-- **Tools reconoce además `drop_out`** como baja. No está en el desplegable del CRM.
+- **Tools reconoce además `drop_out`** como baja. No está en el desplegable del CRM. Lo mismo con
+  `monitor` como papel en un evento.
 - **Una fecha de fin `0000-00-00`** cuenta como vigente en el middleware y como terminada en el PHP. La API no la devuelve
   así; solo se ve en la base.
 - **La vista previa** del formulario de un evento en Tools (`event-form-preview.ts`) copia los textos de
   `stic-formulario-evento.php` y no tiene test común: si cambias un texto allí, cámbialo también en Tools.
-
-## Pendiente
-
-- Quien se inscribe con el papel `equipo` sale con los monitores en el área privada y en la app, y con los participantes en
-  Tools.
