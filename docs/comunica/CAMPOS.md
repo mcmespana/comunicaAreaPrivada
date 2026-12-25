@@ -707,8 +707,8 @@ Es la misma fuente que usa el CRM para sus propios formularios, así que valen.
 - **Volver a cobrarlo** (Comunica Tools, 24/12/2026): se crea otro pago «No remesado» en el mismo compromiso, con
   `[recobro:<id del devuelto>]` en `description`. Con esa marca (en un pago sin anular), el área privada y el middleware dejan de
   pedir el devuelto. No la borres a mano.
-- ⚠️ Al marcar una remesa «Enviada», el CRM pone `paid` **todos** sus recibos, también los ya devueltos: primero «Enviada», luego las
-  devoluciones. Los otros estados vistos: `pending`, `not_remitted`, `remitted`, `paid`, `cancelled`, `rejected_gateway`.
+- ⚠️ Al marcar una remesa «Enviada», el CRM pone `paid` **todos** sus recibos, también los ya devueltos (y los anulados). Desde el
+  CRM: primero «Enviada», luego las devoluciones. «Marcar como enviada» de Comunica Tools los deja como estaban. Los otros estados vistos: `pending`, `not_remitted`, `remitted`, `paid`, `cancelled`, `rejected_gateway`.
 
 #### ⚠️ El CRM crea compromisos SOLO al guardar una inscripción (25/09/2026)
 
@@ -761,10 +761,11 @@ En uso desde octubre de 2026. Campos: `name`, `type` (`direct_debits`), `status`
 fichero SEPA → `sent` «Enviada», a mano), `charge_date`, `bank_account` (desplegable del CRM; guarda el IBAN de la entidad),
 `assigned_user_id`, `log` (avisos de la última generación). Los pagos cuelgan por `stic_payments_stic_remittances`.
 
-Marcar una «Enviada» pone `paid` **todos** sus recibos, también los devueltos.
+Marcar una «Enviada» pone `paid` **todos** sus recibos, también los devueltos y los anulados (lo hace un `before_save`: pasa también
+por la API).
 
-**Comunica Tools** (24/12/2026) solo crea remesas «Abiertas» de la delegación y les añade pagos sin remesar; el fichero y
-«Enviada» se hacen en el CRM. Detalle: `comunicaTools:docs/CUOTAS.md` §Remesas.
+**Comunica Tools** (24/12/2026) crea remesas «Abiertas» de la delegación, les añade pagos sin remesar y las marca «Enviada»
+dejando como estaban los devueltos y anulados (25/12/2026); el fichero se genera en el CRM. Detalle: `comunicaTools:docs/CUOTAS.md` §Remesas.
 
 ### Qué trajo la migración de septiembre de 2026 (y qué no)
 
