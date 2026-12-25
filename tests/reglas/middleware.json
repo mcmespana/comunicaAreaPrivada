@@ -1,0 +1,35 @@
+{
+    "_": "Lo que el plugin sabe pedir al middleware (inc/stic-middleware.php). El middleware tiene que saber dar, como poco, estos campos.",
+    "vinculos": {
+        "Contacts:stic_registrations_contacts": [ "id", "name", "status", "registration_date", "participation_type", "date_entered", "stic_registrations_stic_events_name", "stic_registrations_stic_eventsstic_events_ida", "ajmcm_clase_c", "ajmcm_curso_escolar_c"
+        ],
+        "Contacts:stic_payment_commitments_contacts": [ "id", "name", "description", "amount", "periodicity", "payment_method", "payment_type", "channel", "banking_concept", "first_payment_date", "end_date", "active", "bank_account", "date_entered"
+        ],
+        "Contacts:stic_payment_commitments_contacts_1": [ "id", "name", "description", "amount", "periodicity", "payment_method", "payment_type", "channel", "banking_concept", "first_payment_date", "end_date", "active", "bank_account", "date_entered"
+        ],
+        "Contacts:stic_payments_contacts": [ "id", "name", "amount", "payment_date", "status", "payment_type", "payment_method", "banking_concept", "bank_account", "date_entered", "stic_paymebfe2itments_ida", "description"
+        ],
+        "stic_Payment_Commitments:stic_payments_stic_payment_commitments": [ "id", "name", "amount", "payment_date", "status", "payment_type", "payment_method", "banking_concept", "bank_account", "date_entered", "stic_paymebfe2itments_ida", "description"
+        ],
+        "stic_Payment_Commitments:stic_payment_commitments_stic_registrations": [ "id", "name", "status", "stic_registrations_stic_events_name"
+        ],
+        "stic_Registrations:stic_registrations_stic_events": [ "id", "name", "start_date", "end_date"
+        ],
+        "stic_Registrations:stic_payment_commitments_stic_registrations": [ "id", "name", "description", "amount", "periodicity", "payment_method", "payment_type", "channel", "banking_concept", "first_payment_date", "end_date", "active", "bank_account", "date_entered"
+        ],
+        "stic_Registrations:stic_attendances_stic_registrations": [ "id", "name", "status", "start_date", "duration", "date_entered", "stic_attendances_stic_sessionsstic_sessions_ida", "stic_attendances_stic_sessions_name", "stic_attendances_stic_registrations_name"
+        ],
+        "stic_Events:stic_sessions_stic_events": [ "id", "name", "start_date", "end_date", "date_entered", "stic_sessions_stic_events_name", "stic_sessions_stic_eventsstic_events_ida"
+        ]
+    },
+    "fichas": {
+        "stic_Events": [ "id", "name", "status", "type", "start_date", "end_date", "description", "assigned_user_id", "timetable", "max_attendees", "price", "ajmcm_start_inscripcion_c", "ajmcm_end_inscripcion_c", "ajmcm_etapa_c", "ajmcm_filtro_edades_c", "ajmcm_ambito_c", "ajmcm_lugar_c", "ajmcm_direccion_c", "ajmcm_mapa_c", "ajmcm_dirigido_a_c", "web_publicar_c", "web_url_c", "web_cartel_c", "web_lema_c", "web_slug_c", "ajmcm_fwa_url_c", "ajmcm_pregunta_1_c", "ajmcm_pregunta_2_c", "ajmcm_ocultar_area_c", "ajmcm_modo_respuesta_c", "ajmcm_delegaciones_c", "web_cuerpo_html_c"
+        ],
+        "stic_Registrations": [ "id", "name", "status", "registration_date", "participation_type", "date_entered", "attendees", "attendance_percentage", "attended_hours", "special_needs", "special_needs_description", "stic_registrations_stic_events_name", "stic_registrations_stic_eventsstic_events_ida", "ajmcm_clase_c", "ajmcm_curso_escolar_c", "ajmcm_registration_amount_c", "ajmcm_convivencia_c", "ajmcm_convivencia_fecha_c", "ajmcm_convivencia_precio_c", "ajmcm_tutor1_firstname_c", "ajmcm_tutor1_lastname_c", "ajmcm_tutor1_relationship_c", "ajmcm_tutor1_phone_c", "ajmcm_tutor1_email_c", "ajmcm_tutor2_firstname_c", "ajmcm_tutor2_lastname_c", "ajmcm_tutor2_relationship_c", "ajmcm_tutor2_phone_c", "ajmcm_tutor2_email_c", "ajmcm_respuesta_1_c", "ajmcm_respuesta_2_c"
+        ],
+        "stic_Payments": [ "id", "name", "amount", "payment_date", "status", "payment_type", "payment_method", "banking_concept", "bank_account", "transaction_code", "rejection_date", "sepa_rejected_reason", "c19_rejected_reason", "gateway_rejection_reason", "in_kind_description", "assigned_user_id", "date_entered", "stic_paymebfe2itments_ida", "description"
+        ],
+        "stic_Payment_Commitments": [ "id", "name", "description", "amount", "periodicity", "payment_method", "payment_type", "channel", "banking_concept", "first_payment_date", "end_date", "active", "bank_account", "signature_date", "annualized_fee", "paid_annualized_fee", "pending_annualized_fee", "card_expiry_date", "in_kind_donation", "destination", "assigned_user_id", "date_entered", "stic_payment_commitments_contacts_name", "stic_payment_commitments_contactscontacts_ida"
+        ]
+    }
+}
