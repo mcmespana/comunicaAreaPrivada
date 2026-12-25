@@ -194,13 +194,13 @@ y muestra el
 | `inc/stic-class-6.php` | **Cliente de la API REST del CRM** (`SugarRestApiCall`): login, `get_entry_list`, `set_entry`, relaciones, documentos, imágenes… Todo el diálogo con Sinergia pasa por aquí. |
 | `inc/stic-action.php` | **Controladores de acciones POST** (`admin_post_*`): procesan el envío de formularios (perfil, documentos, pagos, inscripciones, cambio de contraseña, signup, etc.). Reciben datos del navegador y llaman a `set_entry` para guardarlos en el CRM. |
 | `inc/stic-formController.php` | **Motor de formularios** (`makeForm` / `renderField`): convierte una definición de campos PHP en HTML, mezclando con la definición de campos que da el CRM. |
-| `inc/stic-listController.php` | Motor de listados (tablas de registros). |
+| `inc/stic-listController.php` | El mensaje de «borrado» de los listados (el motor de tablas está archivado). |
 | `inc/stic-formatter.php` | Formateadores de valores (fechas, moneda…). |
 | `inc/stic-script-vars.php` | Variables que se pasan al JavaScript del front. |
 | `menu.php` | **Define el menú del área privada** (qué secciones ve el socio). Se activan/desactivan descomentando líneas en `getSticMenuElements()`. |
 | `pages/` | **Una vista por pantalla.** `list_*` = listados, `single_*` = formularios de un registro. Cada archivo declara qué campos mostrar. |
 | `css/` | Estilos (ver sección 6). |
-| `js/` | Librerías front: FullCalendar (calendario), Selectize (multiselects), DataTables (tablas), utilidades propias. |
+| `js/` | Librerías front: FullCalendar (calendario), Selectize (multiselects), utilidades propias. |
 | `languages/` | Traducciones (text domain `sticpa`): catalán, español. |
 
 ### Cómo se monta una página en pantalla
@@ -291,7 +291,7 @@ El motor (`getFieldHtml` en `inc/stic-formController.php`) entiende, entre otros
   WordPress clásico, sin framework). API de WordPress (`add_action`, `add_shortcode`,
   `get_option`, `wp_redirect`, `__()` para traducciones…).
 - **Frontend:** **HTML** generado desde PHP + **CSS** + **JavaScript/jQuery**. Librerías
-  incluidas: FullCalendar, DataTables, Selectize.
+  incluidas: FullCalendar, Selectize.
 - **Datos:** **API REST JSON** de SuiteCRM/SugarCRM vía cURL.
 - **i18n:** ficheros `.po`/`.mo` en `languages/` (gettext), text domain `sticpa`.
 

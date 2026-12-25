@@ -13,7 +13,30 @@
 - **Category**: perf / tech-debt / ui
 - **Planned at**: commit `c2d7cff`, 2026-07-19
 
-## Estado de ejecución (actualizado 2026-07-22)
+## Estado de ejecución (actualizado 2026-12-25)
+
+**HECHO** hasta donde compensa. De 1.063 `!important` propios a **826** (−22 %), con 0 diferencias.
+
+- Fuera el listado de tablas (`makeList` + DataTables), que ninguna pantalla usaba ya: archivado en
+  `css/archivo/`, `js/archivo/` e `inc/archivo/`, no borrado. Era justo lo que en julio no se dejaba tocar.
+- Fuera ~200 declaraciones que siempre perdían contra otra (aquí entra la A11Y-5 del plan 042).
+- Fuera 147 `!important` que no ganaban a nadie.
+- Índice en la cabecera de `custom-style.css` y tope por hoja en `tests/CssImportantTest.php`.
+
+**El 40 % de los «Done criteria» no se alcanza, a propósito**: los que quedan ganan casi todos a Astra
+(`button:focus`, `input[type=button]`, `.entry-content a`), a Elementor, que carga después, a las
+librerías o a estilos en línea. Quitarlos cambia la pantalla. Lo siguiente, si algún día hace falta, sería
+bajar la especificidad de los botones y campos de `stic-base.css` (`:is(.stic-tab-content, …) :is(input…)`,
+que por sí solos obligan a unos 60), pero se midió y casi todas esas reglas ganan también al tema.
+
+**Cómo se comprobó** (sirve para la próxima): un `!important` se quita solo si, frente a *toda* regla que
+pueda tocar el mismo elemento (plugin, tema, Elementor, librerías, estilos en línea), sigue ganando la misma.
+Y después, en Chromium, se comparan los estilos calculados de antes y después de 178 trozos de pantalla (los
+que pintan los tests y `tests/manual`) más un ejemplo por selector: 172 propiedades, claro y oscuro, de 375 a
+1280 px, en reposo, `:hover`, `:focus` y `:active`. 1,2 millones de comparaciones, 0 distintas. El navegador
+cazó 16 que el cálculo daba por buenos (el menú activo): **hacen falta los dos pasos**.
+
+### Lo que se probó en julio (histórico)
 
 - **Fase 1: HECHA y en producción.** Un solo `:root` (en `custom-style.css §1`); `stic-base.css` ya
   no define tokens. Verificado sin `var()` huérfanos y llaves balanceadas.

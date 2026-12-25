@@ -122,7 +122,6 @@ editan `--primary-*` y `--secondary-*`.**
 | Tarjetas de opción (radio) | `.stic-option-grid`, `.stic-option-card` | §31 CSS · ver `single_stic_comunica_monitor.php` |
 | Selección de participante | `.stic-profiles-grid`, `.stic-profile-card` | §32 CSS · `pages/single_stic_profile_selection.php` |
 | **Ficha de registro (LA unidad de registro)** | `.stic-rec-*` — tarjeta, rejilla, cápsula, chip con tono, importe, acción rápida, ficha con cabecera, barra de progreso y avisos | §49 + §56 CSS · **`inc/stic-record-view.php`** |
-| Listados como tarjetas (genérico, en retirada) | `.stic-table-responsive`, `.stic-cell-title` | §22 CSS · `inc/stic-listController.php` |
 | Dropzone de archivos | `input[type=file]` + badge `.stic-file-uploaded-badge` | §26 CSS |
 | Toggle Sí/No (checkbox) | `input[type=checkbox]` estilizado como switch | §25 CSS |
 | Modal de confirmación | `.stic-modal-*` | §53 CSS · `js/stic-utils.js::confirmDelete` |
@@ -497,7 +496,9 @@ Archivar bien son cuatro cosas, y las cuatro las fija `tests/ArchivoTest.php`:
 - ❌ Colores hex nuevos fuera de los tokens (§1 para el claro, §44 para el oscuro).
 - ❌ Colores dentro de un atributo `style=` (imposible de tematizar; usa una clase).
 - ❌ Selectores globales sin acotar (`button {…}`, `input {…}`).
-- ❌ `!important` nuevo salvo para ganar a estilos del tema WP (documenta por qué).
+- ❌ `!important` nuevo salvo para ganar a estilos del tema WP, a Elementor o a una
+  librería (documenta a cuál). Para pisar a `stic-base.css` basta con ir después.
+  `tests/CssImportantTest.php` tiene un tope por hoja que solo baja.
 - ❌ Librerías de UI externas (todo es CSS/JS propio y ligero).
 - ❌ Texto hardcodeado sin `__()`.
 - ❌ Ocultar el botón Guardar bajo el teclado móvil (la botonera es sticky, §28).
@@ -616,8 +617,8 @@ antes y después, no a ojo.
 ### 11.2 UN solo lenguaje para "un registro" (la tarjeta)
 
 Todo lo que sea un registro — un evento, una inscripción, una sesión, un
-documento — se pinta **igual**, venga del renderizador genérico
-(`makeList`, `inc/stic-listController.php`) o de uno propio
+documento — se pinta **igual**, venga de la ficha común
+(`sticpa_record_*`, `inc/stic-record-view.php`) o de un listado propio
 (`sticpa_events_list_html`, `inc/stic-events.php`):
 
 ```
@@ -638,7 +639,7 @@ Reglas:
 - **Fechas en lenguaje humano**, nunca `01/07/2026 – 01/07/2026`. Un evento de
   un día dice "5 de mayo de 2026"; uno del mismo mes, "del 1 al 10 de julio de
   2026" (ver `sticpa_event_date_line()`).
-- **El estado es un chip** (`.stic-chip`), no una fila "ESTADO: valor".
+- **El estado es un chip** (`.stic-rec-chip`), no una fila "ESTADO: valor".
 - **La barra de acciones va al pie**, separada por una línea y sobre
   `--surface-2`. La **primera** acción es la principal (`--primary`, degradado
   de marca); las demás, `--ghost`. Nunca dos botones de marca en la misma fila.

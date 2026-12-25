@@ -125,8 +125,6 @@ function sticpa_current_internal_page()
  * MAPA DE LIBRERÍAS POR PÁGINA (plan 010) — al añadir una página que use una
  * lib pesada hay que añadirla aquí:
  *   · FullCalendar (+locale)  → solo single_stic_activities_calendar.
- *   · DataTables (JS; el CSS vendorizado se encola en
- *     sugar_crm_portal_style_and_script) → solo páginas list_*.
  *   · Selectize (multiselect) → páginas de formulario single_* (los multienum
  *     pueden venir de la definición del CRM sin declararse en la página, así
  *     que se es conservador: TODAS las single_* menos el calendario).
@@ -134,13 +132,12 @@ function sticpa_current_internal_page()
  *     profile, payments, payment_commitments).
  *   · stic-cropper → solo páginas con input de archivo (documents,
  *     comunica_monitor, comunica_perfil, profile).
- *   · stic-utils / stic-ui / stic-init → SIEMPRE (propios, ligeros).
+ *   · stic-utils / stic-ui → SIEMPRE (propios, ligeros); stic-init, solo el calendario.
  * Sin ?internalpage (home/login/selección de perfil) no se carga ninguna pesada.
  */
 function dcms_insertar_js()
 {
     $page = sticpa_current_internal_page();
-    $isList = strpos($page, 'list_') === 0;
     $isCalendar = ($page === 'single_stic_activities_calendar');
     $isPasarLista = function_exists('sticpa_es_pantalla_pl') && sticpa_es_pantalla_pl($page);
     $isSingleForm = (strpos($page, 'single_') === 0) && !$isCalendar && !$isPasarLista;
@@ -215,19 +212,10 @@ function dcms_insertar_js()
         wp_register_script('multiselect', plugin_dir_url(__FILE__) . 'js/selectize.min.js', array('jquery'), '1', true);
         wp_enqueue_script('multiselect');
     }
-    // DataTables se REGISTRA pero no se carga (plan 031). Ningún listado la usa
-    // ya —todos se pintan con tarjetas propias— y eran 90 KB de JS más su CSS
-    // en cada toque de un listado. Si algún día vuelve a usarse makeList(), la
-    // carga ella misma (inc/stic-listController.php).
-    wp_register_script('datatables', plugin_dir_url(__FILE__) . 'js/jquery.dataTables.min.js', array('jquery'), '1', true);
-    // Init dirigida por data-* (plan 021): lee data-dt-settings / data-fc-settings
-    // y arranca DataTables/FullCalendar sin <script> inline en el body.
-    if ($isList || $isCalendar) {
-        $initDeps = array('jquery', 'sugarcrm-own');
-        if ($isCalendar) {
-            $initDeps[] = 'fullcalendar';
-        }
-        wp_register_script('stic-init', plugin_dir_url(__FILE__) . 'js/stic-init.js', $initDeps, $jsver('js/stic-init.js'), true);
+    // Init dirigida por data-* (plan 021): lee data-fc-settings
+    // y arranca FullCalendar sin <script> inline en el body.
+    if ($isCalendar) {
+        wp_register_script('stic-init', plugin_dir_url(__FILE__) . 'js/stic-init.js', array('jquery', 'sugarcrm-own', 'fullcalendar'), $jsver('js/stic-init.js'), true);
         wp_enqueue_script('stic-init');
     }
 }
@@ -1480,9 +1468,6 @@ function sugar_crm_portal_style_and_script()
         if ($page === 'single_stic_activities_calendar') {
             wp_enqueue_style('fullcalendar', plugins_url('js/fullcalendar/lib/main.min.css', __FILE__), array(), $ver('js/fullcalendar/lib/main.min.css'));
         }
-        // CSS de DataTables vendorizado (plan 010): registrado, no cargado. Lo
-        // pide makeList() si se vuelve a usar (plan 031).
-        wp_register_style('stic-datatables', plugins_url('css/vendor/jquery.dataTables.min.css', __FILE__), array('stic-base'), $ver('css/vendor/jquery.dataTables.min.css'));
         // custom-style.css is loaded LAST on purpose so it can override/enhance everything above
         wp_enqueue_style('custom-style', plugins_url('css/custom-style.css', __FILE__), array('stic-base'), $ver('css/custom-style.css'));
         // Pasar Lista va DESPUÉS de custom-style porque usa sus tokens (§1) y
