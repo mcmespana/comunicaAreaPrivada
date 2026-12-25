@@ -3,12 +3,12 @@
 **Si te dicen «sigue con el área privada», es esto.** Hazlo de arriba abajo,
 sin preguntar lo que ya está decidido aquí. Cada fila es autocontenida.
 
-Sale del plan 042 (`plans/042-pulido-integral/`): las respuestas del propietario
+Sale del plan 042 (`plans/archive/042-pulido-integral/`): las respuestas del propietario
 en el artefacto de decisiones (https://claude.ai/artifact/9yedWCTkDD2XdxgUTpWfLA,
 colección `decisiones` de su base de datos; se pueden releer con la
 herramienta de datos del artefacto). Las auditorías con el detalle de cada
 hallazgo (problema, evidencia fichero:línea, propuesta) están en
-`plans/042-pulido-integral/auditoria-*.md`.
+`plans/archive/042-pulido-integral/auditoria-*.md`.
 
 ---
 
@@ -65,7 +65,7 @@ Pidió que se le recordara **en cuanto esté desplegado**. Dónde mirarlo:
 > producción, y el lado de la app de «Las flechas de la app» (abajo).
 
 ### 1. CAR-1 — Para el equipo, sus herramientas primero (S) — ✅ HECHA 11/10/2026 (`91566b9`)
-Detalle: `plans/042-pulido-integral/auditoria-carcasa.md` CAR-1, opción A. Para
+Detalle: `plans/archive/042-pulido-integral/auditoria-carcasa.md` CAR-1, opción A. Para
 quien es del equipo (`sticpa_equipo_es_del_equipo()`), el bloque del equipo va
 primero en el menú (`getSticMenuElements()` en `menu.php`), en la barra de
 escritorio (`sticpa_nav_layout()`) y en la portada (`pages/single_stic_home.php`,
@@ -141,7 +141,7 @@ en `tests/CosteLlamadasTest.php`). Si `ajmcm_datossalud_c` es «No», no pintar 
 marca de salud. Sobria: nada de filas de emojis (design.md §8).
 
 ### 10. Después de desplegar: las pruebas en producción
-La lista está en `plans/042-pulido-integral/README.md` «Para comprobar en
+La lista está en `plans/archive/042-pulido-integral/README.md` «Para comprobar en
 producción»: pago con tarjeta, la app en un iPhone (zona segura, barra de
 guardar, «volver»), subir un documento, una familia con varios hijos por el
 enlace de un evento, pasar lista en un evento (con y sin sesiones, y en modo
@@ -153,10 +153,8 @@ avión) y la cabecera `Server-Timing`.
 
 En Pasar Lista, dentro de MCM App, la cápsula atrás/adelante de la app y la
 barra de guardar quedaban una encima de otra. **Lado área: hecho** (`sticpa:barra`,
-CONTRATO-APP-WEBVIEW.md §4.b). **Lado app (`mcmespana/mcmapp`): pendiente**:
-escuchar `sticpa:barra` en `ComunicaScreen.tsx`, esconder `WebViewNavControls`
-con `abajo: true` y poner en `<html>` la clase `sticpa-app-sin-flechas` y
-`--stic-app-tabbar`. Mientras no esté, todo sigue como hoy.
+CONTRATO-APP-WEBVIEW.md §4.b). **Lado app (`mcmespana/mcmapp`): hecho** en
+`ComunicaScreen.tsx` (y la WebView está deprecada desde el 14/11/2026).
 
 ## Para más adelante (decidido «sí, pero no ahora»)
 

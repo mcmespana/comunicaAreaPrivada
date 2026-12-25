@@ -89,14 +89,9 @@
 >
 > ## Este fichero es EL ORIGINAL. No hay otro.
 >
-> `comunicaFormularios/CAMPOS.md` y `comunicaTools/docs/crm/CAMPOS.md` son **copias**
-> de este fichero. Las Actions que las traían están desactivadas (13/12/2026): al
-> cambiar esto, cópialo allí en la misma tanda. No edites las copias.
->
-> **Todo cambio de campos del CRM se hace AQUÍ**.
-> (Por no copiarlo, las copias llegaron a pasar meses
-> divergiendo: los tres campos `stic_`, `phone_mobile`, `do_not_call` y los dos
-> módulos nuevos existían solo en esta.)
+> Las de comunicaFormularios y Comunica Tools (`docs/crm/`) son **copias**. No se editan
+> allí: todo cambio se hace AQUÍ y se copia el fichero a mano (la Action que lo hacía
+> está desactivada desde el 13/12/2026).
 
 ## ⏳ Lo que queda por revisar (anotado el 19/09/2026)
 
@@ -137,7 +132,11 @@ usa la misma lista que la etapa, `ajmcm_etapa_c_list`:
 llevaban `^participante_mic_com^`, una clave del tipo de relación que **no está en
 esta lista**, y el texto de abajo decía que el vocabulario era el de
 `relationship_type`. Si el campo cambió de lista, esos valores ya no son
-seleccionables; si no, hay que mirar los datos. **Sin resolver.**
+seleccionables; si no, hay que mirar los datos.
+
+**Los datos, el 25/12/2026**: de 16 eventos, 11 lo llevan relleno y todos con claves de
+esta casa (`grupo`, `monitor`, `participante_mic_com`), las que espera el código. Ninguno
+usa una clave de etapa. Falta mirar en Studio qué lista tiene puesta el campo.
 
 ⚠️ **El código no casa con esta lista.** El mapa de
 `sticpa_event_audience_perfil_map()` espera `grupo`, `monitor`,
@@ -341,7 +340,7 @@ entonces, este es el sitio.*
 
 - `ajmcm_iban_c` — IBAN (`varchar`, 34)
   - 34 es el largo del IBAN más largo que existe (Malta), así que cabe cualquiera.
-  - Se guarda **sin espacios** (así llegó la migración: `ES9300494898982516218644`).
+  - Se guarda **sin espacios** (así llegó la migración: `ES6899990000901234567890`).
     Quien lo enseñe que lo agrupe de cuatro en cuatro al pintarlo, no al guardarlo.
   - ⚠️ **No se pinta entero en pantalla.** El área privada lo enmascara a cuatro
     y cuatro (`sticpa_payment_mask_account()`); los formularios públicos hacen lo
@@ -541,7 +540,7 @@ stic_personal_environment_contacts_1   → lado B → EL FAMILIAR (la madre, el 
 **`relationship_type` describe al lado B respecto del lado A.** Un registro con
 `mother` significa «el del lado B es la madre del lado A», nunca al revés.
 Comprobado sobre los dos registros reales que hay en el CRM: el que lleva
-`mother` se llama «Sol Meseguer - Madre - Solete Vilarroya Messguer», y Sol
+`mother` se llama «Sol Mesado - Madre - Solete Valverde Mesadop», y Sol
 —la madre— está en `contacts_1`.
 
 Ponerlo al revés no da error: crea una relación que dice que la niña es la

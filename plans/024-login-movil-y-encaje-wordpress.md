@@ -1,6 +1,6 @@
 # 024 — Login compacto en móvil + encaje visual con WordPress
 
-**Estado:** TODO · **Prioridad:** P2 · **Esfuerzo:** M · **Depende de:** —
+**Estado:** PARCIAL (A, el login, hecho en el plan 026; queda B) · **Prioridad:** P2 · **Esfuerzo:** M · **Depende de:** —
 
 Dos encargos anotados el 2026-08-07 mientras se trabajaba en la home móvil, el
 selector de participante y los eventos (planes 023 y siguientes). Van juntos

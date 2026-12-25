@@ -51,9 +51,9 @@ $ficha = sticpa_registration_detail_html(sticpa_registration_view_model(nvl(arra
   'ajmcm_clase_c'=>'Grupo Los Peques','ajmcm_curso_escolar_c'=>'2025/2026',
   'participation_type'=>'participant','ajmcm_registration_amount_c'=>'285.00','attendees'=>'1',
   'special_needs_description'=>'Alergia a los frutos secos. Lleva autoinyector en la mochila.',
-  'ajmcm_tutor1_firstname_c'=>'Marta','ajmcm_tutor1_lastname_c'=>'Messeguer Ruiz',
+  'ajmcm_tutor1_firstname_c'=>'Marta','ajmcm_tutor1_lastname_c'=>'Mesado Ruiz',
   'ajmcm_tutor1_relationship_c'=>'madre','ajmcm_tutor1_phone_c'=>'600 333 444','ajmcm_tutor1_email_c'=>'marta@example.org',
-  'ajmcm_tutor2_firstname_c'=>'Luis','ajmcm_tutor2_lastname_c'=>'Vilarroya',
+  'ajmcm_tutor2_firstname_c'=>'Luis','ajmcm_tutor2_lastname_c'=>'Valverde',
   'ajmcm_tutor2_relationship_c'=>'padre','ajmcm_tutor2_phone_c'=>'600 555 666',
 )), sticpa_registration_event_index()), $def);
 

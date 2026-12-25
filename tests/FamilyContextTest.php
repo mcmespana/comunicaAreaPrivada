@@ -64,7 +64,7 @@ class FamilyContextTest extends TestCase
     private function sesionFamiliar($rol = '')
     {
         $_SESSION['scp_user_id'] = 'f1';
-        $_SESSION['scp_user_contact_name'] = 'Messeguer, Marta';
+        $_SESSION['scp_user_contact_name'] = 'Mesado, Marta';
         $_SESSION['scp_user_adult'] = false;
         $_SESSION['scp_role'] = $rol;
         $_SESSION['scp_role_resolved'] = true;
@@ -321,7 +321,7 @@ class FamilyContextTest extends TestCase
         // cargador cuando no hay CRM.
         $this->assertArrayNotHasKey('scp_available_profiles', $_SESSION);
         $GLOBALS['__stic_filters']['sticpa_familia_participants'] = array(
-            array('id' => 'solete', 'name' => 'Messeguer, Solete'),
+            array('id' => 'solete', 'name' => 'Mesado, Solete'),
         );
 
         $this->assertSame('single_stic_home', sticpa_landing_page(null));
@@ -350,7 +350,7 @@ class FamilyContextTest extends TestCase
         // Y en cuanto haya participantes —da igual por dónde lleguen— se
         // guardan y ya no se vuelve a preguntar.
         $GLOBALS['__stic_filters']['sticpa_familia_participants'] = array(
-            array('id' => 'solete', 'name' => 'Messeguer, Solete'),
+            array('id' => 'solete', 'name' => 'Mesado, Solete'),
         );
         $this->assertCount(1, sticpa_load_family_participants(null));
         $this->assertArrayHasKey('scp_available_profiles', $_SESSION);
@@ -368,7 +368,7 @@ class FamilyContextTest extends TestCase
     {
         $this->sesionFamiliar();
         $GLOBALS['__stic_filters']['sticpa_familia_participants'] = array(
-            array('id' => 'solete', 'name' => 'Messeguer, Solete'),
+            array('id' => 'solete', 'name' => 'Mesado, Solete'),
         );
 
         // NO se llama a sticpa_landing_page(): se simula que la URL traía ya
@@ -394,8 +394,8 @@ class FamilyContextTest extends TestCase
     {
         $this->sesionFamiliar();
         $GLOBALS['__stic_filters']['sticpa_familia_participants'] = array(
-            array('id' => 'lucia', 'name' => 'Messeguer, Lucía'),
-            array('id' => 'martin', 'name' => 'Messeguer, Martín'),
+            array('id' => 'lucia', 'name' => 'Mesado, Lucía'),
+            array('id' => 'martin', 'name' => 'Mesado, Martín'),
         );
 
         // La URL traía ?internalpage=single_stic_events&action=detail&id=…
@@ -441,7 +441,7 @@ class FamilyContextTest extends TestCase
     {
         $this->sesionFamiliar();
         $GLOBALS['__stic_filters']['sticpa_familia_participants'] = array(
-            array('id' => 'solete', 'name' => 'Messeguer, Solete'),
+            array('id' => 'solete', 'name' => 'Mesado, Solete'),
         );
         sticpa_bootstrap_family(null);
         $this->assertFalse(sticpa_family_must_choose_first('single_stic_events'), 'Un hijo: se eligió solo');
@@ -497,15 +497,15 @@ class FamilyContextTest extends TestCase
     {
         $_SESSION = array(
             'scp_user_id' => 'lucia',
-            'scp_user_contact_name' => 'Messeguer, Lucía',
+            'scp_user_contact_name' => 'Mesado, Lucía',
             'scp_user_adult' => false,
             'scp_tutor_user_id' => 'f1',
-            'scp_tutor_user_contact_name' => 'Messeguer, Marta',
+            'scp_tutor_user_contact_name' => 'Mesado, Marta',
             'scp_tutor_is_user' => false,
             'scp_tutor_es_miembro' => false,
             'scp_available_profiles' => array(
-                array('id' => 'lucia', 'name' => 'Messeguer, Lucía'),
-                array('id' => 'martin', 'name' => 'Messeguer, Martín'),
+                array('id' => 'lucia', 'name' => 'Mesado, Lucía'),
+                array('id' => 'martin', 'name' => 'Mesado, Martín'),
             ),
         );
     }
@@ -639,19 +639,19 @@ class FamilyContextTest extends TestCase
     /**
      * La tarjeta de persona (plan 042, FAM-a11): la misma en la selección y en
      * la portada del familiar, con el nombre corto de la barra («Lucía
-     * Messeguer», no «Messeguer Villarroya, Lucía») y sin etiqueta que no
+     * Mesado», no «Mesado Valverde, Lucía») y sin etiqueta que no
      * distinga nada.
      */
     public function testLaTarjetaDePersonaUsaElNombreCortoYNoInventaEtiqueta()
     {
         require_once __DIR__ . '/../menu.php';
-        $html = sticpa_profile_card_html('/x', 'Messeguer Villarroya, Lucía', '', 'Elegir');
-        $this->assertStringContainsString('>Lucía Messeguer<', $html);
-        $this->assertStringContainsString("title='Messeguer Villarroya, Lucía'", $html);
+        $html = sticpa_profile_card_html('/x', 'Mesado Valverde, Lucía', '', 'Elegir');
+        $this->assertStringContainsString('>Lucía Mesado<', $html);
+        $this->assertStringContainsString("title='Mesado Valverde, Lucía'", $html);
         $this->assertStringNotContainsString('stic-profile-tag', $html);
         $this->assertStringContainsString('>L<', $html, 'La inicial es la del nombre de pila');
 
-        $html = sticpa_profile_card_html('/x', 'Villarroya Gil, Marta', 'Yo', 'Entrar', 'stic-profile-card--self is-active');
+        $html = sticpa_profile_card_html('/x', 'Valverde Gil, Marta', 'Yo', 'Entrar', 'stic-profile-card--self is-active');
         $this->assertStringContainsString("class='stic-profile-card stic-profile-card--self is-active'", $html);
         $this->assertStringContainsString("<span class='stic-profile-tag'>Yo</span>", $html);
     }
@@ -664,7 +664,7 @@ class FamilyContextTest extends TestCase
     {
         $this->sesionFamiliar();
         $GLOBALS['__stic_filters']['sticpa_familia_participants'] = array(
-            array('id' => 'solete', 'name' => 'Messeguer, Solete'),
+            array('id' => 'solete', 'name' => 'Mesado, Solete'),
         );
 
         // Ha elegido verse a SÍ MISMA en el selector.
@@ -727,7 +727,7 @@ class FamilyContextTest extends TestCase
     }
 
     /**
-     * El caso real de Sol Messeguer, tal y como viene del CRM: madre de Solete
+     * El caso real de Sol Mesado, tal y como viene del CRM: madre de Solete
      * desde el 09/07/2026, sin fecha de fin.
      */
     public function testLaRelacionRealDeSolSigueViva()

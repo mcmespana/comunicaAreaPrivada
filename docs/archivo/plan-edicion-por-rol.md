@@ -11,13 +11,13 @@
 ## Contexto
 
 - El plugin es una **fachada** sobre SinergiaCRM (SuiteCRM) vía API REST v4.1. No guarda
-  usuarios; todo vive en el CRM. Detalle en [`README.md`](README.md).
+  usuarios; todo vive en el CRM. Detalle en [`README.md`](../../README.md).
 - Los formularios originales de Comunica (alta de laicos/monitores, subida de foto y
   documentos) viven en el repo `mcmFormulariosComunica`. Migramos esa funcionalidad de
   **edición** al plugin, reusando su motor (`makeForm`, sesión, login).
-- Catálogo de campos del CRM Comunica: [`docs/comunica/CAMPOS.md`](docs/comunica/CAMPOS.md).
+- Catálogo de campos del CRM Comunica: [`docs/comunica/CAMPOS.md`](../comunica/CAMPOS.md).
 - Notas técnicas de la API (subida de documentos, `set_document_revision`, etc.):
-  [`docs/comunica/AGENTS-comunica.md`](docs/comunica/AGENTS-comunica.md).
+  [`docs/comunica/AGENTS-comunica.md`](AGENTS-formularios-antiguo.md).
 - Ejemplos de API (no copiados, referencia): `mcmFormulariosComunica/ejemplos_api_sinergiaCRM/`.
 
 ## Decisiones tomadas
@@ -42,7 +42,7 @@
       (lista `stic_contacts_relationships_types_list`; labels: Monitor/a, Grupo COM-LC, Socio AJ)
 - [x] Implementado `sticpa_get_comunica_role()` + `sticpa_store_comunica_role()` + filtros
       (`sticpa_comunica_role`, `sticpa_comunica_role_map`) en
-      [`inc/stic-comunica-roles.php`](inc/stic-comunica-roles.php). Detección **tolerante**
+      [`inc/stic-comunica-roles.php`](../../inc/stic-comunica-roles.php). Detección **tolerante**
       (subcadena), prioridad **monitor > laico**, ampliable
 - [x] `$_SESSION['scp_role']` se setea en login mágico/token (`sticpa_establish_session`) y
       clásico (`sugar_crm_portal_check_user_and_login`)
@@ -51,22 +51,22 @@
       el CRM: credenciales `api_user` del `crm_proxy.php` están caducadas → `Invalid Login`)
 
 ### Fase 2 — Dispatcher de pantallas por rol · ✅
-- [x] `getSticMenuElements()` ([`menu.php`](menu.php)) condicional por `sticpa_get_comunica_role()`
+- [x] `getSticMenuElements()` ([`menu.php`](../../menu.php)) condicional por `sticpa_get_comunica_role()`
       (perfil común + monitor **o** laico). Menú genérico antiguo conservado como referencia
       (tras un `return`, inactivo). Default landing = `single_stic_comunica_perfil`
 - [x] Iconos + descripción de las 3 secciones en `sticpa_section_meta()`
-      ([`sinergiacrm-private-area.php`](sinergiacrm-private-area.php)). El dashboard
-      [`single_stic_home.php`](pages/single_stic_home.php) genera las tarjetas solo
+      ([`sinergiacrm-private-area.php`](../../sinergiacrm-private-area.php)). El dashboard
+      [`single_stic_home.php`](../../pages/single_stic_home.php) genera las tarjetas solo
 
 ### Fase 3 — Páginas de edición (motor del plugin) · ✅
-- [x] [`pages/single_stic_comunica_perfil.php`](pages/single_stic_comunica_perfil.php) — identidad
+- [x] [`pages/single_stic_comunica_perfil.php`](../../pages/single_stic_comunica_perfil.php) — identidad
       (readonly), contacto, foto, dirección, RGPD
-- [x] [`pages/single_stic_comunica_laico.php`](pages/single_stic_comunica_laico.php) — etapa, COM,
+- [x] [`pages/single_stic_comunica_laico.php`](../../pages/single_stic_comunica_laico.php) — etapa, COM,
       pañuelo, talla, grupo, MCM local, asamblea
-- [x] [`pages/single_stic_comunica_monitor.php`](pages/single_stic_comunica_monitor.php) —
+- [x] [`pages/single_stic_comunica_monitor.php`](../../pages/single_stic_comunica_monitor.php) —
       trayectoria, formación, voluntariado, legal, subida de certificados (MAT/DAT/DS/otros)
 - [x] Handler compartido `prefix_comunica_save_contact()` + `comunica_upload_certificate()`
-      en [`inc/stic-action.php`](inc/stic-action.php). Foto vía `upload_file_to_record`;
+      en [`inc/stic-action.php`](../../inc/stic-action.php). Foto vía `upload_file_to_record`;
       certificados vía `set_entry(Documents)` + `set_relationship` + `set_document_revision` + flag.
       Seguridad: el `id` se toma de la **sesión**, nunca del request
 
@@ -76,7 +76,7 @@
 
 ### Fase 5 — Pruebas (deploy) · ⬜ pendiente del usuario
 - [ ] Subir y probar con un login real (magic link). Verificar:
-  - rol detectado (monitor con DNI 20905896T → debe salir **Monitor**)
+  - rol detectado (monitor con DNI de prueba → debe salir **Monitor**)
   - guardado de campos en cada pantalla
   - subida de foto y de certificados (que crean Documento y marcan el flag)
 
@@ -85,7 +85,7 @@
 ## Email del enlace mágico
 
 - [x] **URL absoluta**: usaba `REQUEST_URI` (relativa) → enlace inservible. Ahora base =
-      `sticpa_scp_area_url` o `home_url($path)`. [`stic-action.php`](inc/stic-action.php)
+      `sticpa_scp_area_url` o `home_url($path)`. [`stic-action.php`](../../inc/stic-action.php)
 - [x] **Email HTML branded** (mobile-first, colores MCM) con botón "Acceder a mi área privada"
       hiperenlazado + enlace de respaldo. Helper `sticpa_magic_email_html()`
 - [x] **En español** (era deploy viejo en inglés)
@@ -105,7 +105,7 @@
 - **Iteración tras deploy bueno:** (a) chip "Perfil detectado" reubicado **arriba-derecha** del
   hero; (b) **datos agrupados en tarjetas por sección** (form más cómodo); (c) **listados
   (Eventos/Documentos/…) renderizados como TARJETAS** en vez de tabla: `data-label` por celda en
-  [`stic-listController.php`](inc/stic-listController.php) + CSS sección 22 (cabeceras ocultas,
+  [`stic-listController.php`](../../inc/stic-listController.php) + CSS sección 22 (cabeceras ocultas,
   cada fila = tarjeta, acciones como botones, 2 por fila en escritorio). DataTables sigue dando
   buscador/paginación.
 - **Pulido extra (sección 23 CSS):** botonera de formulario (Atrás/Guardar) en fila con
@@ -119,8 +119,8 @@
   el CSS del plugin usaba **selectores globales** (`*{margin:0}`, `body`, `button`, `input`,
   `table`, `thead`…) que se aplicaban a TODA la página, no solo al área privada.
 - **Arreglo:** acotados a `.stic-container` / `.stic-tab-content` / `.stic-auth-shell` en
-  [`css/custom-style.css`](css/custom-style.css) (secciones 10-13) y en
-  [`css/stic-base.css`](css/stic-base.css) (capa base consolidada por UI-15: ex `stic-style` +
+  [`css/custom-style.css`](../../css/custom-style.css) (secciones 10-13) y en
+  [`css/stic-base.css`](../../css/stic-base.css) (capa base consolidada por UI-15: ex `stic-style` +
   `stic-modern-style`; reset, body, botones, inputs, tablas). El `<button>` genérico ya NO recibe
   gradiente (rompía menú del tema y FullCalendar).
 
@@ -163,8 +163,8 @@ Conectado al navegador del usuario para inspeccionar/previsualizar la web desple
 
 - [x] **Eventos: Ver + Inscribirse en UNA pantalla**. Quitado "Ver"; "Inscribirse" muestra arriba
       un **banner del evento** (nombre + fechas + descripción) y debajo el formulario. Estado va
-      fijo "confirmado" (oculto). PHP en [`single_stic_registrations.php`](pages/single_stic_registrations.php)
-      + [`list_stic_events.php`](pages/list_stic_events.php); CSS `.stic-event-card`.
+      fijo "confirmado" (oculto). PHP en [`single_stic_registrations.php`](../../pages/single_stic_registrations.php)
+      + [`list_stic_events.php`](../../pages/list_stic_events.php); CSS `.stic-event-card`.
 - [x] **Menú**: quitados los **subrayados** de los enlaces (los metía el tema) y **alineada** la
       fila de secciones con la barra de identidad. Estirado de inicio a fin con
       `justify-content: space-between` (solo escritorio).
@@ -172,7 +172,7 @@ Conectado al navegador del usuario para inspeccionar/previsualizar la web desple
       API no aplica bien → no detectaba. Cambiada al método fiable (recorrer inscripciones del
       usuario y mirar su evento vinculado). Si ya está inscrito: tarjeta del evento + aviso
       "Ya estás inscrito" + "Volver", sin botón de guardar.
-      [`single_stic_registrations.php`](pages/single_stic_registrations.php).
+      [`single_stic_registrations.php`](../../pages/single_stic_registrations.php).
 
 ## Registro de avances
 
@@ -231,7 +231,7 @@ Conectado al navegador del usuario para inspeccionar/previsualizar la web desple
   - Texto de bienvenida "Hola X, estos son los datos que tenemos" en la ficha.
 
 - **2026-07-04** — Gran iteración "la mejor área privada de la historia":
-  - **Sistema de diseño documentado** en [`docs/design-system.md`](docs/design-system.md)
+  - **Sistema de diseño documentado** en [`docs/design-system.md`](../design-system.md)
     (tokens, componentes, motor de formularios, checklist, anti-patrones). README enlaza.
   - **Motor de formularios ampliado** (`inc/stic-formController.php`): claves `help`
     (tooltip ⓘ accesible), `hint`, `placeholder`, tipo `note`, campos condicionales

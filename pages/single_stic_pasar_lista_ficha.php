@@ -270,11 +270,11 @@ if ($avisoMsg !== '') {
 /**
  * Una fila de teléfono, como la dibuja el artboard `Ficha`:
  *
- *   Sol Meseguer  [REF]        (WA) (Llamar)
+ *   Sol Mesado  [REF]        (WA) (Llamar)
  *   Madre · 622 14 87 03
  *
  * El nombre manda en la primera línea; el parentesco acompaña al número abajo.
- * Amontonarlo todo en el nombre («Sol Meseguer · Madre · REF») obliga a leer
+ * Amontonarlo todo en el nombre («Sol Mesado · Madre · REF») obliga a leer
  * una frase para encontrar a quién llamas.
  */
 $phoneCard = function ($label, $rawPhone, $whatsapp = true, $sub = '', $tag = '', $tagKind = 'ref', $siempre = false, $email = '') {

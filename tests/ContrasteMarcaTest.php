@@ -95,7 +95,7 @@ class ContrasteMarcaTest extends TestCase
 
     public function test_la_letra_gris_del_correo_de_acceso_se_lee_sobre_blanco()
     {
-        $html = sticpa_magic_email_html('Marta Villarroya', 'https://example.org/ap/?t=1', 'Comunica', '123456');
+        $html = sticpa_magic_email_html('Marta Valverde', 'https://example.org/ap/?t=1', 'Comunica', '123456');
         preg_match_all('/(?<![-\w])color:\s*(#[0-9a-fA-F]{6})/', $html, $m);
         $this->assertNotEmpty($m[1]);
         foreach (array_unique($m[1]) as $color) {

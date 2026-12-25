@@ -39,7 +39,7 @@ antes de empezar, respeta sus "STOP conditions" y actualiza su fila de estado al
 | 015 | Conectar o bloquear el formulario de pago del familiar | P1 | M | 013 | **HECHO (05/11/2026)** por otra vía: pantalla propia «Forma de pago» para todas las personas (`docs/comunica/FORMA-DE-PAGO.md`); la sección falsa se quitó. Cierra `FAM-02` |
 | 016 | Tema claro/oscuro AUTOMÁTICO (dispositivo + app MCM) | P2 | L | 018 | **DONE** → [`archive/016-dark-theme.md`](archive/016-dark-theme.md) |
 | 017 | Foto de perfil por endpoint con miniatura (fuera base64) | P1 | M | — | **DONE** → `archive/` |
-| 018 | Consolidar CSS: un solo :root, menos duplicados/!important | P2 | L | — | **HECHO** (25/12/2026: 1.063 → 826 `!important`, 0 cambios; ver ficha) |
+| 018 | Consolidar CSS: un solo :root, menos duplicados/!important | P2 | L | — | **HECHO** → `archive/` (25/12/2026: 1.063 → 826 `!important`, 0 cambios; ver ficha) |
 | 019 | Integrar (o retirar) el chrome de DataTables en listados | P2 | M | 010 | **DONE** → `archive/` |
 | 020 | Aligerar el coste de pintura del login (blur/glass) | P2 | S-M | — | **DONE** → `archive/` |
 | 021 | Externalizar los script inline de init (DT/FullCalendar) | P3 | S-M | 019 | **DONE** → `archive/` |
@@ -61,10 +61,10 @@ antes de empezar, respeta sus "STOP conditions" y actualiza su fila de estado al
 | 037 | Pasar Lista: UX — fluidez, menos toques, ficha a un gesto | P1-P2 | S-M por fila | 033 | **HECHO** (25/09): filas 1, 3 y 5 hechas; la 2 descartada por el propietario; la 4 obsoleta (el overlay al tocar ya existe); la 6 cubierta por la vista A-Z de Mis grupos → `archive/` |
 | 040 | Rol de Comunica: no cachear un rol que no se ha podido resolver | P1 | S | — | **HECHO** → `archive/` (01/09) — a un monitor le desaparecieron «Pasar lista» y «Mis grupos» en producción |
 | 038 | Pasar Lista: seguimiento de monitores (asistencia y listas) | P2 | M | 033, paginación | **HECHO** → `archive/` (28/08/2026) — tres pistas en la ficha del monitor y el aviso mínimo en la lista. Con tres cambios de diseño sobre lo escrito, en §7 del plan |
-| 041 | **Pagos: un solo flujo, de la inscripción al recibo** | P1 | M | — | **PROPUESTA** (01/10/2026) — análisis tras el Foro de Laicos: pagar con tarjeta no salda lo que se debe, «compromiso» no es palabra de las familias y el dinero de un evento se parte entre delegaciones. Seis decisiones del propietario en §9 |
+| 041 | **Pagos: un solo flujo, de la inscripción al recibo** | P1 | M | — | **HECHO** en el área (01/10/2026) → `archive/`; queda el formulario avanzado del Foro (`PAG-01` de `TODO.md`) — análisis tras el Foro de Laicos: pagar con tarjeta no salda lo que se debe, «compromiso» no es palabra de las familias y el dinero de un evento se parte entre delegaciones. Seis decisiones del propietario en §9 |
 | 039 | Unificar el lenguaje visual MCM (tokens, breakpoints, deuda de diseño) | P2 | S por fila | — | **HECHO** → `archive/` (31/08) — las 9 filas. Tokens semánticos en las dos superficies, escala de breakpoints, secciones de CSS sin duplicados, CAMPOS.md sincronizado solo e Inter autoalojada también en los formularios. Sale de escribir [`../design.md`](../design.md) |
-| 042 | **Pulido integral: velocidad, flujos, Pasar Lista, coordinación, diseño en todos los dispositivos** | P1 | S-M por lote | — | **HECHO** (09-11/10/2026) — auditoría, 6 lotes, revisión final y pasar lista en eventos. Detalle en [`042-pulido-integral/`](042-pulido-integral/README.md); lo que queda, en el 043 |
-| 043 | **Lo que decidió el propietario el 10/10 — lo siguiente que se hace** | P1 | S por fila | 042 | **PENDIENTE** — 9 filas en orden. Es lo que se hace con «sigue con el área privada»: [`043-decisiones-del-10-10.md`](043-decisiones-del-10-10.md) |
+| 042 | **Pulido integral: velocidad, flujos, Pasar Lista, coordinación, diseño en todos los dispositivos** | P1 | S-M por lote | — | **HECHO** → `archive/` (09-11/10/2026) — auditoría, 6 lotes, revisión final y pasar lista en eventos. Detalle en [`042-pulido-integral/`](archive/042-pulido-integral/README.md); lo que queda, en el 043 |
+| 043 | **Lo que decidió el propietario el 10/10** | P1 | S por fila | 042 | **HECHO** → [`archive/`](archive/043-decisiones-del-10-10.md) (11/10/2026, filas 1-9). Quedan las pruebas en producción (`SEC-10` de `TODO.md`) y lo de «Para más adelante» |
 
 > Los planes 033-037 salen de la revisión del 27/08/2026 (bug de guardado
 > verificado contra el CRM por MCP, rendimiento, diseño, funcionalidad y UX).
@@ -110,7 +110,7 @@ lint global y PHPUnit verdes (56 tests, 7 nuevos en `tests/CalendarCacheTest.php
   porque cada precarga es un render con sus llamadas al CRM y la barra de menú es
   horizontal: con `moderate`, un barrido del ratón precargaría media. Subirlo es
   un filtro de una línea: `sticpa_prefetch_eagerness`.
-- **Cerrar la sesión durante el render (028) — PENDIENTE.** Es donde está el
+- **Cerrar la sesión durante el render (028) — DESCARTADO el 25/09 (ver tabla).** Es donde está el
   resto del beneficio del lock, pero el cliente del CRM escribe
   `api_session_id` a mitad de render cuando renueva sesión: cerrar antes
   provocaría un login al CRM **por petición**, peor que el lock. Necesita las 3
@@ -122,7 +122,7 @@ lint global y PHPUnit verdes (56 tests, 7 nuevos en `tests/CalendarCacheTest.php
   antiguos** y esconderías los recientes. Hace falta fijar el `order_by`
   descendente correcto por módulo, validando nombres de columna contra el CRM
   real.
-- **Colapsar los N+1 estructurales (011) — PENDIENTE.** Asistencias, el triple
+- **Colapsar los N+1 estructurales (011) — HECHO el 25/09 por otra vía (ver tabla).** Asistencias, el triple
   anidado de Sesiones y el selector de participante necesitan reescribir las
   consultas con `related_module_link_name_to_fields_array`, cuya forma de
   respuesta no es verificable sin el CRM (y `getRelatedElementsForLoggedUser`
@@ -130,7 +130,7 @@ lint global y PHPUnit verdes (56 tests, 7 nuevos en `tests/CalendarCacheTest.php
   cliente). Un fallo ahí deja listados vacíos en rutas de datos y dinero.
   Atenuante: Sesiones y Asistencias **no están en el menú**, así que no afectan
   a la velocidad percibida actual.
-- **Retirar DataTables (031, paso 4) — PENDIENTE.** 108 KB para aportar solo una
+- **Retirar DataTables (031, paso 4) — HECHO (25/09 y plan 018).** 108 KB para aportar solo una
   caja de búsqueda en cliente (paginación y ordenación ya están desactivadas en
   los 11 listados), pero sustituirla cambia la UI de todos ellos y necesita QA
   visual en el sitio real.

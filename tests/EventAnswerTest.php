@@ -483,7 +483,7 @@ class EventAnswerTest extends TestCase
         // Una madre viendo a su hija: la respuesta es de la hija.
         $_SESSION = array(
             'scp_user_id' => 'h1',
-            'scp_user_contact_name' => 'Messeguer Villarroya, Lucía',
+            'scp_user_contact_name' => 'Mesado Valverde, Lucía',
             'scp_user_adult' => false,
             'scp_tutor_user_id' => 'f1',
             'scp_tutor_is_user' => false,

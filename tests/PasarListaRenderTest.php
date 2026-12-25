@@ -37,7 +37,7 @@ class FakeSCP
     /** Cuando es true, los eventos de los sábados no tienen ninguna sesión
      *  (el principio de curso), salvo las que se creen. */
     public $sinSesiones = false;
-    /** Curso escolar de la relación de Sol Messeguer (sin grupo). */
+    /** Curso escolar de la relación de Sol Mesado (sin grupo). */
     public $cursoSuelto = '';
     /** Seguimientos que devuelve el CRM (claves ya del CRM: mcm_*). */
     public $seguimientos = array();
@@ -245,7 +245,7 @@ class FakeSCP
             return array('fields' => $f, 'gac_grupo' => array('id' => $grupo), 'gac_persona' => array('id' => $persona));
         };
         return $this->entryListShape(array(
-            $m('mb1', 'Solete Vilarroya', 'participante', 'patrulla', 'gp1', 'c1'),
+            $m('mb1', 'Solete Valverde', 'participante', 'patrulla', 'gp1', 'c1'),
             // Solo por el enlace: el campo plano llega vacío.
             $m('mb2', 'Jaume Pascual', 'participante', 'patrulla', 'gp1', 'c2', false),
             // Monitor NO inscrito en la convivencia.
@@ -253,7 +253,7 @@ class FakeSCP
             $m('mb4', 'Marta Adulta', 'participante', 'patrulla', 'gp10', 'c3'),
             // Canceló después de que la colocaran.
             $m('mb5', 'Se Fue', 'participante', 'patrulla', 'gp10', 'c9'),
-            $m('mb6', 'Solete Vilarroya', 'participante', 'habitacion', 'gh1', 'c1'),
+            $m('mb6', 'Solete Valverde', 'participante', 'habitacion', 'gh1', 'c1'),
             $m('mb7', 'Lucía Gil', 'participante', 'habitacion', 'gh1', 'c5'),
             $m('mb8', 'Marta Adulta', 'participante', 'habitacion', 'gh1', 'c3'),
         ), $rel);
@@ -326,7 +326,7 @@ class FakeSCP
             // Los valores tal como están en la instancia de verdad.
             $data = array_merge($data, array(
                 'first_name' => 'David', 'last_name' => 'Soler', 'name' => 'David Soler',
-                'stic_age_c' => '30', 'phone_mobile' => '608 084 613',
+                'stic_age_c' => '30', 'phone_mobile' => '600 000 093',
                 'email1' => 'david@movimientoconsolacion.com',
                 'ajmcm_monitor_desde_c' => '2012-01-01', 'ajmcm_monitor_de_c' => 'com',
                 'ajmcm_aut_del_sex_c' => '1', 'ajmcm_cert_del_sex_c' => '1',
@@ -355,7 +355,7 @@ class FakeSCP
             ));
         } elseif (is_array($fields) && in_array('ajmcm_panuelo_c', $fields, true)) {
             $data = array_merge($data, array(
-                'first_name' => 'Solete', 'last_name' => 'Vilarroya', 'name' => 'Solete Vilarroya',
+                'first_name' => 'Solete', 'last_name' => 'Valverde', 'name' => 'Solete Valverde',
                 'birthdate' => '2012-04-18', 'stic_age_c' => '13',
                 'phone_mobile' => '600 111 222', 'phone_other' => '964 200 300',
                 'ajmcm_etapa_c' => 'COM', 'ajmcm_panuelo_c' => 'verde', 'ajmcm_tallas_c' => 'S',
@@ -563,7 +563,7 @@ class FakeSCP
                 // que hace la instancia real con `get_relationships`, y lo que
                 // obliga a tener respaldo.
                 return array(
-                    $this->nvl(array('id' => 'r1', 'name' => 'Solete Vilarroya - Participante MIC-COM', 'relationship_type' => 'participante_mic_com', 'end_date' => '')),
+                    $this->nvl(array('id' => 'r1', 'name' => 'Solete Valverde - Participante MIC-COM', 'relationship_type' => 'participante_mic_com', 'end_date' => '')),
                 );
             }
             // El curso cerrado: las de participante caducan, las de monitor no.
@@ -572,7 +572,7 @@ class FakeSCP
                 array(
                     'fields' => array('id' => 'r1', 'relationship_type' => 'participante_mic_com', 'start_date' => '2025-09-01', 'end_date' => $fin),
                     'grupo' => array('id' => 'g1', 'name' => 'Los Peques'),
-                    'persona' => array('id' => 'c1', 'name' => 'Solete Vilarroya', 'first_name' => 'Solete', 'last_name' => 'Vilarroya', 'stic_age_c' => '13', 'phone_mobile' => '600111222'),
+                    'persona' => array('id' => 'c1', 'name' => 'Solete Valverde', 'first_name' => 'Solete', 'last_name' => 'Valverde', 'stic_age_c' => '13', 'phone_mobile' => '600111222'),
                 ),
                 array(
                     'fields' => array('id' => 'r2', 'relationship_type' => 'participante_mic_com', 'start_date' => '2025-09-01', 'end_date' => $fin),
@@ -645,7 +645,7 @@ class FakeSCP
                 // Sin grupo: son los de "datos por revisar".
                 array(
                     'fields' => array('id' => 'r7', 'relationship_type' => 'participante_mic_com', 'end_date' => '', 'ajmcm_curso_escolar_c' => $this->cursoSuelto),
-                    'persona' => array('id' => 'c7', 'name' => 'Sol Messeguer', 'first_name' => 'Sol', 'last_name' => 'Messeguer'),
+                    'persona' => array('id' => 'c7', 'name' => 'Sol Mesado', 'first_name' => 'Sol', 'last_name' => 'Mesado'),
                 ),
                 array(
                     'fields' => array('id' => 'r8', 'relationship_type' => 'participante_mic_com', 'end_date' => ''),
@@ -802,13 +802,13 @@ class FakeSCP
             // cambiar de fecha).
             $fam = array(
                 'fam1' => array(
-                    'id' => 'fam1', 'first_name' => 'Solete', 'last_name' => 'Messeguer',
-                    'name' => 'Solete Messeguer', 'phone_mobile' => '600 333 444',
+                    'id' => 'fam1', 'first_name' => 'Solete', 'last_name' => 'Mesado',
+                    'name' => 'Solete Mesado', 'phone_mobile' => '600 333 444',
                     'email1' => 'sol@example.com',
                 ),
                 'c1' => array(
-                    'id' => 'c1', 'first_name' => 'Solete', 'last_name' => 'Vilarroya',
-                    'name' => 'Solete Vilarroya', 'stic_age_c' => '13',
+                    'id' => 'c1', 'first_name' => 'Solete', 'last_name' => 'Valverde',
+                    'name' => 'Solete Valverde', 'stic_age_c' => '13',
                     'phone_mobile' => '600111222', 'birthdate' => '2012-04-18',
                 ),
                 'c2' => array(
@@ -985,7 +985,7 @@ class FakeSCP
                 return $this->apiShape(array(
                     $this->nvl(
                         array('id' => 'r1', 'relationship_type' => 'participante_mic_com', 'start_date' => '2025-09-01', 'end_date' => '', 'stic_contacts_relationships_contactscontacts_ida' => 'c1'),
-                        array(array('id' => 'c1', 'first_name' => 'Solete', 'last_name' => 'Vilarroya', 'stic_age_c' => '13', 'phone_mobile' => '600111222'))
+                        array(array('id' => 'c1', 'first_name' => 'Solete', 'last_name' => 'Valverde', 'stic_age_c' => '13', 'phone_mobile' => '600111222'))
                     ),
                     $this->nvl(
                         array('id' => 'r2', 'relationship_type' => 'participante_mic_com', 'start_date' => '2025-09-01', 'end_date' => '', 'stic_contacts_relationships_contactscontacts_ida' => 'c2'),
@@ -1056,7 +1056,7 @@ class FakeSCP
             // relacion. Sin enlaces anidados, solo el registro.
             case 'stic_Contacts_Relationships:stic_contacts_relationships_contacts':
                 $map = array(
-                    'r1' => array('id' => 'c1', 'first_name' => 'Solete', 'last_name' => 'Vilarroya', 'stic_age_c' => '13', 'phone_mobile' => '600111222'),
+                    'r1' => array('id' => 'c1', 'first_name' => 'Solete', 'last_name' => 'Valverde', 'stic_age_c' => '13', 'phone_mobile' => '600111222'),
                     'r2' => array('id' => 'c2', 'first_name' => 'Jaume', 'last_name' => 'Pascual'),
                     'r4' => array('id' => 'm1', 'first_name' => 'David', 'last_name' => 'Soler'),
                 );
@@ -3015,7 +3015,7 @@ final class PasarListaRenderTest extends TestCase
         $this->assertStringContainsString('tel:600111222', $html);
         // La madre, sin «REF»: desde el 16/10/2026 no se marca referencia
         // (el tutor 1 es el primero que se dio de alta, y va el primero).
-        $this->assertStringContainsString('Solete Messeguer', $html);
+        $this->assertStringContainsString('Solete Mesado', $html);
         $this->assertStringNotContainsString('pl-phone-tag--ref', $html);
         $this->assertStringContainsString('wa.me/34600333444', $html);
     }
@@ -3039,7 +3039,7 @@ final class PasarListaRenderTest extends TestCase
         // Los botones grandes van ANTES de la lista de contacto.
         $this->assertLessThan(strpos($html, '>Contacto<'), strpos($html, 'pl-contact-btn'));
         // Y apuntan al contacto de REFERENCIA de la familia, no al primero que salga.
-        $this->assertStringContainsString('Llamar a Solete Messeguer', $html);
+        $this->assertStringContainsString('Llamar a Solete Mesado', $html);
     }
 
     /**
@@ -3829,7 +3829,7 @@ final class PasarListaRenderTest extends TestCase
         $html = $this->render('single_stic_pasar_lista_resumen');
 
         $this->assertStringContainsString('2 participantes sin grupo asignado', $html);
-        $this->assertStringContainsString('Sol Messeguer', $html);
+        $this->assertStringContainsString('Sol Mesado', $html);
         $this->assertStringContainsString('Lucia Ripolles', $html);
         // Un monitor sin grupo no es un participante sin grupo.
         $this->assertStringNotContainsString('Un Monitor', $html);
@@ -3845,7 +3845,7 @@ final class PasarListaRenderTest extends TestCase
     public function test_un_monitor_ve_pero_no_edita()
     {
         $html = $this->render('single_stic_pasar_lista_resumen');
-        $this->assertStringContainsString('Sol Messeguer', $html);
+        $this->assertStringContainsString('Sol Mesado', $html);
         $this->assertStringNotContainsString('pl-review-select', $html);
         // Se dice quién lo arregla y dónde; el «tú puedes verlo, pero no
         // editarlo» era una frase de «por qué ves esto» (plan 042, COO-9).
@@ -3868,7 +3868,7 @@ final class PasarListaRenderTest extends TestCase
         $GLOBALS['__stic_filters']['sticpa_pl_is_coordinator'] = true;
 
         $html = $this->render('single_stic_pasar_lista_resumen');
-        $this->assertStringContainsString('Sol Messeguer', $html);
+        $this->assertStringContainsString('Sol Mesado', $html);
         $this->assertStringContainsString('single_stic_mis_grupos&ver=sueltos', $html);
         // Ya no hay un segundo formulario que mantener.
         $this->assertStringNotContainsString('pl-review-select', $html);
@@ -4945,7 +4945,7 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('participante' => 'c1', 'grupo' => 'g1');
         $html = $this->render('single_stic_pasar_lista_ficha');
 
-        $this->assertStringContainsString('Solete Messeguer', $html, 'la familia tiene que salir');
+        $this->assertStringContainsString('Solete Mesado', $html, 'la familia tiene que salir');
         $this->assertStringContainsString('600 333 444', $html, 'y con su teléfono');
         // El parentesco, traducido: el CRM lo guarda en inglés.
         $this->assertStringContainsString('Madre', $html);
@@ -5385,7 +5385,7 @@ final class PasarListaRenderTest extends TestCase
 
         // Los dos botones grandes, sí.
         $this->assertStringContainsString('pl-contact-btn--wa', $html);
-        $this->assertStringContainsString('tel:608084613', $html);
+        $this->assertStringContainsString('tel:600000093', $html);
         // Pero NO una fila «Móvil» repitiendo el número.
         $this->assertStringNotContainsString('>Móvil<', $html);
 
@@ -6083,7 +6083,7 @@ final class PasarListaRenderTest extends TestCase
         $people = sticpa_pl_group_people($this->scp, 'g1');
 
         $nombres = array_column($people['participants'], 'name');
-        $this->assertContains('Solete Vilarroya', $nombres);
+        $this->assertContains('Solete Valverde', $nombres);
         $this->assertContains('Jaume Pascual', $nombres);
         // El rol `grupo` de los +18 cuenta como participante.
         $this->assertContains('Marta Adulta', $nombres);
@@ -6097,7 +6097,7 @@ final class PasarListaRenderTest extends TestCase
         $people = sticpa_pl_group_people($this->scp, 'g1');
         $solete = null;
         foreach ($people['participants'] as $p) {
-            if ($p['name'] === 'Solete Vilarroya') { $solete = $p; }
+            if ($p['name'] === 'Solete Valverde') { $solete = $p; }
         }
         $this->assertNotNull($solete);
         $this->assertSame('c1', $solete['id']);
@@ -6136,12 +6136,12 @@ final class PasarListaRenderTest extends TestCase
         $sin = sticpa_pl_participants_without_group($this->scp);
         $nombres = array_column($sin, 'name');
 
-        $this->assertContains('Sol Messeguer', $nombres);
+        $this->assertContains('Sol Mesado', $nombres);
         $this->assertContains('Lucia Ripolles', $nombres);
         // Un MONITOR sin grupo no es un participante sin grupo.
         $this->assertNotContains('Un Monitor', $nombres);
         // Ni los que si tienen grupo.
-        $this->assertNotContains('Solete Vilarroya', $nombres);
+        $this->assertNotContains('Solete Valverde', $nombres);
     }
 
     /**
@@ -6198,13 +6198,13 @@ final class PasarListaRenderTest extends TestCase
         }
         // Solete, con su id: es lo que hace falta para guardar la asistencia.
         $this->assertArrayHasKey('c1', $porId);
-        $this->assertSame('Solete Vilarroya', $porId['c1']['name']);
+        $this->assertSame('Solete Valverde', $porId['c1']['name']);
         $this->assertSame('SV', $porId['c1']['initials']);
         // Y el monitor en su cubo.
         $this->assertSame(array('David Soler'), array_column($people['monitors'], 'name'));
-        // Alfabetico por apellido: Adulta, Pascual, Vilarroya.
+        // Alfabetico por apellido: Adulta, Pascual, Valverde.
         $this->assertSame(
-            array('Marta Adulta', 'Jaume Pascual', 'Solete Vilarroya'),
+            array('Marta Adulta', 'Jaume Pascual', 'Solete Valverde'),
             array_column($people['participants'], 'name')
         );
     }
@@ -6269,7 +6269,7 @@ final class PasarListaRenderTest extends TestCase
 
         $html = $this->render('single_stic_pasar_lista_marcar');
 
-        $this->assertStringContainsString('Solete Vilarroya', $html);
+        $this->assertStringContainsString('Solete Valverde', $html);
         $this->assertStringNotContainsString('no tiene participantes con relación vigente', $html);
     }
 
@@ -6460,7 +6460,7 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('grupo' => 'g1');
         $html = $this->render('single_stic_mis_grupos');
 
-        $this->assertStringContainsString('Solete Vilarroya', $html);
+        $this->assertStringContainsString('Solete Valverde', $html);
         $this->assertStringContainsString('Jaume Pascual', $html);
         $this->assertStringContainsString('Monitores', $html);
         $this->assertStringContainsString('Participantes', $html);
@@ -6525,7 +6525,7 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('grupo' => 'g1');
         $html = $this->render('single_stic_mis_grupos');
 
-        $solete = $this->filaDe($html, 'Solete Vilarroya', '<a class="pl-rowwrap', '</a>');
+        $solete = $this->filaDe($html, 'Solete Valverde', '<a class="pl-rowwrap', '</a>');
         $this->assertStringContainsString(
             '<span class="pl-marcas">'
             . '<span class="pl-marca pl-marca--no_solo" title="No tiene autorización para irse solo/a a casa">No se va solo/a</span>'
@@ -6577,7 +6577,7 @@ final class PasarListaRenderTest extends TestCase
             $html
         );
         $this->assertSame(1, substr_count($html, 'data-pl-sin-fotos'));
-        $this->assertStringContainsString('data-pl-sin-fotos', $this->filaDe($html, 'Solete Vilarroya', '<a class="pl-rowwrap', '</a>'));
+        $this->assertStringContainsString('data-pl-sin-fotos', $this->filaDe($html, 'Solete Valverde', '<a class="pl-rowwrap', '</a>'));
         // Va con el buscador, que es quien lo aplica.
         $this->assertLessThan(strpos($html, 'data-pl-filtro-fotos'), strpos($html, 'data-pl-filter'));
     }
@@ -6593,7 +6593,7 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('grupo' => 'g1');
         $html = $this->render('single_stic_mis_grupos');
 
-        $solete = $this->filaDe($html, 'Solete Vilarroya', '<a class="pl-rowwrap', '</a>');
+        $solete = $this->filaDe($html, 'Solete Valverde', '<a class="pl-rowwrap', '</a>');
         $this->assertStringContainsString('pl-marca--no_solo', $solete);
         $this->assertStringContainsString('pl-marca--salud', $solete);
         $this->assertStringNotContainsString('Frutos secos', $html);
@@ -6606,7 +6606,7 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('grupo' => 'g1');
         $html = $this->render('single_stic_pasar_lista_marcar');
 
-        $solete = $this->filaDe($html, 'Solete Vilarroya</span>', '<div class="pl-rowwrap">', '</button>');
+        $solete = $this->filaDe($html, 'Solete Valverde</span>', '<div class="pl-rowwrap">', '</button>');
         $this->assertStringContainsString('pl-marca--no_solo', $solete);
         $this->assertStringContainsString('pl-marca--sin_fotos', $solete);
         $this->assertStringContainsString('pl-marca--salud', $solete);
@@ -6635,15 +6635,15 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('ver' => 'az');
         $html = $this->render('single_stic_mis_grupos');
 
-        // Adulta, Pascual, Vilarroya: por apellido.
+        // Adulta, Pascual, Valverde: por apellido.
         $this->assertLessThan(strpos($html, 'Jaume Pascual'), strpos($html, 'Marta Adulta'));
-        $this->assertLessThan(strpos($html, 'Solete Vilarroya'), strpos($html, 'Jaume Pascual'));
+        $this->assertLessThan(strpos($html, 'Solete Valverde'), strpos($html, 'Jaume Pascual'));
         // Una sola ficha por persona, aunque tenga dos relaciones vigentes.
-        $this->assertSame(1, substr_count($html, 'Solete Vilarroya'));
+        $this->assertSame(1, substr_count($html, 'Solete Valverde'));
         // QUIEN NO TIENE GRUPO TAMBIÉN SALE (16/10/2026): a principio de curso
         // es casi todo el mundo, y esta vista es la que sirve para repartirlos.
         // Hasta ese día no salía, y Castellón veía 4 chavales de 210.
-        $this->assertStringContainsString('Sol Messeguer', $html);
+        $this->assertStringContainsString('Sol Mesado', $html);
         $this->assertStringContainsString('Lucia Ripolles', $html);
         $this->assertStringContainsString('<span class="pl-singrupo">Sin grupo</span>', $html);
         // Su ficha se abre sin grupo en la URL.
@@ -6679,14 +6679,14 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('ver' => 'cursos');
         $html = $this->render('single_stic_mis_grupos');
 
-        $this->assertStringContainsString('Sol Messeguer', $html);
+        $this->assertStringContainsString('Sol Mesado', $html);
         // c1, c2 y c3 del grupo de 1.º de ESO, más Sol por su relación.
         $this->assertStringContainsString('4 chavalines', $html);
         // Lucía no tiene curso en ningún sitio: «Sin curso», al final.
         $this->assertStringContainsString('Sin curso', $html);
         // La CABECERA «Sin curso» (los chips de arriba también lo nombran).
         $cabecera = strpos($html, 'Sin curso', strpos($html, 'pl-etapa-title'));
-        $this->assertLessThan($cabecera, strpos($html, 'Sol Messeguer'));
+        $this->assertLessThan($cabecera, strpos($html, 'Sol Mesado'));
     }
 
     /**
@@ -6703,7 +6703,7 @@ final class PasarListaRenderTest extends TestCase
         $this->assertMatchesRegularExpression('/data-pl-curso-chip="" aria-pressed="true">Todos<span class="pl-evchip-n">\d+<\/span>/u', $html);
         $this->assertMatchesRegularExpression('/data-pl-curso-chip="sin-grupo" aria-pressed="false">Sin grupo<span class="pl-evchip-n">2<\/span>/u', $html);
         // La fila de Sol (sin grupo, 1.º ESO) lleva su curso y su «sin grupo».
-        $sol = $this->filaDe($html, 'Sol Messeguer', '<div class="pl-rowwrap', '</a>');
+        $sol = $this->filaDe($html, 'Sol Mesado', '<div class="pl-rowwrap', '</a>');
         $this->assertStringContainsString('data-pl-sin-grupo data-pl-curso="1_eso"', $sol);
         // Y todo va dentro de la caja de la gente, que es la que engancha el JS.
         $this->assertStringContainsString('<div class="pl-gente" data-pl-gente>', $html);
@@ -6853,10 +6853,10 @@ final class PasarListaRenderTest extends TestCase
             {
                 $n = $this->nvl;
                 return array(
-                    $n(array('id' => 'madre-nueva', 'first_name' => 'Carmen', 'last_name' => 'Serrano Tello',
-                        'name' => 'Carmen Serrano Tello', 'phone_mobile' => '670425115', 'email1' => '')),
-                    $n(array('id' => 'madre-vieja', 'first_name' => 'Carmen', 'last_name' => 'Serrano Tello',
-                        'name' => 'Carmen Serrano Tello', 'phone_mobile' => '', 'email1' => 'carmen@x.es')),
+                    $n(array('id' => 'madre-nueva', 'first_name' => 'Carmen', 'last_name' => 'Soria Tena',
+                        'name' => 'Carmen Soria Tena', 'phone_mobile' => '600000092', 'email1' => '')),
+                    $n(array('id' => 'madre-vieja', 'first_name' => 'Carmen', 'last_name' => 'Soria Tena',
+                        'name' => 'Carmen Soria Tena', 'phone_mobile' => '', 'email1' => 'carmen@x.es')),
                     $n(array('id' => 'padre', 'first_name' => 'Paco', 'last_name' => 'Flores',
                         'name' => 'Paco Flores', 'phone_mobile' => '600', 'email1' => '')),
                 );
@@ -6870,8 +6870,8 @@ final class PasarListaRenderTest extends TestCase
         }
         // La madre repetida es UNA fila, con el móvil de una y el correo de la
         // otra, y por ser la vieja (2025) es el tutor 1.
-        $this->assertSame(array('Carmen Serrano Tello', 'Paco Flores', 'Rosa Pi'), array_column($fam, 'name'));
-        $this->assertSame('670425115', $fam[0]['mobile']);
+        $this->assertSame(array('Carmen Soria Tena', 'Paco Flores', 'Rosa Pi'), array_column($fam, 'name'));
+        $this->assertSame('600000092', $fam[0]['mobile']);
         $this->assertSame('carmen@x.es', $fam[0]['email']);
         // El respaldo trae a quien la relación no nombraba.
         $this->assertSame('rosa@x.es', $fam[2]['email']);
@@ -7037,7 +7037,7 @@ final class PasarListaRenderTest extends TestCase
         // g1 es «1º ESO» en el doble: su gente sale bajo ese título, junta,
         // aunque estuvieran repartidos en varios grupos.
         $this->assertStringContainsString('1 ESO', $html);
-        $this->assertStringContainsString('Solete Vilarroya', $html);
+        $this->assertStringContainsString('Solete Valverde', $html);
         // Y el título lleva su recuento: c1, c2 y c3 (plan 043, fila 4).
         $this->assertStringContainsString('3 chavalines', $html);
     }
@@ -7158,13 +7158,13 @@ final class PasarListaRenderTest extends TestCase
     public function test_ficha_lleva_anterior_y_siguiente_con_nombre()
     {
         // g1 ordenado por apellido: Marta Adulta, Jaume Pascual, Solete
-        // Vilarroya. Jaume está en medio, así que tiene los dos lados.
+        // Valverde. Jaume está en medio, así que tiene los dos lados.
         $_REQUEST = array('participante' => 'c2', 'grupo' => 'g1');
         $html = $this->render('single_stic_pasar_lista_ficha');
 
         $this->assertStringContainsString('pl-pager', $html);
         $this->assertStringContainsString('Marta Adulta', $html);
-        $this->assertStringContainsString('Solete Vilarroya', $html);
+        $this->assertStringContainsString('Solete Valverde', $html);
         $this->assertStringContainsString('2 de 3', $html);
         $this->assertStringContainsString('participante=c1', $html);
         $this->assertStringContainsString('participante=c3', $html);
@@ -7377,7 +7377,7 @@ final class PasarListaRenderTest extends TestCase
         $_REQUEST = array('ver' => 'sueltos');
         $html = $this->render('single_stic_mis_grupos');
 
-        $this->assertStringContainsString('Sol Messeguer', $html);
+        $this->assertStringContainsString('Sol Mesado', $html);
         $this->assertStringNotContainsString('pl_assign_rel', $html);
         $this->assertStringContainsString('cosa de coordinación', $html);
     }

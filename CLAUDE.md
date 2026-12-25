@@ -1,208 +1,125 @@
 # Notas para agentes — comunicaAreaPrivada
 
-Plugin de WordPress que monta el **área privada de Comunica (MCM)** sobre una
-instancia de SinergiaCRM (SuiteCRM deslucrativizado). **Es solo para la web**
-(navegador, móvil incluido): sigue siendo *mobile first*.
+Plugin de WordPress que monta el **área privada web de Comunica (MCM)** sobre una instancia de SinergiaCRM (SuiteCRM
+deslucrativizado). Se usa sobre todo desde el navegador del móvil: *mobile first*. **Este repositorio es público**: nada de
+credenciales, correos de personas ni datos del CRM en el código, los documentos o los PR.
 
-## La MCM App ya no usa este plugin (decidido el 14/11/2026)
+**Mergear a `main` despliega a producción** ([`docs/despliegue.md`](docs/despliegue.md)). Antes: `composer lint` y
+`vendor/bin/phpunit`.
 
-El área privada de la **MCM App es nativa** (`mcmapp`, pestaña Comunica) y lee y
-escribe por **comunicaMiddleware**, no por aquí. La WebView de la app que cargaba
-este plugin queda **deprecada**: no se diseña ni se arregla nada pensando en ella.
+- Pendientes de este repo: [`TODO.md`](TODO.md). La lista conjunta de los cuatro repos de Comunica está en
+  `comunicaTools:docs/PENDIENTES.md`; si el propietario dice «sigue con el área privada», empieza por ahí.
+- Planes con detalle y su estado: [`plans/README.md`](plans/README.md). Lo que está en `plans/archive/` está hecho: no se repite,
+  pero ahí están las decisiones del propietario y sus porqués.
 
-- **No hagas**: nada nuevo para `?app=1`, `sticpa_is_app_mode()`, el tema de la
-  app ni el contrato de la WebView (`docs/comunica/CONTRATO-APP-WEBVIEW.md`,
-  marcado como deprecado). Tampoco lo borres sin preguntar: es la vuelta atrás
-  de la app (interruptor `global.comunicaNativa = "off"`).
-- **Sí se mantiene** lo que la app nativa sigue usando del dominio:
-  `inc/stic-app-links.php` (los ficheros de enlaces universales y la ruta puente
-  `/app/acceso`, para que los enlaces de Comunica abran la app) y las páginas que
-  la app abre con un pase de 2 minutos (`/v1/web-pass` del middleware) para lo
-  poco que no es nativo.
-- Un cambio de reglas en el plugin que también valga para la app (quién ve qué,
-  campos del CRM) hay que llevarlo **al middleware**: la app no lo verá si solo
-  se cambia aquí.
+## La MCM App ya no usa este plugin
 
----
+El área privada de la app es nativa (`mcmapp`, pestaña Comunica) y lee y escribe por **comunicaMiddleware**. La WebView que
+cargaba este plugin está deprecada desde el 14/11/2026.
 
-## Los campos del CRM: `docs/comunica/CAMPOS.md` es la fuente de la verdad
+- **No hagas** nada nuevo para `?app=1`, `sticpa_is_app_mode()`, el tema de la app ni el contrato de la WebView
+  (`docs/comunica/CONTRATO-APP-WEBVIEW.md`). Tampoco lo borres sin preguntar: es la vuelta atrás de la app
+  (`global.comunicaNativa = "off"`). Retirarlo está apuntado para más adelante.
+- **Sí se mantiene** `inc/stic-app-links.php` (enlaces universales y la ruta puente `/app/acceso`) y las páginas que la app abre con
+  un pase de 2 minutos (`/v1/web-pass` del middleware).
+- Una regla que también valga para la app (quién ve qué, campos del CRM) hay que llevarla **al middleware**: la app no la verá si
+  solo cambia aquí.
 
-**Para una mirada rápida, [`docs/comunica/CAMPOS-RESUMEN.md`](docs/comunica/CAMPOS-RESUMEN.md)**: una página por
-módulo con los campos que se usan y las claves de sus desplegables. Es lo que sirve el MCP con `crm_fields_guide`.
+## Los campos del CRM: `CAMPOS.md` es la fuente de la verdad
 
-**Antes de dar por bueno el nombre de un campo del CRM, mira
-[`docs/comunica/CAMPOS.md`](docs/comunica/CAMPOS.md).** Es EL documento de los
-campos: nombres técnicos, etiquetas, tipos y los valores internos de cada
-desplegable. Se mantiene a mano y nos fiamos de lo que dice.
+[`docs/comunica/CAMPOS.md`](docs/comunica/CAMPOS.md) tiene nombres técnicos, etiquetas, tipos y claves de cada desplegable;
+[`CAMPOS-RESUMEN.md`](docs/comunica/CAMPOS-RESUMEN.md) es la chuleta de una página por módulo, la que sirve el MCP con
+`crm_fields_guide` (la lee de `main`). Si no dicen lo mismo, manda `CAMPOS.md`.
 
-Reglas:
+- **No supongas nombres de campo**: si no está ahí, pregunta. Antes de crear un campo, mira que no exista ya con otro nombre (el nivel
+  personal del COM es `ajmcm_nivel_com_c`; un «segmento» del grupo es otra cosa).
+- Si cambias un campo en `CAMPOS.md`, cambia también el resumen en el mismo commit (si sale allí).
+- **El original está en este repo.** Comunica Tools (`docs/crm/`) y comunicaFormularios tienen copias, y las Actions que las traían
+  están desactivadas (13/12/2026): tras cambiarlo aquí, copia el fichero a mano. Vale también para `PASAR-LISTA-CAMPOS-CRM.md` y para
+  `inc/eventos-cuerpo.php` (copia en comunicaFormularios).
+- Si `CAMPOS.md` y los datos reales del CRM se contradicen, dilo en vez de elegir por tu cuenta.
 
-- **No inventes ni supongas nombres de campo.** Si no está en `CAMPOS.md`,
-  pregunta antes de usarlo.
-- **No crees un campo nuevo sin comprobar que no existe ya.** Es fácil acabar
-  con dos campos para lo mismo (p. ej. el nivel personal del COM ya existe como
-  `ajmcm_nivel_com_c`; un «segmento» del grupo es otra cosa distinta).
-- **`CAMPOS.md` de ESTE repo es el original, y el único.** Las copias de
-  `comunicaTools` (`docs/crm/`) y `comunicaFormularios` **se actualizan a mano**:
-  sus Actions de sincronizar están desactivadas (13/12/2026). Si lo cambias,
-  cópialo en la misma tanda.
-- **Si cambias un campo en `CAMPOS.md`, cambia también `CAMPOS-RESUMEN.md`** en el mismo
-  commit (si el campo sale allí). El resumen es la chuleta: lo detallado y el porqué se quedan
-  en `CAMPOS.md`. Si los dos no dicen lo mismo, manda `CAMPOS.md`. Se copia a comunicaTools y
-  comunicaFormularios a la vez que `CAMPOS.md`, y el MCP lo lee de `main` (`CRM_FIELDS_GUIDE_URL`).
-- Cuando encuentres una contradicción entre `CAMPOS.md` y los datos reales del
-  CRM, **dilo** en vez de elegir por tu cuenta.
+## Reglas repetidas en otros repos
 
-Algún día verificaremos `CAMPOS.md` contra el CRM por MCP. Hasta entonces, el
-documento manda.
+Delegaciones, ámbito de un evento, IBAN, cuerpo de los eventos…: cada repo tiene su código y todos pasan los casos de `tests/reglas/`, cuyo
+original está aquí. Si falla `ReglasCompartidasTest`, lee [`REGLAS-COMPARTIDAS.md`](docs/comunica/REGLAS-COMPARTIDAS.md) antes de cambiar un caso. Al
+cambiar uno, cópialo a los otros tres repos.
 
----
+## Consultas al CRM por MCP
 
-## Consultas al CRM por MCP: con cuidado
+El MCP devuelve respuestas enormes: acota siempre lo que pides.
 
-El MCP de SinergiaCRM devuelve respuestas enormes y **consume muchísimo
-contexto**. Reglas:
+- Empieza por `crm_fields_guide` con los `modules` que necesites; `get_module_fields`, solo para lo que no esté ahí. Pide siempre
+  `fields`, y una llamada por colección, nunca una por fila. Si hay que explorar mucho, que lo haga un subagente (Sonnet) y devuelva
+  solo el dato.
+- **La API no valida los desplegables**: acepta cualquier cadena. Si no conoces la clave exacta, mírala en `CAMPOS.md` o pregunta.
+- **Un `or` sobre el mismo campo no funciona en `get_entry_list`**: la última condición pisa a las demás, sin error, y parece que el
+  otro registro no existe. Varios ids, `get_entry` uno a uno; varios valores, una llamada por valor. (El plugin no lo sufre: consulta
+  por la API v4.1.)
+- **Las fechas se escriben `YYYY-MM-DD HH:MM:SS`, en hora de Madrid.** En ISO con `T` y desfase el CRM no da error: guarda la fecha de
+  ahora y cambia el nombre del registro.
+- **Un timeout al escribir no es un fallo**: el CRM suele acabar después. Antes de repetir un `create_entry`, mira si ya existe (también
+  con la fecha de hoy). Un duplicado se reaprovecha con `update_entry`; una sesión arrastra sus asistencias.
+- Se borra con `update_entry` y `deleted: true`, y nunca sin enseñar antes al propietario qué se va a borrar (id, nombre, tipo) y que lo
+  apruebe.
 
-- **Lo primero, `crm_fields_guide`** (con `modules`, solo los que necesites): te da los
-  nombres de campo y las claves de esta instancia sin explorar. `get_module_fields` solo
-  para lo que no esté ahí.
-- Usa siempre `fields` para acotar lo que pides. Sin `fields`, la API devuelve
-  todos los campos del módulo.
-- Agrupa: una llamada por colección, nunca una por fila.
-- Si hace falta explorar mucho, **lanza un subagente** (Sonnet, esfuerzo bajo)
-  que haga las llamadas y devuelva solo el dato mínimo, en vez de meter cientos
-  de líneas de JSON en el hilo principal.
-- No hay herramienta de borrado: se borra con `update_entry` poniendo
-  `deleted: true` (borrado lógico de SuiteCRM).
-- **La API no valida los desplegables**: acepta cualquier cadena. Si no conoces
-  la clave interna exacta de un enum, no te la inventes — mírala en `CAMPOS.md`
-  o pregunta.
-- ⚠️ **Un `or` sobre el MISMO campo no funciona en `get_entry_list`**: el
-  conector lo traduce a `filter[campo][operador]=valor`, la clave se repite y
-  **la última condición pisa a las demás**. Pedir «id = A o id = B» devuelve
-  solo B, sin error — y parece que A no existe (comprobado el 25/09/2026: casi
-  se documentan relaciones con contactos «inexistentes» que sí existían). Para
-  varios ids, `get_entry` uno a uno; para varios valores de un campo, una
-  llamada por valor y se suman. Condiciones sobre campos DISTINTOS sí funcionan.
-  El plugin no lo sufre: consulta por la API v4.1 con SQL, no por este conector.
-- ⚠️ **Las fechas se escriben como `YYYY-MM-DD HH:MM:SS` (hora de Madrid), nunca
-  en ISO con `T` y desfase.** Con `2026-10-24T16:30:00+02:00` el CRM no da error:
-  crea la sesión con la fecha de AHORA y reescribe el nombre; el `update_entry`
-  con ese formato no cambia nada. Con `2026-10-24 16:30:00` guarda bien (se
-  comprueba al leer: sale `…16:30:00+02:00`). Descubierto el 22/10/2026 creando
-  las sesiones del curso.
-- ⚠️ **Un timeout al escribir NO es un fallo: el CRM suele terminar la escritura
-  después.** Antes de reintentar un `create_entry`, mira si ya existe (y busca
-  también por la fecha de hoy, que es la que se queda cuando falla el formato de
-  arriba); si no, se duplica. Un duplicado no se borra: se reaprovecha con
-  `update_entry` (la sesión arrastra sus asistencias).
+## Quién ve qué
 
----
+- **Los grupos de seguridad del CRM no protegen el área privada.** El plugin se conecta con un usuario técnico, no con la persona que
+  ha entrado: todo lo que no filtre el plugin, se ve. Por eso la delegación se compara a mano (`assigned_user_id`,
+  `sticpa_pl_delegation()`). Nada interdelegacional, salvo los eventos que se comparten a propósito (`EVENTOS.md`).
+- **La delegación de trabajo no es siempre la de la ficha**: quien colabora con otra (monitor, coordinación o acompañamiento vigente
+  asignado a ella) la elige en un selector, y `sticpa_pl_delegation()` devuelve esa. Lo personal (eventos, inscripciones, pagos) usa
+  `sticpa_pl_home_delegation()`. La coordinación de una delegación no vale en otra
+  ([`PASAR-LISTA-COORDINACION.md`](docs/comunica/PASAR-LISTA-COORDINACION.md), «Varias delegaciones»).
+- **Un handler nuevo pasa por [`inc/stic-security.php`](inc/stic-security.php)**: `sticpa_require_session()` lo primero,
+  `sticpa_user_owns_record()` para cualquier `id` de la petición, `sticpa_request_to_module_data()` para lo que se escribe (nunca un
+  `foreach ($_REQUEST …)`) y `wp_safe_redirect(sticpa_return_url() …)` para volver. Una acción que cambia algo sin escribir campos
+  (borrar, baja) exige `sticpa_form_is_genuine()`, que es la protección contra CSRF. Un campo `html` que pinte sus propios `<input>`
+  los declara con `'posts'`, o no se guardan. `SecurityTest` vigila los `admin_post_nopriv_*`.
+- **El acceso dice cuándo un correo no existe** (decisión del propietario: la gente esperaba un correo que no llegaba). Va con un freno
+  por IP y con la salida del DNI en la misma pantalla. No lo devuelvas al silencio sin preguntar: `docs/ACCESO.md` §2.
+- **Monitor solo de grupos que no pasan lista = no es monitor** (decisión del propietario): el grupo tiene que tener la casilla
+  `ajmcm_pasar_lista_c`; el comodín «POR DEFINIR» cuenta como sin ella y, en cualquier otra duda, no se quita el papel. Quien lo pierde
+  conserva «Monitor/a» y el aviso del certificado. Tampoco lo es en la delegación de su ficha
+  quien solo es monitor en otra: entra directamente en esa. **Hay otra copia de la regla en el middleware**: `monitorOutsideRollCall` y
+  `sticpa_pl_monitor_fuera_de_pasar_lista()` tienen que decir lo mismo.
 
-## Convenciones del proyecto
+## Lo que se escribe en el CRM
 
-- **Mergear a `main` despliega a producción** (06/12/2026: ya no hay rama
-  `production`). Ver [`docs/despliegue.md`](docs/despliegue.md).
+- **Todo lo que se crea va asignado a su delegación** (`assigned_user_id`), porque de ahí cuelga el grupo de seguridad. **Lo de un
+  evento (inscripción, compromiso y pagos) es de quien lo organiza**: el `assigned_user_id` del evento.
+- **Un importe se escribe sin «.00»** («35.00» se guarda como 3.500 €): usa `sticpa_crm_amount()`.
+- Un pago que genera el CRM al crear un compromiso nace **sin persona**: pónsela (`stic_payments_contacts`) o no sale en Pagos.
+- El compromiso de un pago no llega en su campo plano por la API v4.1: usa `sticpa_payment_commitment_id()`.
 
-- **Diseño**: **[`design.md`](design.md) es LA ley de diseño** (marca, jerarquía,
-  tono, anti-patrones, cómo se verifica) y vale para las dos superficies —área
-  privada y formularios públicos—. Léelo antes de tocar pantallas.
-  [`docs/design-system.md`](docs/design-system.md) es el manual de la casa:
-  dónde está cada cosa en ESTE repo (ficheros, secciones de CSS, motor de
-  formularios). Tokens en `css/custom-style.css` §1; componentes que ya existen,
-  se reutilizan.
-- **Todo lo que se cree en el CRM va asignado a su delegación**
-  (`assigned_user_id` = el usuario de la delegación), porque de ahí cuelga el
-  grupo de seguridad y así cada delegación controla lo suyo. Un monitor solo ve
-  lo de su delegación. **Lo de un evento —la inscripción, su compromiso y sus
-  pagos— es de quien lo organiza**: el `assigned_user_id` del evento (en lo
-  local es la delegación; el Foro, de ECE). Decidido el 01/10/2026, plan 041.
-- **Nada interdelegacional.**
-- **Hay reglas escritas también en otros repos** (delegaciones, ámbito de un evento, IBAN, cuerpo de los eventos…). Todos
-  pasan los casos de `tests/reglas/`; si `ReglasCompartidasTest` falla, lee
-  [`docs/comunica/REGLAS-COMPARTIDAS.md`](docs/comunica/REGLAS-COMPARTIDAS.md) antes de cambiar un caso.
-- ⚠️ **Un importe escrito por la API v4.1 se escribe sin «.00»**: «35.00» se
-  guarda como 3.500 € (el usuario técnico tiene la coma decimal). Usa
-  `sticpa_crm_amount()`. Y un pago que genera el CRM al crear un compromiso
-  nace **sin persona**: pónsela tú (`stic_payments_contacts`), o no sale en
-  Pagos. Los dos, 02/10/2026. Y **el compromiso de un pago no llega en su
-  campo plano** (`stic_paymebfe2itments_ida` viene vacío por la API v4.1,
-  aunque el MCP sí lo dé): usa `sticpa_payment_commitment_id()`, que pregunta
-  por la relación.
-- ⚠️ **Los grupos de seguridad del CRM NO protegen el área privada.** El plugin
-  se conecta al CRM con **un usuario técnico**, no con la persona que ha
-  entrado, así que los grupos de seguridad no filtran ni una fila de lo que se
-  lee aquí: **todo lo que no filtre el plugin, se ve.** Por eso la delegación se
-  compara a mano (`assigned_user_id`, ver `sticpa_pl_delegation()`). Da por
-  hecho lo contrario y dejarás una pantalla abierta a otras delegaciones —le
-  pasó a «Eventos» hasta el 09/09/2026—.
-- **La delegación de TRABAJO no es siempre la de la ficha** (23/10/2026): quien
-  colabora con otra delegación (monitor, coordinación o acompañamiento vigente
-  asignado a ella) la elige en un selector, y `sticpa_pl_delegation()` devuelve
-  esa. Lo personal (eventos, inscripciones, pagos) usa
-  `sticpa_pl_home_delegation()`. Y la coordinación de una delegación no vale en
-  otra. Ver «Varias delegaciones» en
-  [`docs/comunica/PASAR-LISTA-COORDINACION.md`](docs/comunica/PASAR-LISTA-COORDINACION.md).
-- **Un handler nuevo pasa por [`inc/stic-security.php`](inc/stic-security.php)**
-  (planes 001-005, 24/09/2026): `sticpa_require_session()` lo primero,
-  `sticpa_user_owns_record()` para cualquier `id` que llegue en la petición,
-  `sticpa_request_to_module_data()` para lo que se escribe (nunca un
-  `foreach ($_REQUEST …)`) y `wp_safe_redirect(sticpa_return_url() …)` para
-  volver. Un campo `html` de un formulario que pinte sus propios `<input>` los
-  declara con `'posts'`, o no se guardan. Una acción que cambia algo sin
-  escribir campos (borrar, baja) exige `sticpa_form_is_genuine()`: la firma
-  va atada a la sesión y es la protección contra CSRF. `SecurityTest` falla si un
-  `admin_post_nopriv_*` se olvida de la sesión.
+## Pasar Lista y el middleware
 
-- **El acceso SÍ dice cuándo un correo no existe** (decidido por el propietario el 31/10/2026; antes se
-  respondía igual para todos y la gente se quedaba esperando un correo que no llegaba). Va con un freno por IP
-  a los correos que no existen y con la salida del DNI en la misma pantalla. No lo «arregles» devolviéndolo al
-  silencio sin preguntar: ver `docs/ACCESO.md` §2 y `tests/AccesoCorreoTest.php`.
-- **Monitor solo de grupos que no pasan lista = no es monitor** (decidido por el propietario el 20/11/2026):
-  la relación de monitor no basta; el grupo tiene que tener la casilla `ajmcm_pasar_lista_c`. Sin campo nuevo, con la
-  casilla que ya existía. **Hay dos implementaciones que deben decir lo mismo** —`sticpa_pl_monitor_fuera_de_pasar_lista()`
-  aquí y `monitorOutsideRollCall` en el middleware—; si cambias una, cambia la otra. Ante la duda no se quita nada, salvo el comodín «POR DEFINIR», que
-  cuenta como de fuera. Tampoco es monitor en la delegación de su ficha quien solo lo es en otra (25/12/2026): entra directamente en esa. Quien pierde el papel conserva «Monitor/a» y el aviso del certificado (ver
-  `docs/comunica/PASAR-LISTA-COORDINACION.md` §2).
-- **Pasar Lista lee por el middleware** (`inc/stic-middleware.php`, 29/10/2026) cuando está encendido: un cargador
-  que entre en él pide su recurso con `sticpa_pl_mw()` y, si devuelve null, sigue por la API. El middleware da las
-  filas de la MISMA consulta con los nombres de la API; no copies allí lo que el cargador hace después. Ver
-  [`docs/comunica/MIDDLEWARE.md`](docs/comunica/MIDDLEWARE.md) y `tests/MiddlewareTest.php` (cada pantalla sale igual
-  por los dos caminos).
-- **Pasar Lista guarda por la cola del middleware** (`inc/stic-pasar-lista-envio.php`, 24/12/2026), con la API detrás. Donde
-  está encendido, **quien escribe la lista es el middleware**: un cambio en cómo se guarda (asistencias, lista,
-  inscripciones) hay que hacerlo en los dos. Ver `docs/comunica/MIDDLEWARE.md` §«Pasar lista por la cola».
+- Antes de tocar Pasar Lista, lee [`PASAR-LISTA-ESTADO.md`](docs/comunica/PASAR-LISTA-ESTADO.md): las trampas que ya han costado días
+  (enlaces anidados que esta instancia no devuelve, dobles de test que mienten sobre la forma de la API, el CSS y los `<button>` del
+  tema de WordPress) y los ids del piloto. El mapa de los demás documentos, en
+  [`PASAR-LISTA-README.md`](docs/comunica/PASAR-LISTA-README.md).
+- **Lee por el middleware** (`inc/stic-middleware.php`) cuando está encendido: el cargador pide su recurso con `sticpa_pl_mw()` y, si
+  devuelve null, sigue por la API. El middleware da las filas de la misma consulta con los nombres de la API; no copies allí lo que
+  el cargador hace después. `tests/MiddlewareTest.php` comprueba que cada pantalla sale igual por los dos caminos.
+- **Guarda por la cola del middleware** (`inc/stic-pasar-lista-envio.php`), con la API detrás. Donde está encendido, quien escribe la
+  lista es el middleware: un cambio en cómo se guarda hay que hacerlo en los dos ([`MIDDLEWARE.md`](docs/comunica/MIDDLEWARE.md)).
 
----
+## Diseño
 
-## «Sigue con el área privada»
-
-Si el propietario dice eso (o algo parecido) sin más: es
-**[`plans/043-decisiones-del-10-10.md`](plans/043-decisiones-del-10-10.md)**.
-Ahí están sus decisiones del 10/10/2026 ordenadas, fila a fila, con cómo
-hacerlas y verificarlas. No vuelvas a preguntar lo que ya está decidido allí.
-
----
-
-## Si vas a tocar Pasar Lista
-
-Lee **[`docs/comunica/PASAR-LISTA-ESTADO.md`](docs/comunica/PASAR-LISTA-ESTADO.md)**
-antes de empezar. Está el bug abierto, las cinco trampas que ya han costado días
-(los enlaces anidados que esta instancia no devuelve, los dobles de test que
-mienten sobre la forma de la API, el CSS de los artboards, los tokens que no
-existen y los `<button>` que pinta el tema de WordPress) y los IDs del piloto.
-El mapa de los demás documentos está en
-[`PASAR-LISTA-README.md`](docs/comunica/PASAR-LISTA-README.md).
-
----
+[`design.md`](design.md) es la ley de diseño de las dos superficies (área privada y formularios públicos): léelo antes de tocar una
+pantalla. [`docs/design-system.md`](docs/design-system.md) dice dónde está cada cosa en este repo. Tokens en `css/custom-style.css` §1;
+los componentes que ya existen se reutilizan. `!important` tiene un tope por hoja (`tests/CssImportantTest.php`).
 
 ## Documentación por funcionalidad
+
+Un documento cuenta cómo son las cosas hoy; lo hecho y su fecha van a git o a `plans/archive/`.
 
 | Tema | Documento |
 |---|---|
 | Campos del CRM (**la fuente de la verdad**) | `docs/comunica/CAMPOS.md` |
 | Campos del CRM — **resumen de una página** (lo sirve el MCP) | `docs/comunica/CAMPOS-RESUMEN.md` |
-| **Reglas repetidas en otros repos** (y los casos comunes que las vigilan) | `docs/comunica/REGLAS-COMPARTIDAS.md` |
+| **Reglas repetidas en otros repos** y sus casos comunes | `docs/comunica/REGLAS-COMPARTIDAS.md` |
 | Eventos e inscripciones | `docs/comunica/EVENTOS.md` |
 | **Forma de pago** (IBAN y medio de cada persona; solo toca lo no cobrado) | `docs/comunica/FORMA-DE-PAGO.md` |
 | **Cuerpo de los eventos** (renderizador compartido con la web; original aquí, copia en formularios) | `inc/eventos-cuerpo.php` + `EVENTOS.md` §9 |
@@ -212,7 +129,7 @@ El mapa de los demás documentos está en
 | **Mis Grupos** (leer fichas sin pasar lista) | `docs/comunica/MIS-GRUPOS.md` |
 | **Pasar lista en un evento** (el autobús) | `docs/comunica/PASAR-LISTA-EVENTOS.md` |
 | **Grupos de actividad** (patrullas, habitaciones… de Comunica Tools; pestañas del evento) | `docs/comunica/GRUPOS-ACTIVIDAD.md` |
-| **Pasar Lista — parte de estado: qué funciona, qué está roto** | `docs/comunica/PASAR-LISTA-ESTADO.md` |
+| Pasar Lista: estado y trampas | `docs/comunica/PASAR-LISTA-ESTADO.md` |
 | Pasar Lista — diseño funcional | `docs/comunica/PASAR-LISTA.md` |
 | Pasar Lista — campos del CRM | `docs/comunica/PASAR-LISTA-CAMPOS-CRM.md` |
 | Pasar Lista — fases y futuro | `docs/comunica/PASAR-LISTA-ROADMAP.md` |
@@ -220,9 +137,9 @@ El mapa de los demás documentos está en
 | Pasar Lista — coordinación y monitores | `docs/comunica/PASAR-LISTA-COORDINACION.md` |
 | Pasar Lista — seguimientos de monitores | `docs/comunica/PASAR-LISTA-SEGUIMIENTOS.md` |
 | **Cómo se entra** (enlace mágico, código, DNI) | `docs/ACCESO.md` |
-| ~~Contrato con MCM App (webview)~~ — **deprecado** el 14/11/2026: la app es nativa | `docs/comunica/CONTRATO-APP-WEBVIEW.md` |
+| Contrato de la WebView de la app (deprecado) | `docs/comunica/CONTRATO-APP-WEBVIEW.md` |
 | Guardián Nocturno del CRM (mantenimiento de madrugada) | `docs/comunica/GUARDIAN-NOCTURNO.md` |
 | **Ley de diseño (las dos superficies)** | `design.md` |
 | Sistema de diseño de este repo | `docs/design-system.md` |
 | Deuda de diseño y unificación entre repos | `plans/archive/039-unificar-el-lenguaje-visual-mcm.md` |
-| **Área privada nativa en MCM App** (la de la app desde el 14/11/2026; vive en el repo de la app) | `mcmapp/docs/planes/area-nativa/` |
+| Área privada nativa de la MCM App (en el repo de la app) | `mcmapp/docs/planes/area-nativa/` |

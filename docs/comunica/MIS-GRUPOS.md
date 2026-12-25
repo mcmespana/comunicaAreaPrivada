@@ -427,7 +427,7 @@ y se leía como «sin familia», en silencio. Ahora `sticpa_pl_family_fetch()`:
   callárselo;
 - **junta a la misma persona repetida** (las altas de octubre crean a veces un
   contacto nuevo para un familiar que ya estaba: Jorge Flores tiene a «Carmen
-  Serrano Tello» dos veces); se queda una fila con el móvil y el correo que haya.
+  Soria Tena» dos veces); se queda una fila con el móvil y el correo que haya.
 
 La caché de la familia es `familia2` (la `familia` del primer intento guardaba
 la forma vieja). Si una ficha sigue sin familia, `&pl_diag=1` enseña la llamada.
