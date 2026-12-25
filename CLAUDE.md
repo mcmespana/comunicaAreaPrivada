@@ -42,14 +42,14 @@ Reglas:
 - **No crees un campo nuevo sin comprobar que no existe ya.** Es fácil acabar
   con dos campos para lo mismo (p. ej. el nivel personal del COM ya existe como
   `ajmcm_nivel_com_c`; un «segmento» del grupo es otra cosa distinta).
-- **`CAMPOS.md` de ESTE repo es el original, y el único.** La copia de
-  `comunicaFormularios` la sincroniza sola una GitHub Action de aquel repo, que
-  abre un PR cuando esto cambia. Escribe siempre aquí; no edites la copia.
-  (Antes había que acordarse a mano y las dos llevaban meses divergiendo.)
+- **`CAMPOS.md` de ESTE repo es el original, y el único.** Las copias de
+  `comunicaTools` (`docs/crm/`) y `comunicaFormularios` **se actualizan a mano**:
+  sus Actions de sincronizar están desactivadas (13/12/2026). Si lo cambias,
+  cópialo en la misma tanda.
 - **Si cambias un campo en `CAMPOS.md`, cambia también `CAMPOS-RESUMEN.md`** en el mismo
   commit (si el campo sale allí). El resumen es la chuleta: lo detallado y el porqué se quedan
-  en `CAMPOS.md`. Si los dos no dicen lo mismo, manda `CAMPOS.md`. Viaja a comunicaTools y
-  comunicaFormularios con las mismas Actions, y el MCP lo lee de `main` (`CRM_FIELDS_GUIDE_URL`).
+  en `CAMPOS.md`. Si los dos no dicen lo mismo, manda `CAMPOS.md`. Se copia a comunicaTools y
+  comunicaFormularios a la vez que `CAMPOS.md`, y el MCP lo lee de `main` (`CRM_FIELDS_GUIDE_URL`).
 - Cuando encuentres una contradicción entre `CAMPOS.md` y los datos reales del
   CRM, **dilo** en vez de elegir por tu cuenta.
 
@@ -118,6 +118,9 @@ contexto**. Reglas:
   pagos— es de quien lo organiza**: el `assigned_user_id` del evento (en lo
   local es la delegación; el Foro, de ECE). Decidido el 01/10/2026, plan 041.
 - **Nada interdelegacional.**
+- **Hay reglas escritas también en otros repos** (delegaciones, ámbito de un evento, IBAN, cuerpo de los eventos…). Todos
+  pasan los casos de `tests/reglas/`; si `ReglasCompartidasTest` falla, lee
+  [`docs/comunica/REGLAS-COMPARTIDAS.md`](docs/comunica/REGLAS-COMPARTIDAS.md) antes de cambiar un caso.
 - ⚠️ **Un importe escrito por la API v4.1 se escribe sin «.00»**: «35.00» se
   guarda como 3.500 € (el usuario técnico tiene la coma decimal). Usa
   `sticpa_crm_amount()`. Y un pago que genera el CRM al crear un compromiso
@@ -199,6 +202,7 @@ El mapa de los demás documentos está en
 |---|---|
 | Campos del CRM (**la fuente de la verdad**) | `docs/comunica/CAMPOS.md` |
 | Campos del CRM — **resumen de una página** (lo sirve el MCP) | `docs/comunica/CAMPOS-RESUMEN.md` |
+| **Reglas repetidas en otros repos** (y los casos comunes que las vigilan) | `docs/comunica/REGLAS-COMPARTIDAS.md` |
 | Eventos e inscripciones | `docs/comunica/EVENTOS.md` |
 | **Forma de pago** (IBAN y medio de cada persona; solo toca lo no cobrado) | `docs/comunica/FORMA-DE-PAGO.md` |
 | **Cuerpo de los eventos** (renderizador compartido con la web; original aquí, copia en formularios) | `inc/eventos-cuerpo.php` + `EVENTOS.md` §9 |

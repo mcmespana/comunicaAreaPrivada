@@ -7,7 +7,7 @@
 > [`PASAR-LISTA-CAMPOS-CRM.md`](PASAR-LISTA-CAMPOS-CRM.md). Si aquí y allí no dicen lo mismo, **manda `CAMPOS.md`**
 > y este fichero se corrige.
 >
-> **Original aquí** (comunicaAreaPrivada). Las copias de comunicaTools y comunicaFormularios las traen sus Actions, y
+> **Original aquí** (comunicaAreaPrivada). Las copias de comunicaTools y comunicaFormularios se actualizan a mano, y
 > el MCP de SinergiaCRM lo sirve con la tool `crm_fields_guide` (variable `CRM_FIELDS_GUIDE_URL`).
 >
 > **Formato** (no lo cambies, lo lee el MCP): un `## Módulo` por módulo, con el nombre técnico entre comillas
