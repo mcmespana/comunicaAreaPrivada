@@ -486,27 +486,27 @@ span.stic-field {
 .stic-pass-toggle,
 .stic-login-form .stic-pass-toggle {
     position: absolute !important;
-    right: 0.4rem !important;
-    top: 50% !important;
-    left: auto !important;
+    right: 0.4rem;
+    top: 50%;
+    left: auto;
     transform: translateY(-50%) !important;
     display: grid !important;
-    place-items: center !important;
+    place-items: center;
     width: 40px !important;
-    min-width: 0 !important;
-    height: 40px !important;
+    min-width: 0;
+    height: 40px;
     padding: 0 !important;
     margin: 0 !important;
     border: 0 !important;
     border-radius: 50% !important;
     background: transparent !important;
-    box-shadow: none !important;
+    box-shadow: none;
     color: var(--gray-400);
     cursor: pointer;
     transition: color 0.2s ease, background 0.2s ease;
 }
 .stic-pass-toggle::after,
-.stic-pass-toggle::before { display: none !important; content: none !important; }
+.stic-pass-toggle::before { display: none; content: none; }
 @media (hover: hover) {
     .stic-pass-toggle:hover { color: var(--primary-color) !important; background: rgba(28, 111, 179, 0.08) !important; transform: translateY(-50%) !important; }
 }
@@ -731,11 +731,11 @@ span.stic-field {
     display: inline-flex; align-items: center; gap: 0.45rem;
     padding: 0.55rem 0.8rem;
     border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.14) !important; font-weight: 600; font-size: 0.9rem;
+    background: rgba(255, 255, 255, 0.14); font-weight: 600; font-size: 0.9rem;
     border: 0; cursor: pointer;
     transition: background 0.2s ease, transform 0.15s var(--ease-spring);
 }
-.stic-iconbtn::after { display: none !important; }
+.stic-iconbtn::after { display: none; }
 .stic-iconbtn,
 .stic-iconbtn:visited { color: #fff !important; }
 .stic-iconbtn svg { width: 18px; height: 18px; flex-shrink: 0; stroke: #fff !important; }
@@ -754,7 +754,7 @@ span.stic-field {
     border: 0; color: #fff; cursor: pointer;
     font: inherit; font-weight: 600;
 }
-.stic-nav-toggle::after { display: none !important; }
+.stic-nav-toggle::after { display: none; }
 @media (hover: hover) {
     .stic-nav-toggle:hover { transform: none !important; box-shadow: none !important; background: rgba(255, 255, 255, 0.24) !important; }
 }
@@ -812,7 +812,7 @@ span.stic-field {
     background: rgba(255, 255, 255, 0.16) !important;
     transform: translateY(-1px) !important;
     color: #fff !important;
-    outline: none !important;
+    outline: none;
     box-shadow: none !important;
 }
 @media (hover: hover) {
@@ -820,7 +820,7 @@ span.stic-field {
         background: rgba(255, 255, 255, 0.16) !important;
         transform: translateY(-1px) !important;
         color: #fff !important;
-        outline: none !important;
+        outline: none;
         box-shadow: none !important;
     }
 }
@@ -843,7 +843,7 @@ span.stic-field {
     outline: none !important;
 }
 .stic-nav-item.current-menu-item .stic-nav-link::before {
-    display: none !important;
+    display: none;
 }
 /* El item activo también necesita su anillo de foco: la regla de arriba
    (outline:none en :focus) lo dejaba invisible para el teclado. */
@@ -873,7 +873,7 @@ span.stic-field {
     cursor: pointer;
     font: inherit;
 }
-.stic-nav-more::after { display: none !important; }
+.stic-nav-more::after { display: none; }
 @media (hover: hover) {
     .stic-nav-more:hover { background: rgba(255, 255, 255, 0.26) !important; }
 }
@@ -921,12 +921,12 @@ span.stic-field {
 .stic-nav-more-menu .stic-nav-link:active {
     color: var(--gray-700) !important;
     padding: 0.6rem 0.7rem !important;
-    white-space: nowrap !important;
+    white-space: nowrap;
     background: transparent !important;
     box-shadow: none !important;
     outline: none !important;
 }
-.stic-nav-more-menu .stic-nav-ico { color: var(--primary-color) !important; opacity: 1 !important; }
+.stic-nav-more-menu .stic-nav-ico { color: var(--primary-color); opacity: 1 !important; }
 @media (hover: hover) {
     .stic-nav-more-menu .stic-nav-link:hover { background: var(--primary-50) !important; color: var(--primary-color) !important; transform: none !important; }
 }
@@ -1115,10 +1115,10 @@ span.stic-field {
     /* !important: el tema estila los h2 con más especificidad y dejaba
        la palabra 'Hola,' en azul sobre el gradiente (ilegible). */
     color: #fff !important;
-    background: none !important;
-    -webkit-text-fill-color: #fff !important;
+    background: none;
+    -webkit-text-fill-color: #fff;
 }
-.stic-welcome-title .stic-welcome-name { color: #fff !important; }
+.stic-welcome-title .stic-welcome-name { color: #fff; }
 .stic-welcome-lead {
     margin: 0;
     font-size: clamp(1rem, 2.5vw, 1.12rem);
@@ -1602,14 +1602,14 @@ span.stic-field {
 
 /* ---- 20.a Aplanar: fuera contenedores/cajas anidados ---- */
 .stic-tab-content {
-    background: transparent !important;
+    background: transparent;
     border: 0 !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
+    box-shadow: none;
+    border-radius: 0;
     padding: clamp(0.5rem, 2vw, 1rem) 0 !important;
 }
 .stic-form:not(.stic-login-form):not(.stic-forgotpas-form) {
-    background: transparent !important;
+    background: transparent;
     border: 0 !important;
     box-shadow: none !important;
     padding: 0 !important;
@@ -1907,7 +1907,7 @@ span.stic-field {
         border-color: var(--primary-color) !important;
     }
 }
-.stic-back-button::after { display: none !important; }
+.stic-back-button::after { display: none; }
 
 /* "Eliminar": botón de peligro (rojo, sutil) — jerarquía clara frente a Guardar. */
 .stic-send input.stic-button.stic-danger-button,
@@ -1925,7 +1925,7 @@ span.stic-field {
         color: var(--danger-dark) !important;
     }
 }
-.stic-danger-button::after { display: none !important; }
+.stic-danger-button::after { display: none; }
 
 /* Móvil: UNA fila. «Volver» compacto a la izquierda y el principal ocupando
    el resto; antes iban apilados (con «Atrás» encima, porque esto no se
@@ -2107,7 +2107,7 @@ span.stic-field {
     .stic-auth-shell {
         max-width: 580px !important;
         margin: 2.5rem auto !important;
-        min-height: auto !important;
+        min-height: auto;
         border-radius: var(--radius-2xl) !important;
         box-shadow: var(--shadow-xl) !important;
         border: 1px solid var(--glass-border) !important;
@@ -2118,7 +2118,7 @@ span.stic-field {
     /* Asegurar que el fondo lila animado y la rejilla se muestren en el contenedor principal */
     .stic-auth-shell::before,
     .stic-auth-shell::after {
-        display: block !important;
+        display: block;
     }
     
     /* Eliminar el fondo, borde y sombra de la tarjeta interior para evitar el doble recuadro */
@@ -2126,8 +2126,8 @@ span.stic-field {
         background: transparent !important;
         box-shadow: none !important;
         border: none !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
         padding: 0 !important;
         padding-top: 1rem !important; /* Espacio de seguridad para el icono flotante */
         max-width: 100% !important;
@@ -2136,7 +2136,7 @@ span.stic-field {
 
     /* Quitar el halo de color morado de la tarjeta pequeña (evita el rectángulo cortado en PC) */
     .stic-login-form::before {
-        display: none !important;
+        display: none;
     }
 }
 
@@ -2177,14 +2177,14 @@ span.stic-field {
 }
 
 .stic-form li span:has(input[type="checkbox"]) input[type="checkbox"] {
-    order: 2 !important;
+    order: 2;
     flex-shrink: 0 !important;
 }
 
 /* Custom Checkbox (Switch toggle) Design */
 .stic-form input[type="checkbox"] {
-    appearance: none !important;
-    -webkit-appearance: none !important;
+    appearance: none;
+    -webkit-appearance: none;
     background-color: var(--surface-2) !important;
     border: 2px solid #ccd6e0 !important;
     width: 44px !important;
@@ -2192,7 +2192,7 @@ span.stic-field {
     border-radius: var(--radius-full) !important;
     display: inline-flex !important;
     align-items: center !important;
-    vertical-align: middle !important;
+    vertical-align: middle;
     cursor: pointer !important;
     position: relative !important;
     transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out) !important;
@@ -2218,19 +2218,19 @@ span.stic-field {
 
 .stic-form input[type="checkbox"]::after {
     content: '' !important;
-    position: absolute !important;
+    position: absolute;
     width: 16px !important;
     height: 16px !important;
-    border-radius: 50% !important;
-    background: white !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     transition: transform 0.2s var(--ease-out) !important;
     top: 2px !important;
     left: 2px !important;
 }
 
 .stic-form input[type="checkbox"]:checked::after {
-    transform: translateX(20px) !important;
+    transform: translateX(20px);
 }
 
 /* Selectize Multiselector Custom Styling */
@@ -2349,7 +2349,7 @@ span.stic-field {
 /* --- 26.b El input[type="file"] como dropzone completo --- */
 .stic-form input[type="file"] {
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: column;
     align-items: center !important;
     justify-content: center !important;
     width: 100% !important;
@@ -2363,7 +2363,7 @@ span.stic-field {
     cursor: pointer !important;
     transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease !important;
     position: relative !important;
-    text-align: center !important;
+    text-align: center;
 }
 @media (hover: hover) {
     .stic-form input[type="file"]:hover {
@@ -2373,53 +2373,53 @@ span.stic-field {
     }
 }
 .stic-form input[type="file"]:focus {
-    outline: none !important;
+    outline: none;
     border-color: var(--primary-color) !important;
     box-shadow: 0 0 0 3px rgba(28, 111, 179, 0.12) !important;
 }
 
 /* --- 26.c Botón nativo "Seleccionar archivo" como pill premium --- */
 .stic-form input[type="file"]::file-selector-button {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.4rem !important;
-    margin-right: 0.75rem !important;
-    margin-bottom: 0.15rem !important;
-    padding: 0.55rem 1.15rem !important;
-    border: 0 !important;
-    border-radius: var(--radius-full) !important;
-    background: var(--grad-brand) !important;
-    color: #fff !important;
-    font-weight: 700 !important;
-    font-size: 0.82rem !important;
-    letter-spacing: 0.01em !important;
-    cursor: pointer !important;
-    transition: filter 0.18s ease, transform 0.18s ease !important;
-    box-shadow: 0 2px 8px rgba(28, 111, 179, 0.22) !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-right: 0.75rem;
+    margin-bottom: 0.15rem;
+    padding: 0.55rem 1.15rem;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--grad-brand);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: filter 0.18s ease, transform 0.18s ease;
+    box-shadow: 0 2px 8px rgba(28, 111, 179, 0.22);
 }
 @media (hover: hover) {
     .stic-form input[type="file"]::file-selector-button:hover {
-        filter: brightness(1.1) !important;
-        transform: translateY(-1px) !important;
-        box-shadow: 0 4px 14px rgba(28, 111, 179, 0.3) !important;
+        filter: brightness(1.1);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px rgba(28, 111, 179, 0.3);
     }
 }
 .stic-form input[type="file"]::file-selector-button:active {
-    transform: translateY(0) !important;
+    transform: translateY(0);
 }
 
 /* --- 26.d Badge "Ya subido" (certificados del monitor) --- */
 .stic-file-uploaded-badge {
     display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.4rem !important;
+    align-items: center;
+    gap: 0.4rem;
     padding: 0.3rem 0.75rem !important;
     background: linear-gradient(135deg, var(--success-50) 0%, var(--success-100) 100%) !important;
     color: var(--success-dark) !important;
     border: 1px solid var(--success-border) !important;
     border-radius: var(--radius-full) !important;
     font-size: 0.78rem !important;
-    font-weight: 700 !important;
+    font-weight: 700;
     line-height: 1 !important;
     margin-bottom: 0.6rem !important;
     margin-top: 0.25rem !important;
@@ -2473,18 +2473,18 @@ span.stic-field {
 
 /* Nota explicativa al pie de la sección de datos personales. */
 .stic-form li.stic-readonly-note {
-    grid-column: 1 / -1 !important;
+    grid-column: 1 / -1;
     display: flex !important;
     align-items: flex-start !important;
-    gap: 0.6rem !important;
+    gap: 0.6rem;
     margin: 0.4rem 0 0.2rem !important;
     padding: 0.85rem 1.1rem !important;
-    background: var(--secondary-50) !important;
+    background: var(--secondary-50);
     border: 1px solid color-mix(in srgb, var(--secondary-color) 22%, transparent) !important;
-    border-radius: var(--radius-md) !important;
+    border-radius: var(--radius-md);
     font-size: 0.88rem !important;
-    line-height: 1.45 !important;
-    color: var(--gray-700) !important;
+    line-height: 1.45;
+    color: var(--gray-700);
 }
 .stic-readonly-note .stic-readonly-note-mark,
 .stic-readonly-note-mark {
@@ -2508,24 +2508,24 @@ span.stic-field {
 /* --- 26.e Botón de descarga de archivo (vista editar documento) --- */
 .stic-soft-btn {
     display: inline-flex !important;
-    align-items: center !important;
+    align-items: center;
     gap: 0.45rem !important;
     padding: 0.5rem 1rem !important;
     border-radius: var(--radius-full) !important;
     border: 1.5px solid var(--primary-color) !important;
-    background: var(--primary-50) !important;
+    background: var(--primary-50);
     color: var(--primary-color) !important;
     font-weight: 700 !important;
     font-size: 0.85rem !important;
     text-decoration: none !important;
     transition: 0.2s ease !important; transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter !important;
-    cursor: pointer !important;
+    cursor: pointer;
 }
 @media (hover: hover) {
     .stic-soft-btn:hover {
         background: var(--brand-blue-fixed) !important;
         color: var(--on-brand) !important;
-        box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-blue-fixed) 25%, transparent) !important;
+        box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-blue-fixed) 25%, transparent);
         transform: translateY(-1px) !important;
     }
     .stic-soft-btn:hover svg { stroke: var(--on-brand) !important; }
@@ -2875,15 +2875,15 @@ span.stic-field {
 }
 
 .stic-form li.stic-form-note {
-    grid-column: 1 / -1 !important;
+    grid-column: 1 / -1;
     margin: 0.15rem 0 0.55rem !important;
     padding: 0.85rem 1.05rem !important;
-    background: var(--primary-50) !important;
+    background: var(--primary-50);
     border: 1px solid color-mix(in srgb, var(--primary-color) 18%, transparent) !important;
-    border-radius: var(--radius-md) !important;
+    border-radius: var(--radius-md);
     font-size: 0.88rem !important;
-    line-height: 1.55 !important;
-    color: var(--gray-700) !important;
+    line-height: 1.55;
+    color: var(--gray-700);
 }
 .stic-form li.stic-form-note a { color: var(--primary-color); font-weight: 700; }
 .stic-form li.stic-form-note ul { margin: 0.5rem 0 0 1.1rem; padding: 0; }
@@ -2892,7 +2892,7 @@ span.stic-field {
 .stic-form li.stic-form-note.stic-note-soft {
     background: var(--surface-2) !important;
     border-color: var(--gray-200) !important;
-    color: var(--gray-600) !important;
+    color: var(--gray-600);
 }
 /* «Forma de pago» (05/11/2026): el enlace «Cambiar» al final de una nota. */
 .stic-form li.stic-form-note a.stic-fp-link { text-decoration: underline; white-space: nowrap; margin-left: 0.25em; }
@@ -2901,7 +2901,7 @@ span.stic-field {
 .stic-form li.stic-form-note.stic-note-warning {
     background: linear-gradient(135deg, var(--warning-soft) 0%, var(--warning-100) 100%) !important;
     border-color: var(--warning-border) !important;
-    color: var(--warning-dark) !important;
+    color: var(--warning-dark);
 }
 .stic-form li.stic-form-note.stic-note-warning strong { color: var(--warning-darker); }
 
@@ -2951,7 +2951,7 @@ span.stic-field {
 /* ============================================================
    31. TARJETAS DE OPCIÓN (radio) — p. ej. Delitos Sexuales auto/manual
    ============================================================ */
-.stic-form li.stic-option-row { grid-column: 1 / -1 !important; }
+.stic-form li.stic-option-row { grid-column: 1 / -1; }
 .stic-option-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
@@ -3042,7 +3042,7 @@ span.stic-field {
     padding: 1.35rem 1.1rem 1.15rem;
     border: 2px solid var(--gray-200);
     border-radius: var(--radius-xl);
-    background: var(--surface) !important;   /* gana al gradiente de .stic-button */
+    background: var(--surface);   /* gana al gradiente de .stic-button */
     color: var(--gray-800) !important;
     box-shadow: var(--shadow-xs);
     cursor: pointer;
@@ -3051,7 +3051,7 @@ span.stic-field {
     transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease, border-color 0.22s ease;
     animation: stic-fade-up 0.45s var(--ease-out) backwards;
 }
-.stic-profile-card::after { display: none !important; }
+.stic-profile-card::after { display: none; }
 .stic-profile-card:nth-child(2) { animation-delay: 0.05s; }
 .stic-profile-card:nth-child(3) { animation-delay: 0.10s; }
 .stic-profile-card:nth-child(4) { animation-delay: 0.15s; }
@@ -3195,7 +3195,7 @@ span.stic-field {
     cursor: pointer;
     transition: background 0.18s ease;
 }
-.stic-part-switch-btn::after { display: none !important; }
+.stic-part-switch-btn::after { display: none; }
 @media (hover: hover) {
     .stic-part-switch-btn:hover { background: rgba(255, 255, 255, 0.28) !important; }
 }
@@ -3325,11 +3325,11 @@ span.stic-field {
     font: inherit;
     font-size: 0.88rem;
     font-weight: 700;
-    box-shadow: none !important;
+    box-shadow: none;
     cursor: pointer;
     transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-.stic-auth-tab::after, .stic-auth-tab::before { display: none !important; }
+.stic-auth-tab::after, .stic-auth-tab::before { display: none; }
 .stic-auth-tab svg { width: 15px; height: 15px; flex-shrink: 0; }
 .stic-auth[data-mode="magic"] .stic-auth-tab[data-auth-toggle="magic"],
 .stic-auth[data-mode="password"] .stic-auth-tab[data-auth-toggle="password"] {
@@ -3481,11 +3481,11 @@ span.stic-field {
     font: inherit !important;
     letter-spacing: inherit !important;
     color: inherit !important;
-    text-align: left !important;
+    text-align: left;
     cursor: pointer;
 }
 .stic-form h5.stic-sec-toggle .stic-sec-btn::after,
-.stic-form h5.stic-sec-toggle .stic-sec-btn::before { display: none !important; }
+.stic-form h5.stic-sec-toggle .stic-sec-btn::before { display: none; }
 .stic-form h5.stic-sec-toggle .stic-sec-chevron {
     position: absolute;
     right: 0.15rem;
@@ -3528,22 +3528,22 @@ span.stic-field {
    un enlace pequeño "Ver condiciones" debajo.
    ============================================================ */
 .stic-form li.stic-consent {
-    grid-column: 1 / -1 !important;
+    grid-column: 1 / -1;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: column;
     align-items: stretch !important;
     gap: 0.45rem !important;
     padding: 0.95rem 1.05rem !important;
-    background: var(--surface-2) !important;
+    background: var(--surface-2);
     border: 1px solid var(--gray-200) !important;
-    border-radius: var(--radius-md) !important;
+    border-radius: var(--radius-md);
     margin-bottom: 0.55rem !important;
 }
 .stic-consent .stic-consent-row {
     display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 1rem !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     width: 100% !important;
     margin: 0 !important;
     cursor: pointer;
@@ -4147,13 +4147,13 @@ span.stic-field {
     min-height: 30px;
     /* stic-base.css fija `button { min-width: 140px }` en su bloque responsive:
        sin esto los tres segmentos salen enormes y el control deja de ser discreto. */
-    min-width: 0 !important;
-    width: auto !important;
+    min-width: 0;
+    width: auto;
     margin: 0 !important;
     border: 0 !important;
-    border-radius: var(--radius-full) !important;
+    border-radius: var(--radius-full);
     background: transparent !important;
-    box-shadow: none !important;
+    box-shadow: none;
     color: var(--gray-500) !important;
     font-family: var(--font-family);
     font-size: 0.76rem !important;
@@ -4552,7 +4552,7 @@ span.stic-field {
     /* Vista AGENDA (listMonth): que NO se corte nada. Tabla fluida, sin overflow
        horizontal, textos que envuelven. */
     .fc .fc-list { width: 100% !important; min-width: 0 !important; border: 0 !important; }
-    .fc .fc-list-table { width: 100% !important; table-layout: fixed !important; }
+    .fc .fc-list-table { width: 100% !important; table-layout: fixed; }
     .fc .fc-list-table td { overflow: hidden !important; word-break: break-word; white-space: normal !important; }
     .fc .fc-list-event-title, .fc .fc-list-event-title a { white-space: normal !important; }
     .fc .fc-list-event-time { width: 3.8rem; font-size: 0.8rem; }
@@ -4942,7 +4942,7 @@ span.stic-field {
     text-decoration: none !important;
     transition: transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out), background 0.15s ease;
 }
-.stic-rec-btn::after { display: none !important; }
+.stic-rec-btn::after { display: none; }
 .stic-rec-btn svg { width: 16px; height: 16px; }
 .stic-rec-btn--ghost {
     background: var(--surface);
@@ -5001,7 +5001,7 @@ span.stic-field {
     font-weight: 700;
     text-decoration: none !important;
 }
-.stic-rec-back::after { display: none !important; }
+.stic-rec-back::after { display: none; }
 .stic-rec-back svg { width: 15px; height: 15px; }
 @media (hover: hover) {
     .stic-rec-back:hover { background: var(--gray-200); }
@@ -5385,34 +5385,34 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
    siempre. Se llegó a arreglar el `::after` (la sombra que pinta el tema) y se
    olvidó la geometría, que era lo que se veía. */
 .stic-hero-close {
-    position: absolute !important;
-    top: 0.55rem !important;
-    right: 0.55rem !important;
-    left: auto !important;
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    left: auto;
     z-index: 2;
     display: grid !important;
-    place-items: center !important;
+    place-items: center;
     width: 34px !important;
-    min-width: 0 !important;
+    min-width: 0;
     max-width: none !important;
-    height: 34px !important;
-    min-height: 0 !important;
+    height: 34px;
+    min-height: 0;
     padding: 0 !important;
     margin: 0 !important;
     border: 0 !important;
-    border-radius: 50% !important;
+    border-radius: 50%;
     background: rgba(255, 255, 255, 0.18) !important;
-    box-shadow: none !important;
+    box-shadow: none;
     color: #fff !important;
     font-size: inherit !important;
     line-height: 1 !important;
-    letter-spacing: normal !important;
-    text-transform: none !important;
+    letter-spacing: normal;
+    text-transform: none;
     cursor: pointer;
     transition: background 0.18s ease, transform 0.18s var(--ease-spring);
 }
 .stic-hero-close::after,
-.stic-hero-close::before { display: none !important; content: none !important; }
+.stic-hero-close::before { display: none; content: none; }
 .stic-hero-close svg { width: 16px !important; height: 16px !important; }
 @media (hover: hover) {
     .stic-hero-close:hover { background: rgba(255, 255, 255, 0.32) !important; transform: rotate(90deg); }
@@ -5619,7 +5619,7 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     background-image: none !important;
     border: 0 !important;
     box-shadow: none !important;
-    text-shadow: none !important;
+    text-shadow: none;
     padding: var(--space-1) var(--space-2) !important;
     margin: 0 !important;
     font: inherit !important;
@@ -5840,7 +5840,7 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     text-decoration: none !important;         /* ídem: Astra subraya todo enlace */
 }
 
-.stic-rec-person-call::after { display: none !important; }
+.stic-rec-person-call::after { display: none; }
 .stic-rec-person-call svg { width: 20px; height: 20px; }
 .stic-rec-person-call:active { transform: scale(0.94); }
 
@@ -6051,7 +6051,7 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     transition: transform 0.15s var(--ease-out), background 0.15s ease;
 }
 
-.stic-rec-quick::after { display: none !important; }
+.stic-rec-quick::after { display: none; }
 .stic-rec-quick svg { width: 20px; height: 20px; }
 .stic-rec-quick:active { transform: scale(0.94); }
 .stic-rec-quick:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -6258,7 +6258,7 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     box-shadow: none !important;                /* sin la sombra de reposo */
 }
 
-.stic-btn-magic.stic-btn-soft::after { content: none !important; display: none !important; }
+.stic-btn-magic.stic-btn-soft::after { content: none; display: none; }
 
 /* «¿Quién eres?» (20/12/2026): un correo en varias fichas, un botón por ficha.
    Todos iguales y en contorno: ninguna es «la principal». */
