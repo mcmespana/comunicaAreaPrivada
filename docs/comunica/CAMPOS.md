@@ -89,14 +89,9 @@
 >
 > ## Este fichero es EL ORIGINAL. No hay otro.
 >
-> `comunicaFormularios/CAMPOS.md` es una **copia generada** de este fichero: la
-> sincroniza sola una GitHub Action de aquel repo, que abre un PR cuando esto
-> cambia. No la edites allí — se pisa en la siguiente sincronización.
->
-> **Todo cambio de campos del CRM se hace AQUÍ**, y llega al otro repo solo.
-> (Antes había que acordarse a mano, y por eso las dos copias llevaban meses
-> divergiendo: los tres campos `stic_`, `phone_mobile`, `do_not_call` y los dos
-> módulos nuevos existían solo en esta.)
+> Las de comunicaFormularios y Comunica Tools (`docs/crm/`) son **copias**. No se editan
+> allí: todo cambio se hace AQUÍ y se copia el fichero a mano (la Action que lo hacía
+> está desactivada desde el 13/12/2026).
 
 ## ⏳ Lo que queda por revisar (anotado el 19/09/2026)
 
