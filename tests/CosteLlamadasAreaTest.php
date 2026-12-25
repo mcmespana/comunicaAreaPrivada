@@ -176,7 +176,9 @@ class CosteLlamadasAreaTest extends TestCase
             // monitor, una vez cada 10 minutos por sesión, y es la estructura de grupos
             // que el calentado nocturno ya deja hecha (y que Pasar Lista necesita igual):
             // en régimen normal, cero llamadas de más.
-            'single_stic_home' => 5,
+            // 6, y eran 5 hasta el 25/12/2026: sus relaciones, para saber si solo es monitor en
+            // otra delegación. En la misma tanda que los grupos y cacheadas: ni una espera más.
+            'single_stic_home' => 6,
             // 3, y eran 4 hasta el 18/09/2026: pedía la definición de campos
             // dos veces con dos listas distintas. Ver sticpa_event_field_definition().
             'list_stic_events' => 3,
@@ -286,7 +288,7 @@ class CosteLlamadasAreaTest extends TestCase
                 'list_stic_events' => 1,                // VEL-5: eventos + tus inscripciones
                 'list_stic_payment_commitments' => 1,   // VEL-4: es Pagos (plan 041)
                 'list_stic_payments' => 1,              // VEL-4: compromisos + pagos
-                'single_stic_home' => 1,                // VEL-3: tus inscripciones + los eventos de la agenda
+                'single_stic_home' => 2,                // VEL-3: tus inscripciones + los eventos de la agenda; y tus relaciones + los grupos (monitor)
             ),
             $conTandas
         );

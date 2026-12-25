@@ -801,7 +801,7 @@
   }
  ],
  "monitor": {
-  "_": "¿Es monitor SOLO de grupos que no pasan lista? Las fechas, muy lejos de hoy. Relación: tipo, grupo, fin, delegación (vacía = la de la ficha).",
+  "_": "¿Deja de ser monitor en la delegación de su ficha? Porque solo lleva grupos que no pasan lista, o porque solo es monitor en otra. Las fechas, muy lejos de hoy. Relación: tipo, grupo, fin, delegación (vacía = la de la ficha).",
   "grupos": {
    "g-c1": {
     "nombre": "Los Peques",
@@ -952,6 +952,66 @@
      }
     ],
     "fuera": false
+   },
+   {
+    "que": "solo es monitor en otra delegación",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-otra",
+      "fin": "",
+      "delegacion": "otra"
+     }
+    ],
+    "fuera": true
+   },
+   {
+    "que": "monitor en la suya y en otra",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-otra",
+      "fin": "",
+      "delegacion": "otra"
+     },
+     {
+      "tipo": "monitor",
+      "grupo": "g-c1",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": false
+   },
+   {
+    "que": "en otra ya terminó: queda la marca de la ficha",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-otra",
+      "fin": "2020-08-31",
+      "delegacion": "otra"
+     }
+    ],
+    "fuera": false
+   },
+   {
+    "que": "en otra, y en la suya solo un grupo que no pasa lista",
+    "relaciones": [
+     {
+      "tipo": "monitor",
+      "grupo": "g-otra",
+      "fin": "",
+      "delegacion": "otra"
+     },
+     {
+      "tipo": "monitor",
+      "grupo": "g-comser",
+      "fin": "",
+      "delegacion": ""
+     }
+    ],
+    "fuera": true
    }
   ]
  }
