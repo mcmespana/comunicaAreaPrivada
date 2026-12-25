@@ -159,7 +159,8 @@ te hacía **coordinador de Castellón**.
   Lista, Mis Grupos, Coordinación, reuniones y sesiones trabajan con ella, igual que antes
   con la única que había: grupos, monitores, eventos, cachés y lo que se escribe
   (`assigned_user_id`) son de la delegación elegida.
-- El selector manda `?delegacion=<id>` y lo recoge `sticpa_pl_maybe_refresh()`;
+- El selector manda `?delegacion=<id>` y lo recoge la puerta de las páginas del equipo
+  (`sticpa_equipo_puede_abrir()`) antes de mirar el papel, y después `sticpa_pl_maybe_refresh()`;
   `sticpa_pl_set_active_delegation()` solo acepta una de sus delegaciones del equipo. La
   elegida va atada al perfil (`scp_user_id`): una madre que pasa a ver a su hija no se la
   pasa. Se borra al cerrar sesión.

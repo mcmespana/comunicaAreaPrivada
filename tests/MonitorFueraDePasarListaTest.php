@@ -238,6 +238,55 @@ class MonitorFueraDePasarListaTest extends TestCase
         $this->assertSame(array(), sticpa_equipo_papeles());
         $this->assertSame(0, $scp->llamadas);
     }
+
+    /** Monitor de verdad en Burriana y, en Castellón (su ficha), solo de un grupo que no pasa lista. */
+    private function monitorSoloEnBurriana()
+    {
+        return $this->scp(array(
+            $this->rel('r1', 'monitor', 'g-comser'),
+            $this->rel('r2', 'monitor', 'g-bur', array('assigned_user_id' => self::BU, 'assigned_user_name' => 'MCM Burriana')),
+        ));
+    }
+
+    public function testLaPuertaMiraElPapelEnLaDelegacionQueSePide()
+    {
+        $scp = $this->monitorSoloEnBurriana();
+        $_GET['delegacion'] = self::BU;
+        $this->assertTrue(sticpa_equipo_puede_abrir('single_stic_mis_grupos'));
+        $this->assertSame(self::BU, sticpa_pl_delegation($scp));
+        // Volver a la de la ficha se decide con el papel que se tiene allí.
+        $_GET['delegacion'] = self::CS;
+        $this->assertFalse(sticpa_equipo_puede_abrir('single_stic_mis_grupos'));
+    }
+
+    public function testUnEnlaceAUnGrupoNoCambiaAUnaDelegacionSinPapel()
+    {
+        $scp = $this->monitorSoloEnBurriana();
+        sticpa_pl_set_active_delegation($scp, self::BU);
+        $this->assertFalse(sticpa_pl_follow_group_delegation($scp, 'g-c1'));
+        $this->assertSame(self::BU, sticpa_pl_delegation($scp));
+    }
+
+    public function testElPanelDeDiagnosticoEsDelEquipo()
+    {
+        require_once __DIR__ . '/../inc/stic-pasar-lista-ui.php';
+        require_once __DIR__ . '/../inc/stic-pasar-lista-diag.php';
+        $_GET['pl_diag'] = '1';
+        $this->assertTrue(sticpa_pl_diag_requested($this->scp(array($this->rel('r1', 'monitor', 'g-c1')))));
+        $_SESSION['scp_relationship_raw'] = '^grupo^';
+        $this->assertFalse(sticpa_pl_diag_requested($this->scp(array())));
+    }
+
+    public function testLaCarpetaDeMiniaturasNoSeSirvePorUrl()
+    {
+        require_once __DIR__ . '/../inc/stic-security.php';
+        $dir = sys_get_temp_dir() . '/sticpa-' . uniqid();
+        mkdir($dir);
+        sticpa_protect_dir($dir);
+        $this->assertStringContainsString('Require all denied', file_get_contents($dir . '/.htaccess'));
+        unlink($dir . '/.htaccess');
+        rmdir($dir);
+    }
 }
 
 /** El CRM de pruebas: sus relaciones, y los grupos de Castellón con la casilla marcada solo en los que se digan. */
@@ -278,7 +327,7 @@ class MonitorFueraFakeScp
         if ($module !== 'ajmcm_GRUPOS' || $this->sinGrupos) {
             return array();
         }
-        if ($this->deleg === MonitorFueraDePasarListaTest::BU) {
+        if ($this->deleg === MonitorFueraDePasarListaTest::BU || strpos($query, MonitorFueraDePasarListaTest::BU) !== false) {
             return array($this->grupo('g-bur', 'Burriana 1', 'B1'));
         }
         return array(
