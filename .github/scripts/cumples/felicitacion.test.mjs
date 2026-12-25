@@ -88,12 +88,12 @@ const CONTACTOS = [
     last_name: 'Martí París',
     birthdate: '2006-08-18',
     stic_gender_c: 'female',
-    phone_mobile: '626406615',
+    phone_mobile: '600000091',
     email1: 'mercedes@example.org',
     ajmcm_etapa_c: 'COM',
   },
   { id: 'c-forastero', first_name: 'Ana', last_name: 'De Otra Parte', birthdate: '2000-08-18' },
-  { id: 'c-familiar', first_name: 'Sol', last_name: 'Meseguer', birthdate: '2006-08-18' },
+  { id: 'c-familiar', first_name: 'Sol', last_name: 'Mesado', birthdate: '2006-08-18' },
   { id: 'c-exmonitor', first_name: 'Ex', last_name: 'Monitor', birthdate: '2006-08-18' },
   // Es de Castellón, pero cumple otro día: el filtro del CRM es un LIKE y
   // conviene comprobar que aquí se vuelve a verificar el día.
@@ -137,9 +137,9 @@ test('palabraMonitor: usa el género del CRM y si no lo hay, neutro', () => {
 });
 
 test('movilInternacional: solo móviles, con prefijo 34 si falta', () => {
-  assert.equal(movilInternacional('626406615'), '34626406615');
-  assert.equal(movilInternacional('626 40 66 15'), '34626406615');
-  assert.equal(movilInternacional('+34 626406615'), '34626406615');
+  assert.equal(movilInternacional('600000091'), '34600000091');
+  assert.equal(movilInternacional('600 00 00 91'), '34600000091');
+  assert.equal(movilInternacional('+34 600000091'), '34600000091');
   assert.equal(movilInternacional('700000000'), '34700000000');
   assert.equal(movilInternacional('964123456'), '', 'un fijo no lleva WhatsApp');
   assert.equal(movilInternacional(''), '');
@@ -360,7 +360,7 @@ test('textoPlano: lleva nombre, edad, contacto y enlace a la ficha', () => {
   assert.match(texto, /Mercedes Martí París cumple 20 años \(monitora\)/);
   assert.match(texto, /Nació el 18 de agosto de 2006/);
   assert.match(texto, /Monitora desde 2019/);
-  assert.match(texto, /626406615/);
+  assert.match(texto, /600000091/);
   assert.match(texto, /module=Contacts/);
 });
 
@@ -372,7 +372,7 @@ test('correoHtml: monta el correo con GIF, datos y botones', () => {
   assert.match(html, /Mercedes Martí París/);
   assert.match(html, /20 años/);
   assert.match(html, /MCM Castellón/);
-  assert.match(html, /wa\.me\/34626406615/, 'botón de WhatsApp');
+  assert.match(html, /wa\.me\/34600000091/, 'botón de WhatsApp');
   assert.match(html, /mailto:mercedes@example\.org/);
   // Cabecera + una tarjeta = dos GIFs distintos.
   const usados = [...html.matchAll(/https:\/\/ejemplo\/gif-\d\.gif/g)].map((m) => m[0]);
@@ -439,7 +439,7 @@ test('correoPersonaHtml: felicita sin soltarle sus propios datos', () => {
   assert.match(html, /20 años/);
   assert.match(html, /MCM Castellón/);
   // Lo importante: en la felicitación NO va información interna.
-  assert.ok(!html.includes('626406615'), 'sin su teléfono');
+  assert.ok(!html.includes('600000091'), 'sin su teléfono');
   assert.ok(!html.includes('module=Contacts'), 'sin enlace al CRM');
   assert.ok(!html.includes('wa.me'), 'sin botones de gestión');
   assert.match(html, /monitora de MCM Castellón/, 'el pie explica por qué le llega');

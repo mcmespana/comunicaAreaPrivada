@@ -1281,7 +1281,7 @@ function sticpa_pl_nvl_first($v, $keys)
  *
  * Por orden de preferencia: el enlace anidado (trae edad y movil), el campo
  * plano `..._name`, y como ultimo recurso el NOMBRE DE LA PROPIA RELACION, que
- * en este CRM es «Solete Vilarroya Messguer - Participante MIC-COM». Es feo
+ * en este CRM es «Solete Valverde Mesadop - Participante MIC-COM». Es feo
  * partirlo por el guion, pero un nombre es infinitamente mejor que una fila en
  * blanco: sin el, el monitor no puede pasar lista.
  */
@@ -1602,7 +1602,7 @@ function sticpa_pl_group_people_direct($objSCP, $groupId)
             continue;
         }
         // El nombre de la relación como último recurso, igual que antes: es
-        // «Solete Vilarroya Messguer - Participante MIC-COM» y un nombre
+        // «Solete Valverde Mesadop - Participante MIC-COM» y un nombre
         // imperfecto es infinitamente mejor que una fila en blanco.
         if ($person['full'] === '' && isset($p['row']->name->value)) {
             $relName = trim((string) $p['row']->name->value);
@@ -1704,7 +1704,7 @@ function sticpa_pl_person_array($id, $first, $last, $full, $age = '', $birthdate
  * El contacto de una relación, con sus datos de lista.
  *
  * $relRow es la fila de la relación, que se pasa para poder caer en su `name`
- * («Solete Vilarroya Messguer - Participante MIC-COM») si el contacto viniera
+ * («Solete Valverde Mesadop - Participante MIC-COM») si el contacto viniera
  * sin nombre: un nombre imperfecto es mejor que una fila en blanco.
  */
 function sticpa_pl_contact_of_relationship($objSCP, $relId, $relRow = null)
@@ -5021,7 +5021,7 @@ function sticpa_pl_family_fetch($objSCP, $contactId)
         $email = isset($datos['email']) ? $datos['email'] : '';
         /* LA MISMA PERSONA DOS VECES (16/10/2026). Las altas de octubre crean a
          * veces un contacto nuevo para un familiar que ya estaba: Jorge Flores
-         * (Castellón) tiene a «Carmen Serrano Tello» dos veces, con dos ids y
+         * (Castellón) tiene a «Carmen Soria Tena» dos veces, con dos ids y
          * el mismo nombre. Se junta por nombre normalizado; si una de las dos
          * no tiene móvil o correo, se queda con el que lo tiene, y con el
          * orden de la más antigua. */

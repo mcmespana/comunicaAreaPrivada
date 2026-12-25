@@ -374,7 +374,7 @@ class EquipoTest extends TestCase
         require_once __DIR__ . '/../menu.php';
         $this->conRelacion('^grupo^,^monitor^');
         $GLOBALS['__stic_filters']['sticpa_profile_audience'] = 'participante';
-        $_SESSION['scp_user_contact_name'] = 'Messeguer, Lucía';
+        $_SESSION['scp_user_contact_name'] = 'Mesado, Lucía';
 
         $claves = array_keys(getSticMenuElements()[0]);
         $this->assertSame('list_stic_events', $claves[0]);

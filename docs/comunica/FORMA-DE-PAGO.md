@@ -95,4 +95,4 @@ generados (el manual dice que se adaptan «los futuros»), así que el área esc
 elección y no existe ningún campo: propuesta en [`CAMPOS.md`](CAMPOS.md) → «Quién paga por un menor».
 Hoy paga el familiar que ha entrado, que es lo que ya hace la inscripción.
 
-También pendiente: precargar la cuenta guardada al inscribirse (hoy se pide el IBAN en cada inscripción).
+Al inscribirse, la cuenta guardada ya sale elegida (`sticpa_registration_saved_account()`).

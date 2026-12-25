@@ -47,7 +47,7 @@ if (!function_exists('wp_kses_post')) {
 class FormaPagoTest extends TestCase
 {
     // Un IBAN español con los dígitos de control buenos, y otro distinto.
-    const IBAN_A = 'ES9300494898982516218644';
+    const IBAN_A = 'ES6899990000901234567890';
     const IBAN_B = 'ES9121000418450200051332';
 
     public static function setUpBeforeClass(): void
@@ -336,7 +336,7 @@ class FormaPagoTest extends TestCase
         $m = sticpa_fp_methods($this->crm);
         $v = sticpa_fp_validate(array(
             'ajmcm_forma_pago_c' => 'cargo_cuenta',
-            'ajmcm_iban_c' => 'es93 0049 4898 9825 1621 8644',
+            'ajmcm_iban_c' => 'es68 9999 0000 9012 3456 7890',
             'ajmcm_iban_titular_c' => '  Marta   Pérez <b>x</b> ',
         ), $this->actual(), $m);
         $this->assertTrue($v['ok']);
@@ -423,7 +423,7 @@ class FormaPagoTest extends TestCase
         $this->assertStringContainsString('[Área privada', $a['description']);
         $this->assertStringNotContainsString(self::IBAN_A, $a['description']);
         $this->assertStringNotContainsString(self::IBAN_B, $a['description']);
-        $this->assertStringContainsString('ES93 •••• 8644', $a['description']);
+        $this->assertStringContainsString('ES68 •••• 7890', $a['description']);
         $this->assertStringContainsString('ES91 •••• 1332', $a['description']);
     }
 
@@ -627,9 +627,9 @@ class FormaPagoTest extends TestCase
         $this->fichaMarta(self::IBAN_A, 'cargo_cuenta', 'Marta Pérez');
         $html = $this->pintar();
 
-        $this->assertStringContainsString('ES93 •••• 8644', $html);
+        $this->assertStringContainsString('ES68 •••• 7890', $html);
         $this->assertStringNotContainsString(self::IBAN_A, $html, 'ni en un value, ni en un placeholder');
-        $this->assertStringNotContainsString('2516218644', $html);
+        $this->assertStringNotContainsString('2516217890', $html);
         $this->assertStringContainsString('Cargo en cuenta', $html, 'la etiqueta es la que dice el CRM');
         $this->assertStringContainsString('name=\'ajmcm_forma_pago_c\'', str_replace('"', "'", $html));
         $this->assertStringContainsString('stic_form_fields', $html, 'la firma del formulario');
@@ -660,7 +660,7 @@ class FormaPagoTest extends TestCase
         $this->crm->contacts['lucia'] = array('first_name' => 'Lucía', 'last_name' => 'Pérez', 'ajmcm_forma_pago_c' => 'bizum', 'ajmcm_iban_c' => self::IBAN_B, 'ajmcm_iban_titular_c' => 'Otra');
         $html = $this->pintar();
 
-        $this->assertStringContainsString('ES93 •••• 8644', $html, 'la cuenta de Marta, que es quien paga');
+        $this->assertStringContainsString('ES68 •••• 7890', $html, 'la cuenta de Marta, que es quien paga');
         $this->assertStringNotContainsString('1332', $html, 'la cuenta histórica de la hija no se lee');
         $this->assertStringContainsString('Lucía', $html);
         $this->assertStringContainsString('no la de', $html);
@@ -686,7 +686,7 @@ class FormaPagoTest extends TestCase
         $card = sticpa_fp_card_html($this->crm);
 
         $this->assertStringContainsString('internalpage=single_stic_forma_pago', $card);
-        $this->assertStringContainsString('ES93 •••• 8644', $card);
+        $this->assertStringContainsString('ES68 •••• 7890', $card);
         $this->assertStringNotContainsString(self::IBAN_A, $card);
     }
 
@@ -802,7 +802,7 @@ class FormaPagoTest extends TestCase
     {
         $m = sticpa_fp_methods($this->crm);
         $txt = sticpa_fp_summary(array('forma' => 'cargo_cuenta', 'iban' => self::IBAN_A, 'titular' => 'Marta'), $m);
-        $this->assertStringContainsString('ES93 •••• 8644', $txt);
+        $this->assertStringContainsString('ES68 •••• 7890', $txt);
         $this->assertStringNotContainsString(self::IBAN_A, $txt);
         $this->assertSame('', sticpa_fp_summary(array('forma' => '', 'iban' => self::IBAN_A, 'titular' => ''), $m));
     }

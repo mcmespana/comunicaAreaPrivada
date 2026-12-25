@@ -13,15 +13,10 @@ plan "explícamelo como si tuviera 5 años, pero sin mentirme".
 > convenciones) y los análisis de fondo en [`docs/`](docs/):
 > [**design.md — la ley de diseño (léelo antes de tocar UI)**](design.md) ·
 > [sistema de diseño de este repo](docs/design-system.md) ·
-> [**contrato con la app MCM (WebView)**](docs/comunica/CONTRATO-APP-WEBVIEW.md) ·
-> [despliegue a producción (CI/CD)](docs/despliegue.md).
+> [cómo se entra](docs/ACCESO.md) · [despliegue a producción (CI/CD)](docs/despliegue.md).
 >
-> La app MCM es una **WebView de Expo cargando esta misma web**, y en móvil es el canal
-> NORMAL, no la excepción: casi todo el mundo ve el área privada desde ahí. Qué le manda la
-> app a la web (modo app, tema claro/oscuro, zona segura, navegación) está en
-> [`docs/comunica/CONTRATO-APP-WEBVIEW.md`](docs/comunica/CONTRATO-APP-WEBVIEW.md); ver
-> también §8 y "modo app" en [`docs/design-system.md`](docs/design-system.md). No hay BFF ni
-> endpoints REST que mantener.
+> **La app MCM ya no usa este plugin**: su área privada es nativa y va por comunicaMiddleware. Lo que
+> queda aquí para la app son los enlaces que la abren (§8.6). El modo WebView (`?app=1`) está deprecado.
 > Análisis de decisiones ya cerradas (Expo/plataforma, diseño de magic links) archivados en
 > [`docs/archivo/`](docs/archivo/) — no hace falta leerlos para el día a día.
 
@@ -49,8 +44,10 @@ del CRM.
 
 ### 2.1 Vía API REST v4.1 de SuiteCRM/SugarCRM
 
-La conexión NO es a base de datos directa. Va por la **API REST clásica de SugarCRM/SuiteCRM**
-(la `v4_1`). Todo pasa por una sola clase:
+La conexión NO es a base de datos directa. Las escrituras y buena parte de las lecturas van por la **API REST clásica de SugarCRM/SuiteCRM**
+(la `v4_1`), con una sola clase. Donde está encendido, Pasar Lista y lo de familias leen antes por
+**comunicaMiddleware**, que consulta la base de datos ([`MIDDLEWARE.md`](docs/comunica/MIDDLEWARE.md)); si no contesta, se vuelve
+a la API:
 
 - **Archivo clave:** [`inc/stic-class-6.php`](inc/stic-class-6.php) → clase `SugarRestApiCall`.
 
@@ -142,8 +139,7 @@ Esto es importante que lo sepas (y es un riesgo de seguridad heredado del diseñ
 > 💡 **Lo que sigue flojo:** la contraseña sigue guardada sin hashear en el CRM, así que quien
 > vea la ficha la ve. Idealmente iría hasheada (`password_hash`/`password_verify`), pero eso
 > obliga a tocar también cómo valida el login SinergiaCRM: es un cambio de calado, no un parche.
-> Además hay **inyección SQL/SuiteQL** potencial en la query del login (usuario y contraseña se
-> concatenan sin escapar): otra cosa a endurecer si se mete mano. Nada de esto afecta a quien
+> (Las consultas del login ya se escapan: `quoteValue()`, plan 008.) Nada de esto afecta a quien
 > entra por correo, que es el camino recomendado.
 
 ### 2.5 Resumen del flujo de login
@@ -178,9 +174,8 @@ y muestra el
   - `stic_pa_username_c` (usuario)
   - `stic_pa_password_c` (contraseña, en claro — ver aviso arriba)
 - Para que alguien pueda entrar al área privada, basta con que su Contacto/Cuenta en el CRM
-  tenga esos dos campos rellenos. El **registro ("signup")** desde la web simplemente crea un
-  Contacto/Cuenta nuevo con esos campos (ver `pages/single_stic_signup.php` +
-  `prefix_admin_single_stic_signup`).
+  tenga esos dos campos rellenos o, lo normal, un correo o un token (§8). Desde aquí nadie se da de
+  alta: las altas van por los formularios públicos (comunicaFormularios).
 - El parámetro `Module` de la config decide si el área privada trabaja con `Contacts`,
   `Accounts`, o deja elegir (`Any`). Lo resuelve `getDestinationModule()`.
 
@@ -192,7 +187,7 @@ y muestra el
 |-------------------|----------|
 | `sinergiacrm-private-area.php` | **Punto de entrada.** Define el shortcode `[sinergiacrm-private-area]`, el menú de ajustes en el admin de WP, el formulario de login, la sesión y el logout. |
 | `inc/stic-class-6.php` | **Cliente de la API REST del CRM** (`SugarRestApiCall`): login, `get_entry_list`, `set_entry`, relaciones, documentos, imágenes… Todo el diálogo con Sinergia pasa por aquí. |
-| `inc/stic-action.php` | **Controladores de acciones POST** (`admin_post_*`): procesan el envío de formularios (perfil, documentos, pagos, inscripciones, cambio de contraseña, signup, etc.). Reciben datos del navegador y llaman a `set_entry` para guardarlos en el CRM. |
+| `inc/stic-action.php` | **Controladores de acciones POST** (`admin_post_*`): procesan el envío de formularios (perfil, documentos, pagos, inscripciones, cambio de contraseña, etc.). Reciben datos del navegador y llaman a `set_entry` para guardarlos en el CRM. |
 | `inc/stic-formController.php` | **Motor de formularios** (`makeForm` / `renderField`): convierte una definición de campos PHP en HTML, mezclando con la definición de campos que da el CRM. |
 | `inc/stic-listController.php` | El mensaje de «borrado» de los listados (el motor de tablas está archivado). |
 | `inc/stic-formatter.php` | Formateadores de valores (fechas, moneda…). |
@@ -224,9 +219,8 @@ casi trivial.
 
 1. **Crea el campo en SinergiaCRM** (si no existe) desde *Studio*. Apunta su **nombre exacto**
    (ej. `mi_campo_c`).
-2. Abre la página de `pages/` donde quieras que aparezca. Por ejemplo, para añadirlo al
-   registro de socios edita [`pages/single_stic_signup.php`](pages/single_stic_signup.php), o
-   para el perfil [`pages/single_stic_profile.php`](pages/single_stic_profile.php).
+2. Abre la página de `pages/` donde quieras que aparezca. Por ejemplo, para el
+   perfil, [`pages/single_stic_profile.php`](pages/single_stic_profile.php).
 3. Añade una entrada al array `$fieldList`. **En el caso más simple, solo el `name`:**
 
    ```php
@@ -303,7 +297,6 @@ en `sugar_crm_portal_style_and_script()`. **El orden importa: lo último pisa a 
 ```php
 wp_enqueue_style('stic-base',         'css/stic-base.css');         // capa base + @font-face de Inter
 wp_enqueue_style('stic-multiselect',  'css/selectize.css');         // librería selectize (solo single_*)
-wp_enqueue_style('stic-datatables',   'css/vendor/...min.css');     // solo páginas list_*
 wp_enqueue_style('fullcalendar',      'js/fullcalendar/lib/main.min.css'); // solo el calendario
 wp_enqueue_style('custom-style',      'css/custom-style.css');      // ← TUYO, carga el ÚLTIMO
 ```
@@ -448,7 +441,7 @@ por email). Toda la lógica vive en [`inc/stic-magic-login.php`](inc/stic-magic-
 **solo hay que crear un campo** (con Studio, sin programar).
 
 > 📐 El **porqué** del diseño (decisiones, alternativas, seguridad) está en
-> [`docs/analisis-magic-links-tokens.md`](docs/analisis-magic-links-tokens.md). Aquí va **cómo
+> [`docs/archivo/analisis-magic-links-tokens.md`](docs/archivo/analisis-magic-links-tokens.md). Aquí va **cómo
 > funciona y cómo se usa**.
 
 ### 8.1 Las dos formas de entrar
@@ -522,8 +515,7 @@ crear un campo `ajmcm_pa_portal_url_c` con la URL completa ya montada para arras
 
 ### 8.6 Que el enlace abra la **app MCM** si está instalada 📱
 
-En móvil, el área privada casi siempre se ve dentro de la app MCM (ver
-[`docs/comunica/CONTRATO-APP-WEBVIEW.md`](docs/comunica/CONTRATO-APP-WEBVIEW.md)). Sería absurdo que
+Quien tiene la app MCM tiene el área dentro, en nativo. Sería absurdo que
 el enlace del correo te sacara al navegador teniendo la app. Por eso los enlaces de acceso **no
 apuntan al área directamente**, sino a una ruta puente del mismo dominio:
 
@@ -534,7 +526,7 @@ https://comunica.movimientoconsolacion.com/app/acceso?token=XXXX
 
 | Situación | Qué pasa al pulsar |
 |---|---|
-| **App instalada** (iOS o Android) | El sistema operativo abre **la app**, que carga el área en su WebView con ese mismo token. La petición web ni se hace |
+| **App instalada** (iOS o Android) | El sistema operativo abre **la app**, que canjea ese mismo token y entra. La petición web ni se hace |
 | **Sin app, u ordenador** | La petición llega a WordPress → **302** al área privada con el token intacto → login por web de siempre |
 
 Toda la mecánica está en [`inc/stic-app-links.php`](inc/stic-app-links.php):
@@ -571,8 +563,8 @@ comparta por WhatsApp sigue abriendo el navegador, como debe ser.
 
 ### 8.8 Pendiente (ver TODO)
 
-El núcleo está hecho. Queda endurecer: **audit log** y **banner** al impersonar, usar enlace de un
-solo uso en "Entrar como", activar verificación TLS (`SEC-04`) y escapar las queries (`SEC-02`).
+Quién entró como quién (registro), un aviso visible al entrar como otra persona y un enlace de un solo uso: `ADMIN-04`
+de [`TODO.md`](TODO.md).
 
 ---
 

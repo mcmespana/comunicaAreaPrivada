@@ -230,7 +230,7 @@ para que nadie lo descubra por sorpresa. (Comprobado el 28/08/2026.)
 
 > ⚠️ **OJO CON `assigned_user_id`, que es lo que hace que se vea o no.**
 > Verificado el 28/08/2026: el entorno personal de Solete existe, está vigente y
-> enlaza bien con su madre (Sol Meseguer, móvil `662065966`)… y la ficha no lo
+> enlaza bien con su madre … y la ficha no lo
 > enseñaba, porque el registro está asignado a **«Administrador MCM» (id `1`)**
 > y no a la delegación. De `assigned_user_id` cuelga el grupo de seguridad, así
 > que el usuario con el que lee el plugin no lo alcanza.

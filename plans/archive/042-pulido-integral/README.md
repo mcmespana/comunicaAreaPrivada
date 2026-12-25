@@ -14,7 +14,7 @@ Una pasada de pulido de todo el área, con cinco frentes:
 4. **Diseño en todos los sitios**: escritorio, móvil y dentro de MCM App; fácil
    para familias y «fino filipino» para monitores y coordinación.
 5. **Funcionalidades nuevas**: proponerlas y que el propietario diga GO / NO GO.
-   Van en [`../../docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md`](../../docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md)
+   Van en [`../../docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md`](../../../docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md)
    (se crea al terminar la auditoría). **Nada de esa lista se implementa sin su GO.**
 
 Reglas de la pasada: todo va a la rama de trabajo con commits pequeños; **no se
@@ -31,8 +31,8 @@ tomada va a «Decisiones del propietario».
 | 1. Auditoría | Un auditor por área, read-only, con capturas del render offline | **HECHA** salvo dos cerradas a medias (carcasa y accesibilidad: se cortaron por el límite de uso; lo escrito está verificado, pero puede faltar algo) |
 | 2. Implementación | Lotes en dos carriles que no se pisan, un commit por hallazgo, tests y capturas | **HECHA** — ver «Lotes» |
 | 3. Revisión | Revisión adversarial del diff entero (4 lentes + verificación por refutación), `composer lint`, PHPUnit | **HECHA** (10/10) — 8 defectos confirmados y arreglados, ver «La revisión final» |
-| 5. Extra | **Pasar lista en un evento** (el autobús), pedido el 10/10 | **HECHA** → [`docs/comunica/PASAR-LISTA-EVENTOS.md`](../../docs/comunica/PASAR-LISTA-EVENTOS.md) |
-| 4. Propuestas | Funcionalidades nuevas con casilla GO / NO GO | **HECHA** → [`docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md`](../../docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md) (12 propuestas) |
+| 5. Extra | **Pasar lista en un evento** (el autobús), pedido el 10/10 | **HECHA** → [`docs/comunica/PASAR-LISTA-EVENTOS.md`](../../../docs/comunica/PASAR-LISTA-EVENTOS.md) |
+| 4. Propuestas | Funcionalidades nuevas con casilla GO / NO GO | **HECHA** → [`docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md`](../../../docs/comunica/PROPUESTAS-FUNCIONALIDADES-2026-10.md) (12 propuestas) |
 
 ### Auditoría, por área
 
@@ -135,9 +135,7 @@ por quien hizo el cambio.
 - **Un fallo que ya existía** (no lo introdujo esta pasada): en Coordinación, la
   lista «Sin grupo» desaparece al escribir en el buscador del equipo y no vuelve al
   borrarlo.
-- **«Atrás» frente a «Volver»**: el formulario de inscripción ya dice «Volver»;
-  documentos, perfil y pagos siguen con «Atrás». Unificarlo es una línea por
-  formulario.
+- ✅ **«Atrás» frente a «Volver»**: unificado en «Volver» el 11/10 (plan 043).
 
 ---
 

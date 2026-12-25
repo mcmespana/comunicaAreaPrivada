@@ -7,7 +7,7 @@
 > [`PASAR-LISTA-CAMPOS-CRM.md`](PASAR-LISTA-CAMPOS-CRM.md). Si aquí y allí no dicen lo mismo, **manda `CAMPOS.md`**
 > y este fichero se corrige.
 >
-> **Original aquí** (comunicaAreaPrivada). Las copias de comunicaTools y comunicaFormularios se actualizan a mano, y
+> **Original aquí** (comunicaAreaPrivada). Las copias de comunicaTools y comunicaFormularios se ponen al día a mano, y
 > el MCP de SinergiaCRM lo sirve con la tool `crm_fields_guide` (variable `CRM_FIELDS_GUIDE_URL`).
 >
 > **Formato** (no lo cambies, lo lee el MCP): un `## Módulo` por módulo, con el nombre técnico entre comillas
@@ -157,7 +157,7 @@ SQL: `stic_events` + `_cstm`. Quién puede apuntarse = `assigned_user_id` + `ajm
 | `assigned_user_id` | id | Delegación dueña. Id `1` o vacío = de todas |
 | `ajmcm_ambito_c` | enum ✅ | `local` · `nacional` · `interdelegaciones` (varias, desde el 24/12/2026). Vacío = se deduce de `assigned_user_id` |
 | `ajmcm_delegaciones_c` | multi ✅ | Delegaciones invitadas, solo con `interdelegaciones`. Lista de «MCM Local» (`ajmcm_procendencia_c_list`) |
-| `ajmcm_dirigido_a_c` | multi ❓ | Usa la lista de etapa (`MIC` · `COM` · `LC` · `lcincorporado` · `asesora` · `apoyo`), pero el código espera `grupo` · `monitor` · `participante_mic_com` · `coordinacion` · `familiar_menor`. **Contradicción abierta**: no escribas sin preguntar. Vacío = para todos |
+| `ajmcm_dirigido_a_c` | multi ❓ | Usa la lista de etapa (`MIC` · `COM` · `LC` · `lcincorporado` · `asesora` · `apoyo`), pero el código espera `grupo` · `monitor` · `participante_mic_com` · `coordinacion` · `familiar_menor`. El 25/12/2026 todos los eventos rellenos usan estas últimas: escribe esas. Vacío = para todos |
 | `ajmcm_filtro_edades_c` | multi ✅ | Cursos a los que va: MISMA lista que `ajmcm_curso_escolar_c`. Vacío = todos |
 | `ajmcm_etapa_c` | multi | `MIC` · `COM` · `LC`. Para Pasar Lista (sesiones compartidas), **no** para la audiencia |
 | `ajmcm_start_inscripcion_c` / `ajmcm_end_inscripcion_c` | date | Plazo de inscripción. Vacío = abierto |

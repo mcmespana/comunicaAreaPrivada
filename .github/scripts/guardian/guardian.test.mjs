@@ -109,8 +109,8 @@ test('una fecha ilegible no descarta a nadie', () => {
 
 test('separa participantes de monitores y coge los nombres', () => {
   const rels = [
-    { relationship_type: 'participante_mic_com', end_date: '2026-08-31', stic_contacts_relationships_contactscontacts_ida: 'c1', stic_contacts_relationships_contacts_name: 'Solete Vilarroya' },
-    { relationship_type: 'participante_mic_com', end_date: '', stic_contacts_relationships_contactscontacts_ida: 'c2', stic_contacts_relationships_contacts_name: 'Sol Meseguer' },
+    { relationship_type: 'participante_mic_com', end_date: '2026-08-31', stic_contacts_relationships_contactscontacts_ida: 'c1', stic_contacts_relationships_contacts_name: 'Solete Valverde' },
+    { relationship_type: 'participante_mic_com', end_date: '', stic_contacts_relationships_contactscontacts_ida: 'c2', stic_contacts_relationships_contacts_name: 'Sol Mesado' },
     { relationship_type: 'monitor', end_date: '2026-08-31', stic_contacts_relationships_contactscontacts_ida: 'm1', stic_contacts_relationships_contacts_name: 'David Soler Balado' },
     // De otro curso: fuera.
     { relationship_type: 'participante_mic_com', end_date: '2024-06-30', stic_contacts_relationships_contactscontacts_ida: 'c9', stic_contacts_relationships_contacts_name: 'Del Curso Pasado' },
@@ -126,7 +126,7 @@ test('separa participantes de monitores y coge los nombres', () => {
 test('`grupo` (el papel de los +18 en su grupo de referencia) cuenta como participante', () => {
   const rels = [
     { relationship_type: 'grupo', end_date: '', stic_contacts_relationships_contactscontacts_ida: 'a1', stic_contacts_relationships_contacts_name: 'Adulto Uno' },
-    { relationship_type: 'participante_mic_com', end_date: '', stic_contacts_relationships_contactscontacts_ida: 'c1', stic_contacts_relationships_contacts_name: 'Sol Meseguer' },
+    { relationship_type: 'participante_mic_com', end_date: '', stic_contacts_relationships_contactscontacts_ida: 'c1', stic_contacts_relationships_contacts_name: 'Sol Mesado' },
   ];
   assert.equal(clasificarRelaciones(rels, HOY).nParticipantes, 2);
 });

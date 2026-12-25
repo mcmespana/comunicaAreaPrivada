@@ -335,7 +335,7 @@ class PaymentsViewTest extends TestCase
             'id' => 'c1', 'name' => 'Cuota de socio', 'amount' => '20.00',
             'active' => '1', 'periodicity' => 'monthly', 'payment_method' => 'direct_debit',
             'bank_account' => 'ES1200491234567890123456',
-            'stic_payment_commitments_contacts_name' => 'Messeguer, Marta',
+            'stic_payment_commitments_contacts_name' => 'Mesado, Marta',
             'stic_payment_commitments_contactscontacts_ida' => 'madre-1',
         )));
         $html = sticpa_commitment_detail_html($com, $this->defCom() + array(
@@ -343,7 +343,7 @@ class PaymentsViewTest extends TestCase
         ));
 
         $this->assertStringContainsString('Lo paga', $html);
-        $this->assertStringContainsString('Messeguer, Marta', $html);
+        $this->assertStringContainsString('Mesado, Marta', $html);
         // Se ve TODO: cuenta (enmascarada) y forma de pago.
         $this->assertStringContainsString('3456', $html);
         $this->assertStringContainsString('Domiciliación bancaria', $html);

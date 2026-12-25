@@ -103,7 +103,7 @@ function sticpa_pl_avatar_html($person, $conFoto = false, $clase = 'pl-avatar')
     $ini = isset($person['initials']) ? $person['initials'] : '';
     // `aria-hidden`: las iniciales y la foto son decoración — el nombre va al
     // lado, y un lector de pantalla que lea «ese ve» antes de «Solete
-    // Vilarroya» solo estorba.
+    // Valverde» solo estorba.
     $out = '<span class="' . esc_attr($clase) . '" aria-hidden="true">' . esc_html($ini);
     // `foto` (del mapa de relaciones): '' = sabemos que no tiene, y no se pide
     // — en una lista de doscientos son doscientas peticiones menos; un hash =
