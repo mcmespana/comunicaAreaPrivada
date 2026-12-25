@@ -30,10 +30,13 @@ function sticpa_pl_diag_requested($objSCP = null)
     if (empty($_GET['pl_diag'])) {
         return false;
     }
-    // Hace falta estar dentro del área privada. Más allá de eso, quien lo pide
-    // lo ve: es un panel de diagnóstico, y esconderlo solo consigue que el
-    // fallo lo tenga que reproducir otra persona.
+    // Hace falta estar dentro del área privada y ser del equipo de monitores:
+    // el diario es de quien pasa lista. Dentro del equipo, quien lo pide lo ve:
+    // esconderlo solo consigue que el fallo lo tenga que reproducir otra persona.
     if (empty($_SESSION['scp_user_id'])) {
+        return false;
+    }
+    if (function_exists('sticpa_equipo_es_del_equipo') && !sticpa_equipo_es_del_equipo()) {
         return false;
     }
     return sticpa_pl_debug_allowed($objSCP);

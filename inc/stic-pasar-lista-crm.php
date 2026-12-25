@@ -340,6 +340,10 @@ function sticpa_pl_follow_group_delegation($objSCP, $groupId)
             continue;
         }
         sticpa_pl_set_active_delegation($objSCP, $deleg);
+        // La de la ficha está siempre en la lista, también sin papel de equipo en ella.
+        if (function_exists('sticpa_equipo_es_del_equipo') && !sticpa_equipo_es_del_equipo()) {
+            continue;
+        }
         $other = sticpa_pl_groups($objSCP);
         if (isset($other[$groupId])) {
             return true;
@@ -658,6 +662,19 @@ function sticpa_pl_flush($objSCP = null, $scope = 'state')
 }
 
 /**
+ * El selector de delegación (sticpa_pl_deleg_switch_html()): `?delegacion=<id>`.
+ * Lo aplica primero la puerta de las páginas del equipo
+ * (sticpa_equipo_puede_abrir()), para que el papel se mire en la delegación que
+ * se va a enseñar. Repetirlo no cambia nada.
+ */
+function sticpa_pl_maybe_switch_delegation($objSCP)
+{
+    if (isset($_GET['delegacion']) && is_string($_GET['delegacion'])) {
+        sticpa_pl_set_active_delegation($objSCP, wp_unslash($_GET['delegacion']));
+    }
+}
+
+/**
  * El botón de refrescar de cualquier pantalla: `?refrescar=1`.
  *
  * Va aquí y no repetido en cada página porque ya pasó: el botón estaba pintado
@@ -674,11 +691,7 @@ function sticpa_pl_flush($objSCP = null, $scope = 'state')
  */
 function sticpa_pl_maybe_refresh($objSCP)
 {
-    // El selector de delegación (sticpa_pl_deleg_switch_html()) llega aquí: lo
-    // llaman todas las pantallas de equipo antes de leer nada.
-    if (isset($_GET['delegacion']) && is_string($_GET['delegacion'])) {
-        sticpa_pl_set_active_delegation($objSCP, wp_unslash($_GET['delegacion']));
-    }
+    sticpa_pl_maybe_switch_delegation($objSCP);
     if (empty($_REQUEST['refrescar'])) {
         return false;
     }
