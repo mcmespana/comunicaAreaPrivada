@@ -300,7 +300,7 @@ function sticpa_pl_set_active_delegation($objSCP, $id)
     $id = sticpa_pl_safe_id($id);
     $home = (string) sticpa_pl_home_delegation($objSCP);
     if ($id === '' || $id === $home) {
-        unset($_SESSION['scp_pl_deleg_activa'], $_SESSION['scp_pl_deleg_activa_de']);
+        unset($_SESSION['scp_pl_deleg_activa'], $_SESSION['scp_pl_deleg_activa_de'], $_SESSION['scp_pl_deleg_auto']);
         return $id !== '';
     }
     $allowed = sticpa_pl_team_delegations($objSCP);
@@ -382,6 +382,10 @@ function sticpa_pl_deleg_switch_html($objSCP, $page)
     $active = sticpa_pl_active_delegation();
     if ($active !== '' && !isset($delegs[$active])) {
         sticpa_pl_set_active_delegation($objSCP, '');
+    }
+    // Sin papel en la de su ficha (inc/stic-equipo.php, sticpa_equipo_ir_a_su_delegacion()): esa pestaña no abriría nada.
+    if (!empty($_SESSION['scp_pl_deleg_auto']) && sticpa_pl_active_delegation() !== '') {
+        unset($delegs[(string) sticpa_pl_home_delegation($objSCP)]);
     }
     if (count($delegs) < 2) {
         return '';
@@ -896,6 +900,40 @@ function sticpa_pl_groups_todos($objSCP)
 }
 
 /**
+ * ¿Es monitor vigente en OTRA delegación y no en la de su ficha? Entonces la
+ * marca «monitor» de la ficha no cuenta aquí: se ven los grupos de donde se es
+ * monitor (decidido por el propietario el 25/12/2026). Espejo de
+ * `computePrincipal` en el middleware.
+ *
+ * Una relación sin delegación es de la ficha. Las marcadas como no activas no
+ * prueban que lo sea en otra (como en `sticpa_pl_team_delegations()`).
+ */
+function sticpa_pl_monitor_solo_en_otra($objSCP, $userId, $home)
+{
+    $now = sticpa_pl_now();
+    $otra = false;
+    foreach ((array) sticpa_pl_mis_rels($objSCP, $userId) as $rel) {
+        $v = isset($rel->name_value_list) ? $rel->name_value_list : null;
+        if (!$v || sticpa_pl_rel_role(isset($v->relationship_type->value) ? (string) $v->relationship_type->value : '') !== 'monitor') {
+            continue;
+        }
+        $end = isset($v->end_date->value) ? trim((string) $v->end_date->value) : '';
+        $endTs = $end !== '' ? strtotime($end . ' 23:59:59') : false;
+        if ($endTs && $endTs < $now) {
+            continue;
+        }
+        $d = isset($v->assigned_user_id->value) ? trim((string) $v->assigned_user_id->value) : '';
+        if ($d === '' || $d === $home) {
+            return false;
+        }
+        if (!isset($v->active->value) || (string) $v->active->value !== '0') {
+            $otra = true;
+        }
+    }
+    return $otra;
+}
+
+/**
  * ¿Es esta persona monitor SOLO de grupos que no pasan lista? (20/11/2026)
  *
  * Hay monitores que llevan un grupo de adultos o de Apoyo (dados de alta como
@@ -915,7 +953,8 @@ function sticpa_pl_groups_todos($objSCP)
  *    seguridad de `sticpa_pl_groups`);
  *  · un grupo que no es de la delegación de trabajo: un dato raro.
  * Sin ninguna relación de monitor (solo la marca de la ficha), tampoco: no hay
- * nada que juzgar.
+ * nada que juzgar. Con relación de monitor SOLO en otra delegación, en la de la
+ * ficha es «sí» (25/12/2026): ver `sticpa_pl_monitor_solo_en_otra()`.
  *
  * Coste: sus relaciones y la estructura de grupos, las dos cacheadas y ya
  * calientes para quien abre Pasar Lista. Quien llama desde el menú lo guarda en
@@ -931,6 +970,17 @@ function sticpa_pl_monitor_fuera_de_pasar_lista($objSCP)
     $home = (string) sticpa_pl_home_delegation($objSCP);
     if ($deleg === '') {
         return false;
+    }
+    // Antes de mirar los grupos: esto no depende de que nadie haya marcado casillas.
+    if ($deleg === $home) {
+        // Sus relaciones y los grupos, a la vez: en frío es la misma espera que solo los grupos.
+        sticpa_pl_prime($objSCP, function () use ($objSCP, $userId) {
+            sticpa_pl_mis_rels($objSCP, $userId);
+            sticpa_pl_groups($objSCP);
+        });
+        if (sticpa_pl_monitor_solo_en_otra($objSCP, $userId, $home)) {
+            return true;
+        }
     }
     $todos = sticpa_pl_groups_todos($objSCP);
     $hayMarcados = false;

@@ -156,6 +156,36 @@ function sticpa_equipo_monitor_fuera()
 }
 
 /**
+ * Quien no es del equipo en la delegación de su ficha pero sí en otra trabaja
+ * directamente en esa (25/12/2026): sin esto el menú no le enseñaría «Pasar
+ * lista» y no llegaría nunca al selector. Devuelve si ha encontrado una.
+ *
+ * Solo a quien lleva la marca de monitor y se le ha quitado el papel aquí: a las
+ * familias no les cuesta nada. Si pide una delegación concreta (`?delegacion=`)
+ * o ya ha elegido una, no se toca.
+ */
+function sticpa_equipo_ir_a_su_delegacion()
+{
+    if (isset($_GET['delegacion']) || !function_exists('sticpa_pl_active_delegation') || sticpa_pl_active_delegation() !== ''
+        || !sticpa_equipo_tiene_datos_de_monitor() || !class_exists('SugarRestApiCall') || sticpa_pl_collecting()) {
+        return false;
+    }
+    $objSCP = SugarRestApiCall::getObjSCP();
+    $home = (string) sticpa_pl_home_delegation($objSCP);
+    foreach (array_keys(sticpa_pl_team_delegations($objSCP)) as $deleg) {
+        if ((string) $deleg === $home || !sticpa_pl_set_active_delegation($objSCP, $deleg)) {
+            continue;
+        }
+        if (!empty(sticpa_equipo_papeles())) {
+            $_SESSION['scp_pl_deleg_auto'] = true;
+            return true;
+        }
+    }
+    sticpa_pl_set_active_delegation($objSCP, $home);
+    return false;
+}
+
+/**
  * ¿Se le abre a esta persona la sección de monitores?
  *
  * Dos condiciones, y la segunda importa tanto como la primera: un familiar
@@ -166,7 +196,7 @@ function sticpa_equipo_monitor_fuera()
 function sticpa_equipo_es_del_equipo()
 {
     $audiencia = function_exists('sticpa_profile_audience') ? sticpa_profile_audience() : 'miembro';
-    $es = ($audiencia !== 'participante') && !empty(sticpa_equipo_papeles());
+    $es = ($audiencia !== 'participante') && (!empty(sticpa_equipo_papeles()) || sticpa_equipo_ir_a_su_delegacion());
     return (bool) apply_filters('sticpa_equipo_es_del_equipo', $es);
 }
 

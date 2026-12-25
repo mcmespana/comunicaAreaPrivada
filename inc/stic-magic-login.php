@@ -335,6 +335,7 @@ function sticpa_identity_session_keys()
         // La delegación de trabajo elegida en el selector (varias delegaciones) y la de la ficha, en caché.
         'scp_pl_deleg_activa',
         'scp_pl_deleg_activa_de',
+        'scp_pl_deleg_auto',
         'scp_pl_delegation',
         'scp_user_adult',
         'scp_tutor_is_user',

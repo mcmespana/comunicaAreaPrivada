@@ -81,7 +81,8 @@ El MCP devuelve respuestas enormes: acota siempre lo que pides.
   por IP y con la salida del DNI en la misma pantalla. No lo devuelvas al silencio sin preguntar: `docs/ACCESO.md` §2.
 - **Monitor solo de grupos que no pasan lista = no es monitor** (decisión del propietario): el grupo tiene que tener la casilla
   `ajmcm_pasar_lista_c`; el comodín «POR DEFINIR» cuenta como sin ella y, en cualquier otra duda, no se quita el papel. Quien lo pierde
-  conserva «Monitor/a» y el aviso del certificado. **Hay otra copia de la regla en el middleware**: `monitorOutsideRollCall` y
+  conserva «Monitor/a» y el aviso del certificado. Tampoco lo es en la delegación de su ficha
+  quien solo es monitor en otra: entra directamente en esa. **Hay otra copia de la regla en el middleware**: `monitorOutsideRollCall` y
   `sticpa_pl_monitor_fuera_de_pasar_lista()` tienen que decir lo mismo.
 
 ## Lo que se escribe en el CRM

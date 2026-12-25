@@ -259,6 +259,48 @@ class MonitorFueraDePasarListaTest extends TestCase
         $this->assertFalse(sticpa_equipo_puede_abrir('single_stic_mis_grupos'));
     }
 
+    /** Monitor vigente solo en Burriana; en Castellón (su ficha) lleva la marca y ninguna relación (25/12/2026). */
+    private function relBurriana(array $extra = array())
+    {
+        return $this->rel('r2', 'monitor', 'g-bur', array_merge(array('assigned_user_id' => self::BU, 'assigned_user_name' => 'MCM Burriana'), $extra));
+    }
+
+    public function testMonitorSoloEnOtraDelegacionNoLoEsEnLaDeSuFicha()
+    {
+        $this->assertTrue($this->fuera($this->scp(array($this->relBurriana()))));
+        // No depende de que haya grupos marcados.
+        $GLOBALS['__stic_transients'] = array();
+        $this->assertTrue($this->fuera($this->scp(array($this->relBurriana()), array())));
+        $this->assertSame(array(), sticpa_equipo_papeles());
+        $this->assertArrayHasKey('single_stic_comunica_monitor', sticpa_equipo_secciones_de_cuenta());
+    }
+
+    public function testSiTambienLoEsEnLaSuyaOLaOtraYaNoValeNoCambiaNada()
+    {
+        foreach (array(
+            array($this->relBurriana(), $this->rel('r1', 'monitor', 'g-c1')),
+            array($this->relBurriana(), $this->rel('r1', 'monitor', '', array('assigned_user_id' => ''))),
+            array($this->relBurriana(array('end_date' => '2020-08-31'))),
+            array($this->relBurriana(array('active' => '0'))),
+        ) as $rels) {
+            $GLOBALS['__stic_transients'] = array();
+            $this->assertFalse($this->fuera($this->scp($rels)));
+        }
+    }
+
+    public function testQuienSoloLoEsEnOtraEntraDirectamenteEnElla()
+    {
+        $scp = $this->scp(array($this->relBurriana()));
+        $this->assertTrue(sticpa_equipo_es_del_equipo());
+        $this->assertSame(self::BU, sticpa_pl_delegation($scp));
+        // Lo personal sigue con la de su ficha, y no hay pestaña de una delegación en la que no ve nada.
+        $this->assertSame(self::CS, sticpa_pl_home_delegation($scp));
+        $this->assertSame('', sticpa_pl_deleg_switch_html($scp, 'single_stic_mis_grupos'));
+        // Pidiendo la suya a mano, no entra.
+        $_GET['delegacion'] = self::CS;
+        $this->assertFalse(sticpa_equipo_puede_abrir('single_stic_mis_grupos'));
+    }
+
     public function testUnEnlaceAUnGrupoNoCambiaAUnaDelegacionSinPapel()
     {
         $scp = $this->monitorSoloEnBurriana();

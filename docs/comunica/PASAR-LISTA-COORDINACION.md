@@ -168,6 +168,11 @@ te hacía **coordinador de Castellón**.
   (`sticpa_pl_rel_en_mi_delegacion()`): en Castellón cuentan las relaciones de Castellón y
   en Burriana las de Burriana. Una relación sin delegación cuenta solo en la de la ficha.
   Las 7 coordinaciones que había el 23/10/2026 tenían todas delegación.
+- **Monitor solo en otra delegación** (decidido por el propietario el 25/12/2026): ve los grupos de donde es monitor y
+  no los de la delegación de su ficha, aunque esta lleve la marca «monitor» (`sticpa_pl_monitor_solo_en_otra()`). Entra
+  directamente en la otra, sin pestaña de la suya (`sticpa_equipo_ir_a_su_delegacion()`), y conserva «Monitor/a» y el
+  aviso del certificado. Con la marca y ninguna relación de monitor vigente, todo como siempre. El middleware hace lo
+  mismo para la app (`computePrincipal`).
 - Un enlace a un grupo de otra de sus delegaciones (pasar lista, ficha del grupo) se abre
   en la delegación del grupo (`sticpa_pl_follow_group_delegation()`), solo cuando no está
   en la actual.

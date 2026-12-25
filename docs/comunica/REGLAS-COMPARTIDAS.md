@@ -38,7 +38,7 @@ El original de cada una es el del área privada, salvo que se diga otra cosa.
 | Delegaciones: clave, nombre y usuario del CRM | `sticpa_ext_mcms()` | `crm/delegations.ts` | `delegations.ts` | `$MCM_LOCAL_USUARIOS` (`crm_proxy.php`) y `formularios_motor/base/*.json` |
 | Ámbito de un evento y delegaciones invitadas | `stic-event-audience.php` | `app/profile-events.ts` | `events.ts` y `NATIONAL_SQL` (`api/_lib/reads-sql.ts`) | |
 | A quién va dirigido (papel y curso) | `stic-event-audience.php` | `app/profile-events.ts` | | |
-| Monitor solo de grupos que no pasan lista | `sticpa_pl_monitor_fuera_de_pasar_lista()` | `authz/principal.ts` | | |
+| Monitor solo de grupos que no pasan lista, o solo en otra delegación | `sticpa_pl_monitor_fuera_de_pasar_lista()` | `authz/principal.ts` | | |
 | Inscripciones que ya no cuentan | `sticpa_registration_inactive_statuses()` | `app/reg-status.ts` | `event-table.ts` (`REG_GONE`) | |
 | Inscritos que son del equipo | `sticpa_registration_is_team()` | `TEAM_PARTICIPATION` | `event-table.ts` (`MONITOR_PARTICIPATION`) | |
 | Persona de fuera | `sticpa_ext_is_external()` | `crm/external.ts` | `externals.ts` | |
