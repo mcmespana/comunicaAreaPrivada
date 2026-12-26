@@ -441,7 +441,7 @@ if ($email !== '' || $emergencia !== null) {
             . '<path d="M20 6 9 17l-5-5"/></svg>'
             . '</button>';
         $html .= '</div>';
-    } else {
+    } elseif (!sticpa_pl_oculto($ficha, 'mail')) {
         $html .= '<div class="pl-contactrow"><span class="pl-contactrow-main pl-contactrow-main--empty">'
             . esc_html__('Sin correo en el CRM', 'sticpa') . '</span></div>';
     }
@@ -472,6 +472,9 @@ if (sticpa_pl_si_no($ficha['do_not_call'])) {
     $html .= '<p class="pl-hint pl-hint--rule">' . sticpa_pl_icon('warn') . '<span>'
         . esc_html__('Ha pedido que no se le llame por teléfono.', 'sticpa') . '</span></p>';
 }
+
+// Lo que su delegación no le deja ver a quien mira: dicho, para que no parezca que falta en el CRM.
+$html .= sticpa_pl_oculto_html(sticpa_pl_oculto_texto($ficha, 'monitor'));
 
 // ---------------------------------------------------------------------------
 // Seguimiento del curso: las tres pistas
@@ -822,7 +825,7 @@ if ($segOn) {
             $html .= '</div>';
         }
         $html .= '</div>';
-    } elseif (!empty($segReadable)) {
+    } elseif (!empty($segReadable) && !(sticpa_pl_oculto($ficha, 'assessments') && sticpa_pl_oculto($ficha, 'accompaniment'))) {
         /* El vacío, dicho con calma. Un aviso con icono de información parece
          * que algo falta o falla; aquí no falta nada: es que todavía no ha
          * pasado nada que apuntar, y eso es lo normal en octubre. */
@@ -900,7 +903,7 @@ if ($segOn) {
 
         if (in_array('acompanamiento', $segWritable, true)) {
             $html .= '<p class="pl-seg-warn">' . sticpa_pl_icon('info') . '<span>'
-                . esc_html__('Las notas de acompañamiento solo las ve quien acompaña. Ni coordinación ni la propia persona.', 'sticpa')
+                . esc_html__('La propia persona nunca ve estas notas. Quién más las lee, además de quien acompaña, lo decide tu delegación.', 'sticpa')
                 . '</span></p>';
         }
         $html .= '</form>';

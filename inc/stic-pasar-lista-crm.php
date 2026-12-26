@@ -4271,7 +4271,8 @@ function sticpa_pl_panuelos()
  * CACHEADA (16/10/2026): los datos de un chaval —su familia, su salud, sus
  * permisos— cambian a ritmo de curso, y la ficha los pedía en cada visita.
  * Va en la familia 'struct' (la tira el botón de refrescar), la clave lleva la
- * delegación y la generación como todas, y el pañuelo —la única escritura de
+ * delegación, la generación y a quien mira (cada uno ve lo que su delegación le
+ * deja: inc/stic-privacidad.php), y el pañuelo —la única escritura de
  * la ficha— borra la suya al guardar. Lo que NO se cachea es lo que cambia un
  * sábado: asistencia y avisos van por su lado.
  *
@@ -4284,7 +4285,7 @@ function sticpa_pl_ficha($objSCP, $contactId)
     if ($contactId === '') {
         return null;
     }
-    $cacheKey = sticpa_pl_cache_key('ficha', $objSCP, $contactId);
+    $cacheKey = sticpa_pl_clave_de_quien_mira('ficha', $objSCP, $contactId);
     $cached = get_transient($cacheKey);
     if (is_array($cached) && isset($cached['id'])) {
         return $cached;
@@ -4308,12 +4309,16 @@ function sticpa_pl_ficha($objSCP, $contactId)
     foreach (sticpa_pl_ficha_fields() as $f) {
         $out[$f] = isset($v->$f->value) ? (string) $v->$f->value : '';
     }
+    // Qué le oculta la delegación a quien mira, y si algo se abre solo por hoy (inc/stic-privacidad.php).
+    foreach (array('_oculto', '_temporal') as $f) {
+        $out[$f] = isset($v->$f->value) ? (string) $v->$f->value : '';
+    }
     $out['initials'] = sticpa_pl_initials($out['first_name'], $out['last_name'], $out['name']);
     if (trim($out['name']) === '') {
         $out['name'] = trim($out['first_name'] . ' ' . $out['last_name']);
     }
     if ($out['id'] !== '') {
-        sticpa_pl_cache_put($cacheKey, $out, sticpa_pl_ttl_structure());
+        sticpa_pl_cache_put($cacheKey, $out, sticpa_pl_ttl_de_quien_mira());
     }
     return $out;
 }
@@ -4836,7 +4841,7 @@ function sticpa_pl_set_panuelo($objSCP, $contactId, $value)
     // La ficha está cacheada: sin esto, el pañuelo nuevo no se vería hasta
     // mañana (o hasta refrescar), y parecería que no se ha guardado.
     if (function_exists('delete_transient')) {
-        delete_transient(sticpa_pl_cache_key('ficha', $objSCP, $contactId));
+        delete_transient(sticpa_pl_clave_de_quien_mira('ficha', $objSCP, $contactId));
     }
     return (bool) $ok;
 }
@@ -4868,13 +4873,13 @@ function sticpa_pl_family($objSCP, $contactId)
      * familia 'struct' —la tira el botón de refrescar y el TTL de la
      * estructura—, y un vacío caduca en dos minutos (`sticpa_pl_cache_put`),
      * así que un hipo del CRM no deja a nadie sin familia hasta mañana. */
-    $cacheKey = sticpa_pl_cache_key('familia2', $objSCP, $contactId);
+    $cacheKey = sticpa_pl_clave_de_quien_mira('familia2', $objSCP, $contactId);
     $cached = get_transient($cacheKey);
     if (is_array($cached)) {
         return $cached;
     }
     $people = sticpa_pl_family_fetch($objSCP, $contactId);
-    sticpa_pl_cache_put($cacheKey, $people, sticpa_pl_ttl_structure());
+    sticpa_pl_cache_put($cacheKey, $people, sticpa_pl_ttl_de_quien_mira());
     return $people;
 }
 
@@ -6096,6 +6101,7 @@ function sticpa_pl_monitor_ficha($objSCP, $contactId)
         $out['name'] = trim($out['first_name'] . ' ' . $out['last_name']);
     }
     $out['initials'] = sticpa_pl_initials($out['first_name'], $out['last_name'], $out['name']);
+    $out['_oculto'] = isset($v->_oculto->value) ? (string) $v->_oculto->value : '';
     return $out;
 }
 
@@ -6604,14 +6610,14 @@ function sticpa_pl_seguimientos($objSCP, $monitorId, $roles)
     }
 
     $map = sticpa_pl_seg_map();
-    // Por el middleware (paso 1d), que ya filtra por papel, delegación y tipo. El
-    // filtro de abajo se aplica igual: es la última puerta. Solo con las claves
-    // de siempre, que son las que conoce el middleware.
+    // Por el middleware (paso 1d), que filtra por delegación y por tipo según la
+    // matriz de privacidad. Solo con las claves de siempre, que son las que conoce.
     $deSiempre = ($map['module'] === 'stic_FollowUps' && sticpa_pl_seg_type_keys() === array(
         'incidencia' => 'mcm_incidencia', 'valoracion' => 'mcm_valoracion', 'acompanamiento' => 'mcm_acompanamiento',
     ));
     $rows = $deSiempre ? sticpa_pl_mw($objSCP, 'seguimientos', array('monitor' => $monitorId)) : null;
-    if (!is_array($rows)) {
+    $porMw = is_array($rows);
+    if (!$porMw) {
         $rows = $objSCP->getRelatedElementsForLoggedUser(array(
             'module_name' => 'Contacts',
             'module_id' => $monitorId,
@@ -6649,9 +6655,11 @@ function sticpa_pl_seguimientos($objSCP, $monitorId, $roles)
         }
     }
 
-    // Segundo cierre, sobre lo que ha vuelto.
+    // Segundo cierre, sobre lo que ha vuelto. Por el middleware, qué tipos lee
+    // cada papel lo dice la matriz de la delegación —puede abrir a coordinación
+    // las notas de acompañamiento—: aquí solo se comprueba que no son las suyas.
     $viewer = isset($_SESSION['scp_user_id']) ? (string) $_SESSION['scp_user_id'] : '';
-    $out = sticpa_pl_seg_filter($out, $roles, $viewer, $monitorId);
+    $out = sticpa_pl_seg_filter($out, $porMw ? array('coordinacion', 'acompanamiento') : $roles, $viewer, $monitorId);
 
     // De más reciente a más antiguo: lo de la semana pasada es lo que se busca.
     usort($out, 'sticpa_pl_cmp_seg');

@@ -1895,6 +1895,10 @@
      * mientras la pantalla está abierta: nada de salud en el HTML ni en el
      * almacenamiento del móvil. La pastilla vive dentro del enlace de la fila,
      * así que el toque no navega.
+     *
+     * El mismo globo enseña la TARJETA de un monitor/a (`data-pl-pop="tarjeta"`,
+     * `stic_pl_tarjeta`): los datos traen además sus botones (`acciones`) y, en
+     * los dos casos, una `nota` con lo que la delegación no deja ver.
      * ===================================================================== */
     var saludTaps = document.querySelectorAll('[data-pl-salud]');
     if (saludTaps.length) {
@@ -1923,19 +1927,34 @@
                 pop.appendChild(n);
                 return n;
             };
+            var tarjeta = el.getAttribute('data-pl-pop') === 'tarjeta';
+            pop.classList.toggle('pl-salud-pop--tarjeta', tarjeta);
             if (datos === null) {
                 add('p', 'pl-salud-pop-msg', 'Cargando…');
             } else if (datos.error) {
                 add('p', 'pl-salud-pop-msg', datos.error);
-            } else if (!datos.items.length) {
+            } else if (!datos.items.length && !datos.nota) {
                 add('p', 'pl-salud-pop-msg', 'Sin detalle en su ficha.');
             } else {
                 datos.items.forEach(function (it) {
                     add('span', 'pl-salud-pop-label', it.label);
-                    add('span', 'pl-salud-pop-text', it.text);
+                    var valor = add(it.href ? 'a' : 'span', 'pl-salud-pop-text', it.text);
+                    if (it.href) { valor.href = it.href; }
                 });
+                if (datos.acciones.length) {
+                    var botones = add('div', 'pl-salud-pop-acts');
+                    datos.acciones.forEach(function (a) {
+                        var b = document.createElement('a');
+                        b.className = 'pl-salud-pop-act';
+                        b.href = a.href;
+                        b.textContent = a.text;
+                        if (a.href.indexOf('https:') === 0) { b.target = '_blank'; b.rel = 'noopener'; }
+                        botones.appendChild(b);
+                    });
+                }
+                if (datos.nota) { add('p', 'pl-salud-pop-nota', datos.nota); }
             }
-            pop.setAttribute('aria-label', 'Salud');
+            pop.setAttribute('aria-label', tarjeta ? 'Tarjeta' : 'Salud');
             pop.hidden = false;
             // Debajo de la pastilla, sin salirse de la pantalla.
             var r = el.getBoundingClientRect();
@@ -1953,19 +1972,20 @@
             popDe = el;
             el.setAttribute('aria-expanded', 'true');
             var url = el.getAttribute('data-pl-salud');
+            var tarjeta = el.getAttribute('data-pl-pop') === 'tarjeta';
             if (saludMem[url]) { pintarPop(el, saludMem[url]); return; }
             pintarPop(el, null);
             fetch(url, { credentials: 'same-origin', cache: 'no-store' })
                 .then(function (res) { return res.json(); })
                 .then(function (json) {
                     var datos = (json && json.success && json.data)
-                        ? { items: json.data.items || [] }
-                        : { error: 'No se ha podido cargar. Mira su ficha.' };
+                        ? { items: json.data.items || [], acciones: json.data.acciones || [], nota: json.data.nota || '' }
+                        : { error: tarjeta ? 'No se ha podido cargar.' : 'No se ha podido cargar. Mira su ficha.' };
                     if (!datos.error) { saludMem[url] = datos; }
                     if (popDe === el) { pintarPop(el, datos); }
                 })
                 .catch(function () {
-                    if (popDe === el) { pintarPop(el, { error: 'Sin conexión: el detalle está en su ficha.' }); }
+                    if (popDe === el) { pintarPop(el, { error: tarjeta ? 'Necesitas conexión para verlo.' : 'Sin conexión: el detalle está en su ficha.' }); }
                 });
             haptic(8);
         };

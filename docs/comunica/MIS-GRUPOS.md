@@ -380,6 +380,11 @@ tras vincular. Elegir un grupo ya vincula, con una confirmación: el botón
 «Vincular» se esconde. **Sin JavaScript todo está como antes**, a la vista y con
 su botón (la clase `is-asignable` la pone el JS).
 
+**Quién ve qué (27/12/2026).** Lo que la delegación no deja ver a quien mira no llega: las marcas de salud que no tocan no
+salen, el globo dice «Tu delegación no te enseña el detalle» y la ficha lo cuenta bajo el nombre. En un grupo que no es
+suyo sale «Hoy le estoy cubriendo», y al tocar a un compañero, su tarjeta (`stic_pl_tarjeta`). Ver
+[`MIDDLEWARE.md`](MIDDLEWARE.md), «Quién ve qué».
+
 **La salud en un globo.** La pastilla «Alergia o tratamiento» de Grupos y fichas
 (cursos, A-Z y la lista de un grupo) se toca y abre un globo con alergias,
 intolerancias, tratamientos, enfermedades y otras. **La regla de §8 bis sigue en

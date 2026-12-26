@@ -337,6 +337,7 @@ function sticpa_identity_session_keys()
         'scp_pl_deleg_activa_de',
         'scp_pl_deleg_auto',
         'scp_pl_delegation',
+        'scp_pl_cubre',
         'scp_user_adult',
         'scp_tutor_is_user',
         'scp_module',

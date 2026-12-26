@@ -525,6 +525,28 @@ html.pl-holding body * {
 }
 .pl-salud-pop-label:first-child { margin-top: 0; }
 .pl-salud-pop-text { font-size: 0.9rem; line-height: 1.4; overflow-wrap: anywhere; }
+/* La tarjeta de un monitor/a en el mismo globo: es contacto, no una alerta, así
+   que va en los colores de siempre y no en ámbar. */
+.pl-salud-pop--tarjeta { border-color: var(--gray-200); }
+.pl-salud-pop--tarjeta .pl-salud-pop-label { color: var(--gray-500); }
+a.pl-salud-pop-text { color: var(--primary-dark); text-decoration: none; }
+.pl-salud-pop-acts { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.pl-salud-pop-act {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: var(--radius-md);
+    background: var(--primary-50);
+    color: var(--primary-dark);
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+.pl-salud-pop-act:active { opacity: 0.72; }
+.pl-salud-pop-nota { margin: 0.45rem 0 0; font-size: 0.78rem; line-height: 1.4; color: var(--gray-600); }
+.pl-salud-pop-nota:first-child { margin-top: 0; }
 .pl-salud-pop-msg { margin: 0; font-size: 0.86rem; color: var(--gray-600); }
 /* Pasar lista en un evento: quien viene de OTRA delegación lleva el nombre de
    la suya en una pastilla magenta («Burriana»), que se vea de lejos. */
@@ -659,6 +681,27 @@ body.pl-hold-seen .pl-hold-ring::before { animation: none; opacity: 0.3; }
     line-height: 1.45;
 }
 .pl-hint svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 0.15rem; }
+
+/* ---- Quién ve qué (inc/stic-privacidad.php) ------------------------------ */
+
+/* «Tu delegación no te enseña…»: una línea gris con un candado, sin alarma. */
+.pl-privado { padding: 0 0.25rem 0.75rem; font-size: 0.8rem; color: var(--gray-600); }
+
+/* «Hoy le estoy cubriendo»: qué no se ve, qué abre el botón y el botón. */
+.pl-cubrir {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+    padding: 0.85rem 0.9rem 0.9rem;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+.pl-cubrir p { margin: 0; line-height: 1.45; }
+.pl-cubrir-oculto { display: flex; gap: 0.5rem; font-size: 0.88rem; color: var(--gray-800); }
+.pl-cubrir-oculto svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 0.2rem; color: var(--gray-500); }
+.pl-cubrir-text { font-size: 0.8rem; color: var(--gray-600); }
+.pl-cubrir .pl-seg-add { margin-top: 0; }
 
 /* ---- Sin registro ------------------------------------------------------- */
 
@@ -3355,6 +3398,11 @@ a.pl-group .pl-name { display: block; }
     padding: 0.7rem 0.85rem;
 }
 .pl-rowstatic .pl-name { color: var(--gray-800); }
+
+/* Y si la delegación deja ver algo de ese compañero, su tarjeta en un globo. */
+.pl-rowtap { cursor: pointer; touch-action: manipulation; }
+.pl-rowtap:active, .pl-rowtap[aria-expanded="true"] { background: var(--gray-100); }
+.pl-rowtap:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
 
 /* La flecha que solo indica «esto se abre». En la lista de marcar la flecha es
    un enlace propio con su objetivo táctil de 44 px; aquí el objetivo es la fila

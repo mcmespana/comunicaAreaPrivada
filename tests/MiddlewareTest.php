@@ -29,6 +29,14 @@ class MiddlewareTest extends TestCase
     private $guardado = 'cola';
     /** Los cuerpos mandados a `/guardar`. */
     private $enviados = array();
+    /** Lo que tapa la matriz en las fichas: bloque => campos. */
+    private $oculto = array();
+    /** Las filas de `privacidad` y de `tarjeta`, el estado del botón de cubrir y los cuerpos de `/cubrir`. */
+    private $marcasOcultas = array();
+    private $tarjeta = array();
+    private $cubre = '';
+    private $cubiertos = array();
+    private $matrizAbreAcompanamiento = false;
 
     protected function setUp(): void
     {
@@ -47,6 +55,11 @@ class MiddlewareTest extends TestCase
         $this->guardar = 'sin_ruta';
         $this->guardado = 'cola';
         $this->enviados = array();
+        $this->oculto = array();
+        $this->marcasOcultas = array();
+        $this->cubre = '';
+        $this->cubiertos = array();
+        $this->tarjeta = array();
     }
 
     protected function tearDown(): void
@@ -334,6 +347,12 @@ class MiddlewareTest extends TestCase
         if (in_array($url, array('https://mw.test/plugin/v1/guardar', 'https://mw.test/plugin/v1/guardado'), true)) {
             return $this->servirGuardado(substr($url, strlen('https://mw.test')), $raw, $headers);
         }
+        if ($url === 'https://mw.test/plugin/v1/cubrir') {
+            $this->cubiertos[] = json_decode($raw, true);
+            $this->cubre = 'hoy';
+            $this->oculto = array_intersect_key($this->oculto, array('notices' => 1));
+            return array('status' => 200, 'body' => '{"estado":"hoy","dia":"2026-10-03"}', 'error' => '');
+        }
         $this->assertContains($url, array('https://mw.test/plugin/v1/lote', 'https://mw.test/plugin/v1/sensible'));
         $ruta = substr($url, strlen('https://mw.test'));
         $h = array();
@@ -359,9 +378,28 @@ class MiddlewareTest extends TestCase
         }
         $deleg = isset($body['delegacion']) ? $body['delegacion'] : '';
         $out = array();
+        // Como el middleware: lo oculto llega vacío, y se dice qué es.
+        $tapar = function ($recurso, $rows) {
+            // De la familia, nada si no se ven ni los teléfonos ni los correos; y los avisos, vacíos.
+            if ((in_array($recurso, array('familyRels', 'familyContacts'), true) && isset($this->oculto['phones'], $this->oculto['mail']))
+                || ($recurso === 'avisos' && isset($this->oculto['notices']))) {
+                return array();
+            }
+            if (!in_array($recurso, array('ficha', 'monitorFicha'), true) || $this->oculto === array()) {
+                return $rows;
+            }
+            foreach ($rows as $i => $row) {
+                foreach (array_merge(...array_values($this->oculto)) as $campo) {
+                    $rows[$i][$campo] = '';
+                }
+                $rows[$i]['_oculto'] = implode(',', array_keys($this->oculto));
+                $rows[$i]['_temporal'] = $this->cubre === 'hoy' ? '1' : '';
+            }
+            return $rows;
+        };
         foreach ($body['peticiones'] as $p) {
             $params = is_array($p['params']) ? $p['params'] : array();
-            $out[$p['clave']] = array('ok' => true, 'rows' => $this->filas($p['recurso'], $params, $deleg, $body['persona']), 'ms' => 1);
+            $out[$p['clave']] = array('ok' => true, 'rows' => $tapar($p['recurso'], $this->filas($p['recurso'], $params, $deleg, $body['persona'])), 'ms' => 1);
         }
         return array('status' => 200, 'body' => json_encode(array('resultados' => $out)), 'error' => '');
     }
@@ -548,8 +586,12 @@ class MiddlewareTest extends TestCase
                 return self::planas(isset($det->entry_list) ? $det->entry_list : array());
             case 'seguimientos':
                 $map = sticpa_pl_seg_map();
-                return self::planas($rel('Contacts', $p['monitor'], $map['link_contacts'],
+                $rows = self::planas($rel('Contacts', $p['monitor'], $map['link_contacts'],
                     array('id', $map['f_name'], $map['f_text'], $map['f_type'], $map['f_date'], 'assigned_user_name', 'date_entered')));
+                // Los tipos los filtra el middleware con la matriz; de serie, coordinación no lee el acompañamiento.
+                return $this->matrizAbreAcompanamiento ? $rows : array_values(array_filter($rows, function ($r) use ($map) {
+                    return $r[$map['f_type']] !== 'mcm_acompanamiento';
+                }));
             // ---- Paso 1e: pasar lista en un evento y grupos de actividad ----
             case 'evInscripciones':
             case 'evPersonas':
@@ -588,6 +630,13 @@ class MiddlewareTest extends TestCase
                     }
                 }
                 return $out;
+            // La matriz de privacidad (src/plugin/privado.ts). Por defecto, nada oculto y nadie cubre.
+            case 'privacidad':
+                return $this->marcasOcultas;
+            case 'cobertura':
+                return array(array('estado' => $this->cubre));
+            case 'tarjeta':
+                return $this->tarjeta;
             case 'gacGrupos':
             case 'gacMiembros':
                 $n = sticpa_gac_nombres();
@@ -751,6 +800,8 @@ class MiddlewareTest extends TestCase
         $this->assertNotEmpty($llamadasApi, 'la pantalla tiene que leer algo');
 
         $porMw = $this->pintar($page, $req, true);
+        // La tarjeta de un compañero solo la sabe dar el middleware (inc/stic-privacidad.php): por la API, la fila es solo su nombre.
+        $porMw = preg_replace(array('/ pl-rowtap" role="button"[^>]*>/', '/(<div class="pl-rowwrap pl-rowstatic">.*?)<span class="pl-detail pl-detail--static">.*?<\/span><\/div>/s'), array('">', '$1</div>'), $porMw);
         $this->assertSame($porApi, $porMw, 'la pantalla cambia al leer por el middleware');
         $this->assertNotEmpty($this->lotes, 'no ha pedido nada al middleware');
         $this->assertSame('sql', sticpa_mw_estado());
@@ -824,6 +875,129 @@ class MiddlewareTest extends TestCase
             $this->assertLessThanOrEqual($topes[$nombre], count($this->lotes), $nombre . ': ' . json_encode($this->lotes));
             $this->assertSame(array(), $this->scp->calls, $nombre . ' ha leído del CRM');
         }
+    }
+
+    // ---- Quién ve qué (la matriz de privacidad de cada delegación) --------
+
+    /** La ficha de alguien de otro grupo: sin contacto, ni salud, ni papeles. */
+    private function ocultarTodo()
+    {
+        $this->encender();
+        $this->oculto = array(
+            'allergies' => array('ajmcm_descripcion_allergies__c', 'ajmcm_descripcion_intoler_c'),
+            'treatments' => array('ajmcm_descripcion_tratam_c'),
+            'conditions' => array('ajmcm_descripcion_enfermed_c', 'ajmcm_descripcion_otros_c'),
+            'phones' => array('phone_mobile', 'phone_other'),
+            'mail' => array('email1'),
+            'consents' => array('ajmcm_menorwhatsapp_c', 'ajmcm_aut_participar_c', 'ajmcm_acepta_lopd_c'),
+            'notices' => array(),
+        );
+        $_REQUEST = $_GET = array('participante' => 'c1', 'grupo' => 'g1');
+    }
+
+    public function testLoQueLaDelegacionNoEnsenaSeDiceYNoPareceQueFalta()
+    {
+        $this->ocultarTodo();
+        $html = $this->render('single_stic_pasar_lista_ficha');
+        $this->assertStringContainsString('Tu delegación no te enseña los teléfonos, los correos, la salud, las autorizaciones y los avisos.', $html);
+        foreach (array('sin teléfono', 'Nadie de la familia', 'no tiene familia', 'Autorizaciones', 'Avisos de comportamiento', 'data-pl-aviso-form',
+            'pl-cubrir', 'data-pl-no-guardar') as $no) {
+            $this->assertStringNotContainsString($no, $html);
+        }
+    }
+
+    public function testConLosAvisosOcultosTampocoSePonen()
+    {
+        $this->ocultarTodo();
+        $_POST = array('pl_aviso_motivo' => 'Algo', 'pl_nonce' => wp_create_nonce('pl_ficha_c1'));
+        $html = $this->render('single_stic_pasar_lista_ficha');
+        $this->assertStringContainsString('tampoco puedes ponerlos', $html);
+        $this->assertSame(array(), $this->scp->writes);
+    }
+
+    public function testCubrirUnGrupoLoAbreHoyYNoSeGuardaEnElMovil()
+    {
+        $this->ocultarTodo();
+        $this->cubre = 'disponible';
+        $antes = $this->render('single_stic_pasar_lista_ficha');
+        $this->assertStringContainsString('name="pl_cubrir"', $antes);
+        $this->assertStringContainsString('Queda apuntado y lo ve coordinación', $antes);
+
+        $_POST = array('pl_cubrir' => '1', 'pl_nonce' => wp_create_nonce('pl_cubrir_g1'));
+        $html = $this->render('single_stic_pasar_lista_ficha');
+        $this->assertCount(1, $this->cubiertos);
+        $this->assertSame('g1', $this->cubiertos[0]['grupo']);
+        // La ficha se vuelve a leer: la de antes, en caché, era sin cubrir.
+        $this->assertStringContainsString('Hoy estás cubriendo este grupo', $html);
+        $this->assertStringContainsString('Tu delegación no te enseña los avisos.', $html);
+        $this->assertStringContainsString('data-pl-no-guardar', $html);
+        $this->assertStringNotContainsString('name="pl_cubrir"', $html);
+    }
+
+    public function testLaFichaEnCacheEsDeQuienMira()
+    {
+        $this->ocultarTodo();
+        $this->assertTrue(sticpa_pl_oculto(sticpa_pl_ficha($this->scp, 'c1'), 'phones'));
+        $_SESSION['scp_user_id'] = 'm2';
+        $this->oculto = array();
+        $this->assertFalse(sticpa_pl_oculto(sticpa_pl_ficha($this->scp, 'c1'), 'phones'), 'ha visto la ficha filtrada para otra persona');
+        $_SESSION['scp_user_id'] = 'm1';
+        $this->assertTrue(sticpa_pl_oculto(sticpa_pl_ficha($this->scp, 'c1'), 'phones'));
+    }
+
+    public function testLasMarcasQueNoPuedeVerNoSalen()
+    {
+        $this->encender();
+        $persona = array('id' => 'c1', 'marcas' => array('no_solo', 'salud', 'patologias'));
+        $this->marcasOcultas = array(array('id' => 'c1', 'marcas' => 'patologias'));
+        $this->assertSame(array('no_solo', 'salud'), sticpa_pl_marcas_para($this->scp, $persona));
+        $this->assertSame(array('salud'), sticpa_pl_marcas_para($this->scp, array('id' => 'c2', 'marcas' => array('salud'))));
+    }
+
+    public function testLaTarjetaDeUnCompanero()
+    {
+        $this->encender();
+        $this->tarjeta = array(array('id' => 'm2', 'nombre' => 'Ana Prueba', 'grupos' => 'C1.1', 'movil' => '600 111 222', 'otro' => '',
+            'correo' => '', 'no_llamar' => '', 'alergias' => 'Nueces', 'intolerancias' => '', '_oculto' => 'mail'));
+        $t = sticpa_pl_tarjeta($this->scp, 'm2');
+        $this->assertSame(array('Monitor/a de', 'Teléfono', 'Alergias'), array_column($t['items'], 'label'));
+        $this->assertCount(2, $t['acciones']);
+        $this->assertSame('Tu delegación no te enseña su correo.', $t['nota']);
+        // Quien pide que no le llamen: su número, sin botones.
+        $this->tarjeta[0]['no_llamar'] = '1';
+        $t = sticpa_pl_tarjeta($this->scp, 'm2');
+        $this->assertSame(array(), $t['acciones']);
+        $this->assertStringContainsString('no se le llame', $t['nota']);
+        // Sin fila no hay tarjeta, y no se busca por la API.
+        $this->tarjeta = array();
+        $this->assertNull(sticpa_pl_tarjeta($this->scp, 'm2'));
+        $this->assertSame(array(), $this->scp->calls);
+    }
+
+    public function testLaFichaDeUnMonitorConElPapeleoOculto()
+    {
+        $req = array('__coord' => 'COM', '__como' => 'coord1', '__seg' => true, 'monitor' => 'm1');
+        $entera = $this->pintar('single_stic_pasar_lista_monitor', $req, true);
+        $this->assertStringContainsString('En regla', $entera);
+        $this->oculto = array('paperwork' => array('ajmcm_aut_del_sex_c', 'ajmcm_cert_del_sex_c'), 'mail' => array('email1'));
+        $html = $this->render('single_stic_pasar_lista_monitor');
+        $this->assertStringContainsString('Tu delegación no te enseña su correo y su papeleo.', $html);
+        foreach (array('En regla', 'Falta:', 'Sin correo en el CRM') as $no) {
+            $this->assertStringNotContainsString($no, $html);
+        }
+    }
+
+    /** Qué tipos lee cada papel lo dice la matriz: lo que llega del middleware se enseña. */
+    public function testLaMatrizPuedeAbrirElAcompanamientoACoordinacion()
+    {
+        $porApi = $this->pintar('single_stic_pasar_lista_monitor', array('__coord' => 'COM', '__como' => 'coord1', '__seg' => true, 'monitor' => 'm1'), false);
+        $this->assertStringNotContainsString('ESTO ES PRIVADO', $porApi);
+        $this->matrizAbreAcompanamiento = true;
+        $porMw = $this->pintar('single_stic_pasar_lista_monitor', array('__coord' => 'COM', '__como' => 'coord1', '__seg' => true, 'monitor' => 'm1'), true);
+        $this->assertStringContainsString('ESTO ES PRIVADO', $porMw);
+        // Lo de uno mismo, nunca.
+        $_SESSION['scp_user_id'] = 'm1';
+        $this->assertSame(array(), sticpa_pl_seguimientos($this->scp, 'm1', array('coordinacion')));
     }
 
     public function testMarcarSinTocarElCrm()

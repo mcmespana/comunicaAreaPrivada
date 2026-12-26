@@ -271,6 +271,7 @@ require_once __DIR__ . '/../inc/stic-pasar-lista.php';
 require_once __DIR__ . '/../inc/stic-pasar-lista-crm.php';
 require_once __DIR__ . '/../inc/stic-middleware.php';
 require_once __DIR__ . '/../inc/stic-pasar-lista-ui.php';
+require_once __DIR__ . '/../inc/stic-privacidad.php';
 // Pasar lista en un evento (el autobús): lógica pura y lecturas del CRM.
 require_once __DIR__ . '/../inc/stic-pasar-lista-eventos.php';
 require_once __DIR__ . '/../inc/stic-pasar-lista-envio.php';

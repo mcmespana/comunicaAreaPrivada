@@ -719,9 +719,9 @@ function sticpa_pl_seg_tipos()
         ),
         'acompanamiento' => array(
             'label' => __('Acompañamiento', 'sticpa'),
-            'help' => __('Solo lo ve quien acompaña', 'sticpa'),
-            // La única que NO ve coordinación. Es el motivo de que exista el
-            // papel de acompañamiento como algo separado.
+            'help' => __('Lo que se habla al acompañar', 'sticpa'),
+            // La única que NO ve coordinación, salvo que la matriz de su
+            // delegación diga otra cosa (la aplica el middleware).
             'read' => array('acompanamiento'),
             'write' => array('acompanamiento'),
             'color' => '#6c4b9e',
@@ -1540,12 +1540,16 @@ function sticpa_pl_monitor_bloques($ficha)
             'note' => '',
         ),
     );
-    $bloques[] = array(
-        'key' => 'regla',
-        'label' => __('En regla', 'sticpa'),
-        'kind' => 'check',
-        'rows' => $regla,
-    );
+    // Con el papeleo oculto todo llega vacío, y un vacío aquí diría «falta».
+    $vePapeleo = !in_array('paperwork', explode(',', $val('_oculto')), true);
+    if ($vePapeleo) {
+        $bloques[] = array(
+            'key' => 'regla',
+            'label' => __('En regla', 'sticpa'),
+            'kind' => 'check',
+            'rows' => $regla,
+        );
+    }
 
     // --- Formación ----------------------------------------------------------
     $formacion = array();

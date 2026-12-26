@@ -5745,7 +5745,7 @@ final class PasarListaRenderTest extends TestCase
         $this->assertStringContainsString('ESTO ES PRIVADO', $html);
         $this->assertStringContainsString('value="acompanamiento"', $html);
         // Y el aviso de privacidad se lee al escribir, no en un pie de página.
-        $this->assertStringContainsString('solo las ve quien acompaña', $html);
+        $this->assertStringContainsString('La propia persona nunca ve estas notas', $html);
     }
 
     /** Un monitor sin papeles no ve la sección siquiera. */

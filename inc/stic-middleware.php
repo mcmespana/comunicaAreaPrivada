@@ -258,7 +258,7 @@ function sticpa_mw_record_detail($objSCP, $id, $module, $fields)
  */
 function sticpa_mw_sensibles()
 {
-    return array('ficha', 'monitorFicha', 'inscripcion');
+    return array('ficha', 'monitorFicha', 'inscripcion', 'tarjeta');
 }
 
 /** La ruta del middleware por la que va un recurso. */
@@ -631,6 +631,24 @@ function sticpa_mw_guardar($objSCP, $operacion, $params, $datos)
         sticpa_mw_mark_down('no contesta al guardar (' . ($res['error'] !== '' ? $res['error'] : 'HTTP ' . $res['status']) . ')');
     }
     return $api;
+}
+
+/**
+ * «Hoy le estoy cubriendo»: abre los teléfonos y la salud de ese grupo hasta
+ * medianoche. Lo decide y lo apunta el middleware; aquí solo se manda.
+ */
+function sticpa_mw_cubrir($objSCP, $grupoId)
+{
+    if (!sticpa_mw_on('cubrir')) {
+        return false;
+    }
+    $body = array('persona' => sticpa_mw_persona(), 'grupo' => (string) $grupoId);
+    $deleg = function_exists('sticpa_pl_delegation') ? (string) sticpa_pl_delegation($objSCP) : '';
+    if ($deleg !== '') {
+        $body['delegacion'] = $deleg;
+    }
+    $res = sticpa_mw_post('/plugin/v1/cubrir', $body);
+    return $res['status'] === 200 && isset($res['json']['estado']) && $res['json']['estado'] === 'hoy';
 }
 
 /**
@@ -1081,7 +1099,9 @@ function sticpa_mw_comparar_html($objSCP)
         if ($persona !== '' && sticpa_pl_persona_de_mi_delegacion($objSCP, $persona)) {
             $limpia = function ($que) use ($objSCP, $persona) {
                 if (function_exists('delete_transient')) {
-                    delete_transient(sticpa_pl_cache_key($que, $objSCP, $persona));
+                    delete_transient(in_array($que, array('ficha', 'familia2'), true)
+                        ? sticpa_pl_clave_de_quien_mira($que, $objSCP, $persona)
+                        : sticpa_pl_cache_key($que, $objSCP, $persona));
                 }
             };
             $casos['ficha'] = function () use ($objSCP, $persona, $limpia) {

@@ -94,6 +94,8 @@ include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-crm.php';
 // Pasar Lista por el middleware (comunicaMiddleware), con la API detrás.
 include plugin_dir_path(__FILE__) . 'inc/stic-middleware.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-ui.php';
+// La matriz de privacidad de cada delegación: qué no se ve, dicho con palabras.
+include plugin_dir_path(__FILE__) . 'inc/stic-privacidad.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-eventos.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista-envio.php';
 // Grupos de actividad de un evento (patrullas, habitaciones…), de Comunica Tools.
