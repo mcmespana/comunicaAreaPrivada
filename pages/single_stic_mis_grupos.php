@@ -62,6 +62,9 @@ if (!empty($_POST['pl_assign_rel'])) {
     }
 }
 
+// «Hoy le estoy cubriendo», también antes de leer.
+$cubrirMsg = sticpa_pl_cubrir_post($objSCP, isset($_REQUEST['grupo']) ? $_REQUEST['grupo'] : '');
+
 // La MISMA tanda que el árbol de grupos, menos las listas: aquí no se pregunta
 // «¿de qué grupo falta la lista?», se pregunta «¿quién está en este grupo?».
 sticpa_pl_prime($objSCP, function () use ($objSCP) {
@@ -72,6 +75,9 @@ sticpa_pl_prime($objSCP, function () use ($objSCP) {
     // deciden si los monitores de un grupo llevan enlace a su ficha.
     sticpa_pl_coord_scope($objSCP);
     sticpa_pl_is_acompanante($objSCP);
+    // Qué marcas no puede ver de quién, y el botón de cubrir el grupo abierto.
+    sticpa_pl_marcas_ocultas($objSCP);
+    sticpa_pl_cobertura($objSCP, isset($_REQUEST['grupo']) ? $_REQUEST['grupo'] : '');
 });
 
 $groups = sticpa_pl_groups($objSCP);
@@ -90,7 +96,8 @@ if ($groupId !== '' && !isset($groups[$groupId]) && sticpa_pl_follow_group_deleg
 
 // ¿Puede abrir la FICHA de un monitor? Coordinación y acompañamiento, igual que
 // la propia ficha (pages/single_stic_pasar_lista_monitor.php). A un monitor sin
-// esos papeles el nombre de sus compañeros se le enseña, pero sin enlace: antes
+// esos papeles el nombre de sus compañeros se le enseña con su tarjeta (lo que deje
+// ver la delegación: inc/stic-privacidad.php), pero sin enlace a la ficha: antes
 // era un enlace que acababa en «Esta pantalla es de coordinación».
 $scope = sticpa_pl_coord_scope($objSCP);
 $veFichasDeMonitores = ($scope !== null) || sticpa_pl_is_acompanante($objSCP);
@@ -286,6 +293,11 @@ if ($groupId !== '' && isset($groups[$groupId])) {
     $html .= '<span class="pl-ident-meta">' . esc_html(implode(' · ', $meta)) . '</span>';
     $html .= '</span></div>';
 
+    if ($cubrirMsg !== '') {
+        $html .= '<p class="pl-notice pl-notice--error">' . sticpa_pl_icon('warn') . '<span>' . esc_html($cubrirMsg) . '</span></p>';
+    }
+    $html .= sticpa_pl_cubrir_html($groupId, sticpa_pl_cobertura($objSCP, $groupId));
+
     $html .= sticpa_pl_buscador_html(__('Buscar por nombre…', 'sticpa'));
 
     /* «¿QUIÉN NO PUEDE SALIR EN FOTOS?» (plan 043, fila 9; F3). La pregunta de
@@ -315,9 +327,7 @@ if ($groupId !== '' && isset($groups[$groupId])) {
         $html .= '<div class="pl-list">';
         foreach ($people['monitors'] as $m) {
             if (!$veFichasDeMonitores) {
-                $html .= '<div class="pl-rowwrap pl-rowstatic">' . sticpa_pl_avatar_html($m, true)
-                    . '<span class="pl-row-body"><span class="pl-name">' . esc_html($m['name'])
-                    . '</span></span></div>';
+                $html .= sticpa_pl_companero_html($m);
                 continue;
             }
             $html .= sticpa_pl_person_link_html(
@@ -352,7 +362,7 @@ if ($groupId !== '' && isset($groups[$groupId])) {
                 $sub,
                 '',
                 true,
-                isset($p['marcas']) ? $p['marcas'] : array()
+                sticpa_pl_marcas_para($objSCP, $p)
             );
         }
         $html .= '</div>';
@@ -722,7 +732,7 @@ if ($nSinGrupo > 0) {
  * ser un enlace (un `<select>` dentro de un `<a>` no se puede tocar), así que
  * el enlace a la ficha es el nombre y el desplegable va al lado, como en la
  * vista de sueltos. La ficha se abre sin grupo. */
-$fila = function ($p) use ($ver, $groups, $puedoVincular, $claveCurso) {
+$fila = function ($p) use ($objSCP, $ver, $groups, $puedoVincular, $claveCurso) {
     $edad = ($p['age'] !== '') ? sprintf(
         /* translators: %s: edad en años */
         __('%s años', 'sticpa'),
@@ -738,7 +748,7 @@ $fila = function ($p) use ($ver, $groups, $puedoVincular, $claveCurso) {
             implode(' · ', array_filter(array($p['grupo'], $p['curso'], $edad))),
             '',
             true,
-            isset($p['marcas']) ? $p['marcas'] : array(),
+            sticpa_pl_marcas_para($objSCP, $p),
             array('data-pl-curso' => $claveCurso($p))
         );
     }
@@ -748,7 +758,7 @@ $fila = function ($p) use ($ver, $groups, $puedoVincular, $claveCurso) {
     $out .= sticpa_pl_avatar_html($p, true);
     $out .= '<span class="pl-row-body">';
     $out .= '<span class="pl-name">' . esc_html($p['name']) . '</span>';
-    $out .= sticpa_pl_marcas_html(isset($p['marcas']) ? $p['marcas'] : array(), $p['id']);
+    $out .= sticpa_pl_marcas_html(sticpa_pl_marcas_para($objSCP, $p), $p['id']);
     $out .= '<span class="pl-rowsub"><span class="pl-singrupo">' . esc_html__('Sin grupo', 'sticpa') . '</span>'
         . esc_html(implode('', array_map(function ($b) { return ' · ' . $b; }, array_filter(array($p['curso'], $edad)))))
         . '</span>';

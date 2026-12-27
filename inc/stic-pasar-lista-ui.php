@@ -69,6 +69,8 @@ function sticpa_pl_icon($which)
         // en el título de las listas pendientes y en nada decorativo.
         'warn' => '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
         'pencil' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        // El candado: algo que la delegación no deja ver (inc/stic-privacidad.php).
+        'lock' => '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
         // El «+» de los botones que abren un alta (una reunión nueva).
         'plus' => '<path d="M12 5v14"/><path d="M5 12h14"/>',
     );

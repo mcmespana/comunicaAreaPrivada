@@ -91,6 +91,9 @@ if (!$inGroup) {
     return;
 }
 
+// «Hoy le estoy cubriendo»: va antes de leer la ficha, que cambia con él.
+$cubrirMsg = sticpa_pl_cubrir_post($objSCP, $groupId);
+
 // ---------------------------------------------------------------------------
 // Cambio de pañuelo (la única escritura de esta pantalla)
 // ---------------------------------------------------------------------------
@@ -115,6 +118,8 @@ $avisoMsg = '';
 if (isset($_POST['pl_aviso_motivo'])) {
     if (!isset($_POST['pl_nonce']) || !wp_verify_nonce($_POST['pl_nonce'], 'pl_ficha_' . $contactId)) {
         $avisoMsg = __('La sesión ha caducado. Vuelve a cargar la pantalla.', 'sticpa');
+    } elseif (sticpa_pl_oculto(sticpa_pl_ficha($objSCP, $contactId), 'notices')) {
+        $avisoMsg = __('Tu delegación no te enseña los avisos, así que tampoco puedes ponerlos.', 'sticpa');
     } else {
         $ok = sticpa_pl_create_aviso(
             $objSCP,
@@ -137,8 +142,9 @@ if (isset($_POST['pl_aviso_motivo'])) {
  * escrituras a propósito: una tanda lanzada antes de guardar trae respuestas de
  * antes de guardar, y la comprobación del aviso leería el CRM de hace un
  * segundo y diría que no está. */
-sticpa_pl_prime($objSCP, function () use ($objSCP, $contactId) {
+sticpa_pl_prime($objSCP, function () use ($objSCP, $contactId, $groupId) {
     sticpa_pl_ficha($objSCP, $contactId);
+    sticpa_pl_cobertura($objSCP, $groupId);
     sticpa_pl_family($objSCP, $contactId);
     sticpa_pl_etapa_events($objSCP);
     // Las convivencias y salidas del curso (17/10/2026): su primera consulta,
@@ -157,6 +163,11 @@ if ($ficha === null) {
 }
 
 $family = sticpa_pl_family($objSCP, $contactId);
+
+// Lo que la delegación no le deja ver a quien mira no llega (inc/stic-privacidad.php).
+$sinTelefonos = sticpa_pl_oculto($ficha, 'phones');
+$cobertura = sticpa_pl_cobertura($objSCP, $groupId);
+$html .= sticpa_pl_no_guardar_html($ficha);
 
 // ---------------------------------------------------------------------------
 // Cabecera
@@ -252,6 +263,16 @@ if (trim((string) $ficha['ajmcm_soloacasa_c']) === '0') {
         . '</span></p>';
 }
 
+if ($cubrirMsg !== '') {
+    $html .= '<p class="pl-notice pl-notice--error">' . sticpa_pl_icon('warn') . '<span>' . esc_html($cubrirMsg) . '</span></p>';
+}
+// Qué no se ve, dicho; y, si es por no llevar su grupo, el botón que lo abre hoy.
+$html .= sticpa_pl_cubrir_html(
+    $groupId,
+    ($cobertura === 'hoy' || sticpa_pl_falta_por_cubrir($ficha)) ? $cobertura : '',
+    sticpa_pl_oculto_texto($ficha)
+);
+
 if ($panueloMsg !== '') {
     $html .= '<p class="pl-notice"><span>' . esc_html($panueloMsg) . '</span></p>';
 }
@@ -277,7 +298,7 @@ if ($avisoMsg !== '') {
  * Amontonarlo todo en el nombre («Sol Mesado · Madre · REF») obliga a leer
  * una frase para encontrar a quién llamas.
  */
-$phoneCard = function ($label, $rawPhone, $whatsapp = true, $sub = '', $tag = '', $tagKind = 'ref', $siempre = false, $email = '') {
+$phoneCard = function ($label, $rawPhone, $whatsapp = true, $sub = '', $tag = '', $tagKind = 'ref', $siempre = false, $email = '') use ($sinTelefonos) {
     $phone = sticpa_pl_phone($rawPhone);
     /* EL CORREO, en la misma tarjeta (16/10/2026). Vivía en un pliegue
      * «Familia» al fondo de la ficha, separado del resto de lo de esa persona;
@@ -303,8 +324,9 @@ $phoneCard = function ($label, $rawPhone, $whatsapp = true, $sub = '', $tag = ''
                 . esc_html($tag) . '</span>';
         }
         $out .= '</span>';
-        $out .= '<span class="pl-phone-num pl-phone-num--none">'
-            . esc_html($sub !== '' ? $sub . ' · ' . __('sin teléfono', 'sticpa') : __('sin teléfono', 'sticpa'))
+        // Con los teléfonos ocultos no se dice «sin teléfono»: no se sabe.
+        $falta = $sinTelefonos ? array($sub) : array($sub, __('sin teléfono', 'sticpa'));
+        $out .= '<span class="pl-phone-num pl-phone-num--none">' . esc_html(implode(' · ', array_filter($falta)))
             . '</span>' . $mail . '</div></div>';
         return $out;
     }
@@ -443,7 +465,8 @@ if (isset($events[$etapa])) {
     }
 }
 
-$avisos = sticpa_pl_avisos_enabled()
+$veAvisos = sticpa_pl_avisos_enabled() && !sticpa_pl_oculto($ficha, 'notices');
+$avisos = $veAvisos
     ? sticpa_pl_avisos($objSCP, $contactId)
     : array();
 
@@ -605,12 +628,12 @@ if ($phoneCards !== '') {
     // teléfono se lee como un error.
     $html .= '<div class="pl-sec">' . esc_html__('Contacto', 'sticpa') . '</div>';
     $html .= '<div class="pl-list">' . $phoneCards . '</div>';
-    if ($quick === null) {
+    if ($quick === null && !$sinTelefonos) {
         $html .= '<p class="pl-hint">' . sticpa_pl_icon('info') . '<span>'
             . esc_html__('Nadie de la familia tiene teléfono en el CRM. Avisa a coordinación para que lo completen.', 'sticpa')
             . '</span></p>';
     }
-} else {
+} elseif (!$sinTelefonos) {
     /* NI FAMILIA NI TELÉFONOS, y decir solo «no hay teléfonos» manda a buscar
      * en el sitio equivocado. Hay una causa concreta y conocida: el registro
      * del entorno personal tiene que estar ASIGNADO A LA DELEGACIÓN, porque de
@@ -731,7 +754,7 @@ if ($track !== null) {
  * El bloque se pinta aunque no haya ninguno: el monitor tiene que poder poner
  * el primero, y una sección que solo aparece cuando ya hay un problema no se
  * encuentra el día que hace falta. */
-if (sticpa_pl_avisos_enabled()) {
+if ($veAvisos) {
     $limite = sticpa_pl_avisos_limite();
     $puestos = count($avisos);
 
@@ -1017,11 +1040,13 @@ if ($nSin > 0) {
     /* translators: %d: autorizaciones sin contestar */
     $solapaAut[] = sprintf(_n('%d sin contestar', '%d sin contestar', $nSin, 'sticpa'), $nSin);
 }
-$html .= $pliegue(
-    __('Autorizaciones', 'sticpa'),
-    empty($solapaAut) ? __('Todo autorizado', 'sticpa') : implode(' · ', $solapaAut),
-    '<div class="pl-list pl-list--data">' . $filasAut . '</div>'
-);
+if (!sticpa_pl_oculto($ficha, 'consents')) {
+    $html .= $pliegue(
+        __('Autorizaciones', 'sticpa'),
+        empty($solapaAut) ? __('Todo autorizado', 'sticpa') : implode(' · ', $solapaAut),
+        '<div class="pl-list pl-list--data">' . $filasAut . '</div>'
+    );
+}
 
 // --- Datos personales ---------------------------------------------------------
 $pers = array();

@@ -11,12 +11,15 @@
  * está dentro de la carpeta del plugin.
  *
  * PRIVACIDAD — lo que se guarda aquí son pantallas con nombres, teléfonos y
- * datos de salud de menores. Dos reglas, y ninguna es opcional:
+ * datos de salud de menores. Tres reglas, y ninguna es opcional:
  *
  *   1. La caché va NOMBRADA POR USUARIO. Si en el mismo móvil entra otra
  *      persona, su caché es otra y no puede leer la anterior; y al detectar un
  *      usuario distinto, las cachés de los demás se borran.
  *   2. Al cerrar sesión se borra todo. La página lo avisa por postMessage.
+ *
+ *   3. Lo que alguien ve SOLO HOY (cubre un grupo, va a un evento) no se
+ *      guarda: la página lleva `data-pl-no-guardar`.
  *
  * Solo se guardan las pantallas de Pasar Lista y los recursos estáticos. Nada
  * de POST, nada de otras secciones del área privada.
@@ -34,7 +37,10 @@ var SHELL_CACHE = CACHE_PREFIX + 'shell-v1';
 var userKey = null;
 
 function pageCacheName() {
-    return userKey ? (CACHE_PREFIX + 'pages-' + userKey) : null;
+    // `v2` (27/12/2026): con la matriz de privacidad, una ficha guardada antes
+    // puede llevar datos que quien mira ya no ve. Al cambiar de nombre, las
+    // de antes se borran (mensaje `user`).
+    return userKey ? (CACHE_PREFIX + 'pages-v2-' + userKey) : null;
 }
 
 /** ¿Es una pantalla de Pasar Lista? Solo esas se guardan.
@@ -175,7 +181,12 @@ self.addEventListener('fetch', function (event) {
                 var name = pageCacheName();
                 if (res && res.ok && name) {
                     var copy = res.clone();
-                    caches.open(name).then(function (cache) { cache.put(req, copy); });
+                    // El texto se lee de otra copia: `put` se queda con la suya.
+                    copy.clone().text().then(function (html) {
+                        return caches.open(name).then(function (cache) {
+                            return html.indexOf('data-pl-no-guardar') === -1 ? cache.put(req, copy) : cache.delete(req);
+                        });
+                    }).catch(function () { /* sin guardar */ });
                 }
                 return res;
             }).catch(function () {

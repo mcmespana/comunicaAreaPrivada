@@ -1,0 +1,38 @@
+{
+  "_": "ORIGINAL en comunicaAreaPrivada:tests/reglas. Cómo se cambia una regla: docs/comunica/REGLAS-COMPARTIDAS.md. La matriz de privacidad de cada delegación: la aplica comunicaMiddleware (docs/PRIVACIDAD.md) y se edita en Comunica Tools. Orden de cada fila: monitor, acompañamiento, coordinación.",
+  "niveles": { "monitor": ["none", "group", "stage", "all"], "acompanamiento": ["none", "stage", "all"], "coordinacion": ["none", "stage", "all"] },
+  "estandar": {
+    "participants": {
+      "allergies": ["all", "none", "stage"],
+      "treatments": ["group", "none", "stage"],
+      "conditions": ["group", "none", "stage"],
+      "phones": ["all", "all", "all"],
+      "mail": ["none", "none", "all"],
+      "address": ["none", "none", "stage"],
+      "document": ["none", "none", "stage"],
+      "consents": ["all", "none", "stage"],
+      "notices": ["group", "none", "stage"]
+    },
+    "monitors": {
+      "phones": ["group", "all", "all"],
+      "mail": ["none", "all", "all"],
+      "allergies": ["none", "none", "stage"],
+      "health": ["none", "none", "none"],
+      "identity": ["none", "all", "all"],
+      "paperwork": ["none", "all", "all"],
+      "assessments": ["none", "all", "stage"],
+      "accompaniment": ["none", "all", "none"]
+    },
+    "extras": { "event": true, "cover": true }
+  },
+  "bloqueadoParaMonitor": { "participants": ["document"], "monitors": ["health", "identity", "paperwork", "assessments", "accompaniment"] },
+  "guardada": [
+    { "caso": "nada guardado: el estándar", "entra": {}, "tabla": "participants", "bloque": "mail", "sale": ["none", "none", "all"] },
+    { "caso": "una fila cambiada", "entra": { "participants": { "phones": { "monitor": "group", "acompanamiento": "none", "coordinacion": "stage" } } }, "tabla": "participants", "bloque": "phones", "sale": ["group", "none", "stage"] },
+    { "caso": "un papel que falta sale del estándar", "entra": { "participants": { "phones": { "monitor": "stage" } } }, "tabla": "participants", "bloque": "phones", "sale": ["stage", "all", "all"] },
+    { "caso": "un valor desconocido es «No»", "entra": { "participants": { "phones": { "monitor": "todo" } } }, "tabla": "participants", "bloque": "phones", "sale": ["none", "all", "all"] },
+    { "caso": "coordinación no tiene «su grupo»", "entra": { "participants": { "phones": { "coordinacion": "group" } } }, "tabla": "participants", "bloque": "phones", "sale": ["all", "all", "none"] },
+    { "caso": "límite fijo: el DNI de un niño nunca lo ve un monitor", "entra": { "participants": { "document": { "monitor": "all" } } }, "tabla": "participants", "bloque": "document", "sale": ["none", "none", "stage"] },
+    { "caso": "límite fijo: la dirección de un monitor nunca la ve otro", "entra": { "monitors": { "identity": { "monitor": "all" } } }, "tabla": "monitors", "bloque": "identity", "sale": ["none", "all", "all"] }
+  ]
+}

@@ -33,7 +33,7 @@ COM salen en décimas de segundo. Por la API, la portada eran ~9 llamadas en 5 e
 | `sticpa_pl_contact_attendance` (también la de un monitor en su ficha) | `registrationAttendances` | 1c |
 | `sticpa_pl_ev_de_persona` (antes 1 + 2 consultas por inscripción) | `personEvents` | 1c |
 | `sticpa_pl_monitor_ficha` (**DNI**: por `/plugin/v1/sensible`) | `monitorFicha` | 1d |
-| `sticpa_pl_seguimientos` (el filtro por papel, en el middleware; el del plugin se aplica igual) | `seguimientos` | 1d |
+| `sticpa_pl_seguimientos` (el filtro por papel, en el middleware) | `seguimientos` | 1d |
 | `sticpa_pl_ev_inscripciones` (pasar lista en un evento: el autobús) | `evInscripciones` | 1e |
 | `sticpa_pl_ev_personas` (con el evento) | `evPersonas` | 1e |
 | `sticpa_pl_ev_rels_de` (antes un `mis_rels` por inscrito) | `evRelaciones` | 1e |
@@ -47,7 +47,7 @@ La lista de monitores de coordinación (`sticpa_pl_coord_monitors`) no tiene con
 relaciones. La ficha del monitor y sus seguimientos solo salen a quien **coordina o acompaña en la delegación por una
 relación vigente** (la marca de la ficha no basta, igual que en `sticpa_pl_coord_scope` y `sticpa_pl_is_acompanante`) y
 de un monitor de la delegación. De los seguimientos, solo los de la delegación y de los tipos que ese papel puede leer
-(los de acompañamiento, solo quien acompaña), y nunca los de uno mismo. Con las claves de tipo cambiadas por filtro
+según la matriz de su delegación (de serie, los de acompañamiento, solo quien acompaña), y nunca los de uno mismo. Con las claves de tipo cambiadas por filtro
 (`sticpa_pl_seg_type_keys`), los seguimientos siguen por la API.
 
 En un evento (paso 1e), todo es de un evento de la delegación. Sus inscritos pueden ser de otra: de ellos salen su
@@ -125,6 +125,31 @@ texto no sale de la base. La ficha sí la lleva (es donde se enseña), y por eso
 `POST /plugin/v1/sensible` (`sticpa_mw_sensibles()`), con `no-store, private`; el middleware rechaza la ficha por el
 lote de siempre y cualquier otra cosa por esa ruta. En la ficha, esa petición sale aparte dentro de la misma tanda: son
 5 peticiones al middleware y ninguna al CRM (antes, 13 viajes al CRM).
+
+## Quién ve qué: la matriz de cada delegación (27/12/2026)
+
+Qué dato de un chaval o de otro monitor ve cada papel (monitor, acompañamiento, coordinación) lo decide cada delegación en
+**Comunica Tools → Privacidad**, y lo aplica el **middleware** (`comunicaMiddleware:docs/PRIVACIDAD.md`). Aquí no se decide
+nada: lo que no se puede ver no llega, y [`inc/stic-privacidad.php`](../../inc/stic-privacidad.php) lo dice con palabras.
+
+| Recurso | Qué hace el plugin |
+|---|---|
+| `ficha`, `monitorFicha` | Lo oculto llega vacío y `_oculto` dice qué es. La pantalla pone «Tu delegación no te enseña…» y no pinta el bloque ni dice que falta |
+| `familyRels`, `familyContacts`, `avisos` | Llegan vacíos. Con los avisos ocultos tampoco se ponen |
+| `seguimientos` | Llegan solo los tipos que toca: el plugin no vuelve a filtrar por papel, solo que no sean los de uno mismo |
+| `privacidad` | De quién no puede ver las marcas «Alergia o tratamiento» y «Otras patologías» de las listas |
+| `cobertura` y `POST /plugin/v1/cubrir` | El botón «Hoy le estoy cubriendo»: abre los teléfonos y la salud de un grupo hasta medianoche, y queda apuntado |
+| `tarjeta` (por `/plugin/v1/sensible`) | Lo que ve de un monitor un compañero, en el globo de Mis grupos (`stic_pl_tarjeta`, `no-store`). Sin vuelta por la API |
+
+- **La caché de una ficha es de quien la mira** (`sticpa_pl_clave_de_quien_mira()`): persona, día y si está cubriendo; 5
+  minutos. Nunca guardes algo ya filtrado con la clave de la delegación.
+- **Lo que se abre solo por hoy** llega con `_temporal`; la página lleva `data-pl-no-guardar` y el service worker no la guarda.
+- **Sin middleware no hay matriz**: por la API se ve lo de siempre. Decisión del propietario (26/12/2026): el middleware se da
+  por puesto y la lectura directa por la API se quitará, así que no se ha llevado la regla a ese camino. Para que valga para
+  todos, `STICPA_MIDDLEWARE_MODO` tiene que estar en `todos`.
+- El modo comparar sale distinto en una ficha con algo oculto: es la matriz, no un fallo.
+
+Pruebas: `tests/MiddlewareTest.php`, y las pantallas con `tests/manual/render-privacidad.php`.
 
 ## Pasar lista por la cola (24/12/2026)
 

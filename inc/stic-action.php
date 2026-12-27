@@ -2044,6 +2044,65 @@ function sticpa_pl_salud_endpoint()
         status_header(403);
         exit;
     }
+    list($objSCP, $id) = sticpa_pl_globo_persona();
+    $ficha = sticpa_pl_ficha($objSCP, $id);
+    if ($ficha === null) {
+        wp_send_json_error(array('msg' => __('No se han podido cargar los datos.', 'sticpa')), 502);
+    }
+    $items = array();
+    if (trim((string) $ficha['ajmcm_datossalud_c']) !== '0') {
+        $campos = array(
+            'ajmcm_descripcion_allergies__c' => __('Alergias', 'sticpa'),
+            'ajmcm_descripcion_intoler_c' => __('Intolerancias', 'sticpa'),
+            'ajmcm_descripcion_tratam_c' => __('Tratamientos', 'sticpa'),
+            'ajmcm_descripcion_enfermed_c' => __('Enfermedades', 'sticpa'),
+            'ajmcm_descripcion_otros_c' => __('Otras patologías', 'sticpa'),
+        );
+        foreach ($campos as $campo => $label) {
+            $texto = isset($ficha[$campo]) ? trim((string) $ficha[$campo]) : '';
+            if ($texto !== '') {
+                $items[] = array('label' => $label, 'text' => $texto);
+            }
+        }
+    }
+    // Tiene algo y no se puede ver: se dice, en vez de «sin detalle».
+    $ocultos = array_intersect(array('allergies', 'treatments', 'conditions'), sticpa_pl_ocultos($ficha));
+    $nota = '';
+    if (!empty($ocultos)) {
+        $nota = empty($items)
+            ? __('Tu delegación no te enseña el detalle. Pregunta a quien lleva su grupo.', 'sticpa')
+            : sticpa_pl_oculto_texto(array('_oculto' => implode(',', $ocultos)));
+    }
+    wp_send_json_success(array('name' => $ficha['name'], 'items' => $items, 'nota' => $nota));
+}
+
+/**
+ * LA TARJETA DE UN MONITOR/A, para el mismo globo: sus grupos y lo que la
+ * delegación deje ver de su contacto y sus alergias. La lee el middleware, que
+ * aplica la matriz; no hay vuelta por la API.
+ */
+add_action('admin_post_stic_pl_tarjeta', 'sticpa_pl_tarjeta_endpoint');
+add_action('admin_post_nopriv_stic_pl_tarjeta', 'sticpa_pl_tarjeta_endpoint');
+function sticpa_pl_tarjeta_endpoint()
+{
+    if (empty($_SESSION['scp_user_id'])) {
+        status_header(403);
+        exit;
+    }
+    list($objSCP, $id) = sticpa_pl_globo_persona();
+    $tarjeta = sticpa_pl_tarjeta($objSCP, $id);
+    if ($tarjeta === null) {
+        wp_send_json_error(array('msg' => __('No se ha podido cargar.', 'sticpa')), 502);
+    }
+    wp_send_json_success($tarjeta);
+}
+
+/**
+ * La puerta de los dos globos, con la sesión ya comprobada: monitor mirando sus
+ * pantallas y persona de su delegación. Contesta `no-store`. Devuelve `array($objSCP, $id)` o corta.
+ */
+function sticpa_pl_globo_persona()
+{
     nocache_headers();
     header('Cache-Control: no-store, private, max-age=0');
     $role = function_exists('sticpa_get_comunica_role') ? sticpa_get_comunica_role() : '';
@@ -2065,28 +2124,7 @@ function sticpa_pl_salud_endpoint()
     if (session_id()) {
         session_write_close();
     }
-
-    $ficha = sticpa_pl_ficha($objSCP, $id);
-    if ($ficha === null) {
-        wp_send_json_error(array('msg' => __('No se han podido cargar los datos.', 'sticpa')), 502);
-    }
-    $items = array();
-    if (trim((string) $ficha['ajmcm_datossalud_c']) !== '0') {
-        $campos = array(
-            'ajmcm_descripcion_allergies__c' => __('Alergias', 'sticpa'),
-            'ajmcm_descripcion_intoler_c' => __('Intolerancias', 'sticpa'),
-            'ajmcm_descripcion_tratam_c' => __('Tratamientos', 'sticpa'),
-            'ajmcm_descripcion_enfermed_c' => __('Enfermedades', 'sticpa'),
-            'ajmcm_descripcion_otros_c' => __('Otras patologías', 'sticpa'),
-        );
-        foreach ($campos as $campo => $label) {
-            $texto = isset($ficha[$campo]) ? trim((string) $ficha[$campo]) : '';
-            if ($texto !== '') {
-                $items[] = array('label' => $label, 'text' => $texto);
-            }
-        }
-    }
-    wp_send_json_success(array('name' => $ficha['name'], 'items' => $items));
+    return array($objSCP, $id);
 }
 
 /**

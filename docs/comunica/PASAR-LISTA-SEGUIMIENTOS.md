@@ -98,6 +98,10 @@ Esta tabla es la funcionalidad. Todo lo demás es plomería.
 | **Valoración de trimestre** | coordinación | coordinación · acompañamiento |
 | **Acompañamiento** — más privada | acompañamiento | **solo acompañamiento** |
 
+Esto es lo de serie. Desde el 27/12/2026 quién lee cada tipo lo dice la matriz de su delegación (Comunica Tools →
+Privacidad), que puede, por ejemplo, abrir las notas de acompañamiento a coordinación; la aplica el middleware
+([`MIDDLEWARE.md`](MIDDLEWARE.md), «Quién ve qué»). Quién escribe no cambia, y las propias no las ve nadie.
+
 Y la regla que no es un descuido: **un monitor no ve seguimientos suyos.** Ni
 siquiera los suyos, ni siendo coordinador de otra etapa. Una valoración escrita
 para hablarla en persona deja de servir si se lee antes en una pantalla. Está en

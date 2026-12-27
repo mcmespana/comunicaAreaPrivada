@@ -77,6 +77,9 @@ El MCP devuelve respuestas enormes: acota siempre lo que pides.
   `foreach ($_REQUEST …)`) y `wp_safe_redirect(sticpa_return_url() …)` para volver. Una acción que cambia algo sin escribir campos
   (borrar, baja) exige `sticpa_form_is_genuine()`, que es la protección contra CSRF. Un campo `html` que pinte sus propios `<input>`
   los declara con `'posts'`, o no se guardan. `SecurityTest` vigila los `admin_post_nopriv_*`.
+- **Qué dato de otra persona ve cada papel lo dice la matriz de su delegación** (Comunica Tools → Privacidad) y lo aplica el middleware: lo
+  oculto no llega. Aquí solo se dice con palabras ([`inc/stic-privacidad.php`](inc/stic-privacidad.php)); la ficha se guarda en caché **por
+  quien la mira**, nunca por delegación ([`MIDDLEWARE.md`](docs/comunica/MIDDLEWARE.md), «Quién ve qué»).
 - **El acceso dice cuándo un correo no existe** (decisión del propietario: la gente esperaba un correo que no llegaba). Va con un freno
   por IP y con la salida del DNI en la misma pantalla. No lo devuelvas al silencio sin preguntar: `docs/ACCESO.md` §2.
 - **Monitor solo de grupos que no pasan lista = no es monitor** (decisión del propietario): el grupo tiene que tener la casilla

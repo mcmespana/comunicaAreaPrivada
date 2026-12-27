@@ -37,6 +37,7 @@ sticpa_pl_prime($objSCP, function () use ($objSCP, $groupId) {
     sticpa_pl_all_relationships($objSCP);   // y su gente (la usa group_people)
     sticpa_pl_etapa_events($objSCP);        // los eventos por etapa
     sticpa_pl_all_listas($objSCP);          // las listas ya pasadas
+    sticpa_pl_marcas_ocultas($objSCP);      // las marcas que no puede ver
 });
 
 $groups = sticpa_pl_groups($objSCP);
@@ -537,7 +538,7 @@ foreach ($people['participants'] as $p) {
     // Las marcas de «lo importante del grupo» (plan 043, fila 9): de la misma
     // consulta que ya ha traído a la gente, sin una llamada más.
     $html .= sticpa_pl_row_html($p, $state, $streak, $fichaUrl, '', $motive, '', null, false,
-        isset($p['marcas']) ? $p['marcas'] : array());
+        sticpa_pl_marcas_para($objSCP, $p));
 }
 $html .= '</div>';
 
