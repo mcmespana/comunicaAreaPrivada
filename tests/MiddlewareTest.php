@@ -963,6 +963,14 @@ class MiddlewareTest extends TestCase
         $this->assertSame(array('Monitor/a de', 'Teléfono', 'Alergias'), array_column($t['items'], 'label'));
         $this->assertCount(2, $t['acciones']);
         $this->assertSame('Tu delegación no te enseña su correo.', $t['nota']);
+        // Lo delicado que la delegación haya abierto, línea a línea; abierto y vacío, se dice.
+        $this->tarjeta[0]['mas'] = array(
+            array('block' => 'health', 'title' => 'Otra salud', 'rows' => array()),
+            array('block' => 'identity', 'title' => 'Dirección y nacimiento', 'rows' => array(array('label' => 'Dirección', 'value' => 'Calle Inventada 1'))),
+        );
+        $t = sticpa_pl_tarjeta($this->scp, 'm2');
+        $this->assertSame(array('Otra salud', 'Dirección'), array_column(array_slice($t['items'], 3), 'label'));
+        $this->assertSame(array('Nada anotado.', 'Calle Inventada 1'), array_column(array_slice($t['items'], 3), 'text'));
         // Quien pide que no le llamen: su número, sin botones.
         $this->tarjeta[0]['no_llamar'] = '1';
         $t = sticpa_pl_tarjeta($this->scp, 'm2');

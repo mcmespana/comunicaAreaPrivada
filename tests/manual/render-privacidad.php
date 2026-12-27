@@ -52,6 +52,8 @@ $globos = json_encode(array(
     'tarjeta' => array(
         'items' => array(
             array('label' => 'Monitor/a de', 'text' => 'C1.1'), array('label' => 'Teléfono', 'text' => '600 111 222'),
+            // Lo delicado, si la delegación lo abre.
+            array('label' => 'Dirección', 'text' => 'Calle Inventada 1'), array('label' => 'Certificado de delitos sexuales', 'text' => 'Sí'),
         ),
         'acciones' => array(array('text' => 'WhatsApp', 'href' => 'https://wa.me/34600111222'), array('text' => 'Llamar', 'href' => 'tel:+34600111222')),
         'nota' => 'Tu delegación no te enseña su correo y sus alergias.',

@@ -25,14 +25,14 @@
     },
     "extras": { "event": true, "cover": true }
   },
-  "bloqueadoParaMonitor": { "participants": ["document"], "monitors": ["health", "identity", "paperwork", "assessments", "accompaniment"] },
+  "delicadoParaMonitor": { "participants": ["document"], "monitors": ["health", "identity", "paperwork", "assessments", "accompaniment"] },
   "guardada": [
     { "caso": "nada guardado: el estándar", "entra": {}, "tabla": "participants", "bloque": "mail", "sale": ["none", "none", "all"] },
     { "caso": "una fila cambiada", "entra": { "participants": { "phones": { "monitor": "group", "acompanamiento": "none", "coordinacion": "stage" } } }, "tabla": "participants", "bloque": "phones", "sale": ["group", "none", "stage"] },
     { "caso": "un papel que falta sale del estándar", "entra": { "participants": { "phones": { "monitor": "stage" } } }, "tabla": "participants", "bloque": "phones", "sale": ["stage", "all", "all"] },
     { "caso": "un valor desconocido es «No»", "entra": { "participants": { "phones": { "monitor": "todo" } } }, "tabla": "participants", "bloque": "phones", "sale": ["none", "all", "all"] },
     { "caso": "coordinación no tiene «su grupo»", "entra": { "participants": { "phones": { "coordinacion": "group" } } }, "tabla": "participants", "bloque": "phones", "sale": ["all", "all", "none"] },
-    { "caso": "límite fijo: el DNI de un niño nunca lo ve un monitor", "entra": { "participants": { "document": { "monitor": "all" } } }, "tabla": "participants", "bloque": "document", "sale": ["none", "none", "stage"] },
-    { "caso": "límite fijo: la dirección de un monitor nunca la ve otro", "entra": { "monitors": { "identity": { "monitor": "all" } } }, "tabla": "monitors", "bloque": "identity", "sale": ["none", "all", "all"] }
+    { "caso": "lo delicado se puede abrir: el DNI de un niño, a los monitores", "entra": { "participants": { "document": { "monitor": "all" } } }, "tabla": "participants", "bloque": "document", "sale": ["all", "none", "stage"] },
+    { "caso": "lo delicado se puede abrir: la dirección de un monitor, a los demás", "entra": { "monitors": { "identity": { "monitor": "all" } } }, "tabla": "monitors", "bloque": "identity", "sale": ["all", "all", "all"] }
   ]
 }
