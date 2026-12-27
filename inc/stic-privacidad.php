@@ -277,6 +277,16 @@ function sticpa_pl_tarjeta($objSCP, $monitorId)
             $items[] = array('label' => $label, 'text' => $val($campo));
         }
     }
+    // Lo delicado que su delegación haya abierto a los monitores (casi siempre, nada).
+    foreach (isset($r['mas']) && is_array($r['mas']) ? $r['mas'] : array() as $parte) {
+        $lineas = isset($parte['rows']) && is_array($parte['rows']) ? $parte['rows'] : array();
+        if (empty($lineas)) {
+            $items[] = array('label' => (string) ($parte['title'] ?? ''), 'text' => __('Nada anotado.', 'sticpa'));
+        }
+        foreach ($lineas as $linea) {
+            $items[] = array('label' => (string) ($linea['label'] ?? ''), 'text' => (string) ($linea['value'] ?? ''));
+        }
+    }
     $notas = array_filter(array(
         $noLlamar ? __('Ha pedido que no se le llame por teléfono.', 'sticpa') : '',
         sticpa_pl_oculto_texto($r, 'monitor'),

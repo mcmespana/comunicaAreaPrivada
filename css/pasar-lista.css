@@ -527,7 +527,7 @@ html.pl-holding body * {
 .pl-salud-pop-text { font-size: 0.9rem; line-height: 1.4; overflow-wrap: anywhere; }
 /* La tarjeta de un monitor/a en el mismo globo: es contacto, no una alerta, así
    que va en los colores de siempre y no en ámbar. */
-.pl-salud-pop--tarjeta { border-color: var(--gray-200); }
+.pl-salud-pop--tarjeta { border-color: var(--gray-200); max-height: 70vh; overflow-y: auto; }
 .pl-salud-pop--tarjeta .pl-salud-pop-label { color: var(--gray-500); }
 a.pl-salud-pop-text { color: var(--primary-dark); text-decoration: none; }
 .pl-salud-pop-acts { display: flex; gap: 0.5rem; margin-top: 0.6rem; }

@@ -49,7 +49,7 @@ El original de cada una es el del área privada, salvo que se diga otra cosa.
 | Cursos escolares y leerlos de un texto | `sticpa_fev_cursos()`, `sticpa_pl_curso_key_de_texto()` | `app/team.ts`, `app/people.ts` | `etapas.ts` | |
 | Qué configuración de formulario vale | (solo la lista de preguntas) | | `forms.ts` | **original**: `formularios_motor/motor.php` |
 | Cuerpo de la página de un evento | `eventos-cuerpo.php` | (otra salida, para la app) | `event-body.ts` | `eventos_cuerpo.php`, copia idéntica |
-| La matriz de privacidad (`privacidad.json`): niveles, estándar y límites fijos | (no decide: la aplica el middleware) | **original**: `authz/privacy.ts` | `privacy.ts` | |
+| La matriz de privacidad (`privacidad.json`): niveles, estándar y qué es delicado | (no decide: la aplica el middleware) | **original**: `authz/privacy.ts` | `privacy.ts` | |
 | Campos que se piden al middleware | `stic-middleware.php` | `reads/vinculos.ts`, `eventos-web.ts`, `fichas-web.ts` | | |
 
 **Una delegación nueva** va en las cuatro columnas de la primera fila y en `reglas.json`.
