@@ -474,7 +474,7 @@ if (sticpa_pl_si_no($ficha['do_not_call'])) {
 }
 
 // Lo que su delegación no le deja ver a quien mira: dicho, para que no parezca que falta en el CRM.
-$html .= sticpa_pl_oculto_html(sticpa_pl_oculto_texto($ficha, 'monitor'));
+$html .= sticpa_pl_oculto_html(sticpa_pl_oculto_texto($ficha, 'monitor') === '' ? '' : sticpa_pl_oculto_frase());
 
 // ---------------------------------------------------------------------------
 // Seguimiento del curso: las tres pistas

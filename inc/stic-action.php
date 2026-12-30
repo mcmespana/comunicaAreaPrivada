@@ -2069,9 +2069,7 @@ function sticpa_pl_salud_endpoint()
     $ocultos = array_intersect(array('allergies', 'treatments', 'conditions'), sticpa_pl_ocultos($ficha));
     $nota = '';
     if (!empty($ocultos)) {
-        $nota = empty($items)
-            ? __('Tu delegación no te enseña el detalle. Pregunta a quien lleva su grupo.', 'sticpa')
-            : sticpa_pl_oculto_texto(array('_oculto' => implode(',', $ocultos)));
+        $nota = sticpa_pl_oculto_texto(array('_oculto' => implode(',', $ocultos)));
     }
     wp_send_json_success(array('name' => $ficha['name'], 'items' => $items, 'nota' => $nota));
 }

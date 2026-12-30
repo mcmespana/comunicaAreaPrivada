@@ -381,7 +381,7 @@ tras vincular. Elegir un grupo ya vincula, con una confirmación: el botón
 su botón (la clase `is-asignable` la pone el JS).
 
 **Quién ve qué (27/12/2026).** Lo que la delegación no deja ver a quien mira no llega: las marcas de salud que no tocan no
-salen, el globo dice «Tu delegación no te enseña el detalle» y la ficha lo cuenta bajo el nombre. En un grupo que no es
+salen, el globo dice «No se muestran algunos datos por privacidad» y la ficha lo cuenta bajo el nombre. En un grupo que no es
 suyo sale «Hoy le estoy cubriendo», y al tocar a un compañero, su tarjeta (`stic_pl_tarjeta`). Ver
 [`MIDDLEWARE.md`](MIDDLEWARE.md), «Quién ve qué».
 

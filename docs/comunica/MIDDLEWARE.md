@@ -134,7 +134,7 @@ nada: lo que no se puede ver no llega, y [`inc/stic-privacidad.php`](../../inc/s
 
 | Recurso | Qué hace el plugin |
 |---|---|
-| `ficha`, `monitorFicha` | Lo oculto llega vacío y `_oculto` dice qué es. La pantalla pone «Tu delegación no te enseña…» y no pinta el bloque ni dice que falta |
+| `ficha`, `monitorFicha` | Lo oculto llega vacío y `_oculto` dice qué es. La pantalla pone «No se muestran algunos datos por privacidad», con tres cosas como mucho entre paréntesis (en la ficha de un monitor/a, la frase sola), y no pinta el bloque ni dice que falta |
 | `familyRels`, `familyContacts`, `avisos` | Llegan vacíos. Con los avisos ocultos tampoco se ponen |
 | `seguimientos` | Llegan solo los tipos que toca: el plugin no vuelve a filtrar por papel, solo que no sean los de uno mismo |
 | `privacidad` | De quién no puede ver las marcas «Alergia o tratamiento» y «Otras patologías» de las listas |
