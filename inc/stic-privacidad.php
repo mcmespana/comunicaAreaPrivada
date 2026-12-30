@@ -28,11 +28,18 @@ function sticpa_pl_ocultos($ficha)
     return ($raw === '') ? array() : explode(',', $raw);
 }
 
+/** La frase sola, sin decir qué falta: la de la ficha de un monitor/a (acompañamiento). */
+function sticpa_pl_oculto_frase()
+{
+    return __('No se muestran algunos datos por privacidad', 'sticpa');
+}
+
 /**
- * «Tu delegación no te enseña los teléfonos, la salud y los avisos.», o ''.
+ * «No se muestran algunos datos por privacidad (teléfonos, correos, salud…)», o ''.
  *
- * Las mismas frases que la MCM App (`utils/comunica/privacy.ts`). Una clave que
- * no se conoce no se nombra.
+ * Nombra tres cosas como mucho, de más a menos relevante, y puntos suspensivos
+ * si hay más. Las mismas frases que la MCM App (`utils/comunica/privacy.ts`).
+ * Una clave que no se conoce no cuenta, y las notas de acompañamiento no se nombran.
  *
  * @param string $quien 'participante' | 'monitor'.
  */
@@ -41,25 +48,24 @@ function sticpa_pl_oculto_texto($ficha, $quien = 'participante')
     $hay = sticpa_pl_ocultos($ficha);
     if ($quien === 'monitor') {
         $textos = array(
-            'phones' => __('su teléfono', 'sticpa'),
-            'mail' => __('su correo', 'sticpa'),
-            'allergies' => __('sus alergias', 'sticpa'),
-            'paperwork' => __('su papeleo', 'sticpa'),
-            'assessments' => __('sus valoraciones', 'sticpa'),
-            'accompaniment' => __('sus notas de acompañamiento', 'sticpa'),
+            'phones' => __('teléfono', 'sticpa'),
+            'mail' => __('correo', 'sticpa'),
+            'allergies' => __('alergias', 'sticpa'),
+            'paperwork' => __('papeleo', 'sticpa'),
+            'assessments' => __('valoraciones', 'sticpa'),
         );
     } else {
         $textos = array(
-            'phones' => __('los teléfonos', 'sticpa'),
-            'mail' => __('los correos', 'sticpa'),
-            'salud' => __('la salud', 'sticpa'),
-            'allergies' => __('las alergias', 'sticpa'),
-            'treatments' => __('los tratamientos', 'sticpa'),
+            'phones' => __('teléfonos', 'sticpa'),
+            'mail' => __('correos', 'sticpa'),
+            'salud' => __('salud', 'sticpa'),
+            'allergies' => __('alergias', 'sticpa'),
+            'treatments' => __('tratamientos', 'sticpa'),
             'conditions' => __('otras patologías', 'sticpa'),
-            'address' => __('la dirección', 'sticpa'),
-            'document' => __('el documento', 'sticpa'),
-            'consents' => __('las autorizaciones', 'sticpa'),
-            'notices' => __('los avisos', 'sticpa'),
+            'notices' => __('avisos', 'sticpa'),
+            'consents' => __('autorizaciones', 'sticpa'),
+            'document' => __('documento', 'sticpa'),
+            'address' => __('dirección', 'sticpa'),
         );
         // Las tres de salud juntas se dicen de una vez.
         $salud = array('allergies', 'treatments', 'conditions');
@@ -69,12 +75,9 @@ function sticpa_pl_oculto_texto($ficha, $quien = 'participante')
     }
     $cosas = array_values(array_intersect_key($textos, array_flip($hay)));
     if (empty($cosas)) {
-        return '';
+        return ($quien === 'monitor' && in_array('accompaniment', $hay, true)) ? sticpa_pl_oculto_frase() : '';
     }
-    $ultima = array_pop($cosas);
-    $lista = empty($cosas) ? $ultima : implode(', ', $cosas) . ' ' . __('y', 'sticpa') . ' ' . $ultima;
-    /* translators: %s: «los teléfonos, la salud y los avisos» */
-    return sprintf(__('Tu delegación no te enseña %s.', 'sticpa'), $lista);
+    return sticpa_pl_oculto_frase() . ' (' . implode(', ', array_slice($cosas, 0, 3)) . (count($cosas) > 3 ? '…' : '') . ')';
 }
 
 /** La frase de arriba en su línea gris, con un candado. No es un aviso: no reclama nada. */

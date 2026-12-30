@@ -899,7 +899,7 @@ class MiddlewareTest extends TestCase
     {
         $this->ocultarTodo();
         $html = $this->render('single_stic_pasar_lista_ficha');
-        $this->assertStringContainsString('Tu delegación no te enseña los teléfonos, los correos, la salud, las autorizaciones y los avisos.', $html);
+        $this->assertStringContainsString('No se muestran algunos datos por privacidad (teléfonos, correos, salud…)', $html);
         foreach (array('sin teléfono', 'Nadie de la familia', 'no tiene familia', 'Autorizaciones', 'Avisos de comportamiento', 'data-pl-aviso-form',
             'pl-cubrir', 'data-pl-no-guardar') as $no) {
             $this->assertStringNotContainsString($no, $html);
@@ -929,7 +929,7 @@ class MiddlewareTest extends TestCase
         $this->assertSame('g1', $this->cubiertos[0]['grupo']);
         // La ficha se vuelve a leer: la de antes, en caché, era sin cubrir.
         $this->assertStringContainsString('Hoy estás cubriendo este grupo', $html);
-        $this->assertStringContainsString('Tu delegación no te enseña los avisos.', $html);
+        $this->assertStringContainsString('No se muestran algunos datos por privacidad (avisos)', $html);
         $this->assertStringContainsString('data-pl-no-guardar', $html);
         $this->assertStringNotContainsString('name="pl_cubrir"', $html);
     }
@@ -962,7 +962,7 @@ class MiddlewareTest extends TestCase
         $t = sticpa_pl_tarjeta($this->scp, 'm2');
         $this->assertSame(array('Monitor/a de', 'Teléfono', 'Alergias'), array_column($t['items'], 'label'));
         $this->assertCount(2, $t['acciones']);
-        $this->assertSame('Tu delegación no te enseña su correo.', $t['nota']);
+        $this->assertSame('No se muestran algunos datos por privacidad (correo)', $t['nota']);
         // Lo delicado que la delegación haya abierto, línea a línea; abierto y vacío, se dice.
         $this->tarjeta[0]['mas'] = array(
             array('block' => 'health', 'title' => 'Otra salud', 'rows' => array()),
@@ -989,7 +989,7 @@ class MiddlewareTest extends TestCase
         $this->assertStringContainsString('En regla', $entera);
         $this->oculto = array('paperwork' => array('ajmcm_aut_del_sex_c', 'ajmcm_cert_del_sex_c'), 'mail' => array('email1'));
         $html = $this->render('single_stic_pasar_lista_monitor');
-        $this->assertStringContainsString('Tu delegación no te enseña su correo y su papeleo.', $html);
+        $this->assertStringContainsString('No se muestran algunos datos por privacidad<', $html);
         foreach (array('En regla', 'Falta:', 'Sin correo en el CRM') as $no) {
             $this->assertStringNotContainsString($no, $html);
         }

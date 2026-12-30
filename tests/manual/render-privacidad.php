@@ -48,7 +48,7 @@ $pintar = Closure::bind(function ($vista) {
 $cuerpo = $pintar($vista);
 $css = file_get_contents($B . 'css/custom-style.css') . file_get_contents($B . 'css/pasar-lista.css');
 $globos = json_encode(array(
-    'salud' => array('items' => array(), 'nota' => 'Tu delegación no te enseña el detalle. Pregunta a quien lleva su grupo.'),
+    'salud' => array('items' => array(), 'nota' => 'No se muestran algunos datos por privacidad (salud)'),
     'tarjeta' => array(
         'items' => array(
             array('label' => 'Monitor/a de', 'text' => 'C1.1'), array('label' => 'Teléfono', 'text' => '600 111 222'),
@@ -56,7 +56,7 @@ $globos = json_encode(array(
             array('label' => 'Dirección', 'text' => 'Calle Inventada 1'), array('label' => 'Certificado de delitos sexuales', 'text' => 'Sí'),
         ),
         'acciones' => array(array('text' => 'WhatsApp', 'href' => 'https://wa.me/34600111222'), array('text' => 'Llamar', 'href' => 'tel:+34600111222')),
-        'nota' => 'Tu delegación no te enseña su correo y sus alergias.',
+        'nota' => 'No se muestran algunos datos por privacidad (correo, alergias)',
     ),
 ), JSON_UNESCAPED_UNICODE);
 
