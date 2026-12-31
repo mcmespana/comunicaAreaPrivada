@@ -57,6 +57,14 @@ $formSettings['submitButtonActions']['save'] = array('onclick' => 'return verify
 $formSettings['attributes'] = 'enctype="multipart/form-data"';
 
 $id = $_SESSION['scp_user_id'];
+// Un familiar viendo a un hijo lee dos fichas, la del hijo y la de quien paga (la
+// tarjeta «Forma de pago»): van en la misma tanda, no una detrás de otra.
+if ($audience === 'participante' && function_exists('sticpa_pl_prime') && function_exists('sticpa_fp_card_html')) {
+    sticpa_pl_prime($objSCP, function () use ($objSCP, $id, $formSettings) {
+        $objSCP->getRecordDetail($id, $formSettings['moduleName']);
+        sticpa_fp_read($objSCP, (string) sticpa_registration_payer()['pagador']);
+    });
+}
 $data = $objSCP->getRecordDetail($id, $formSettings['moduleName'])->entry_list[0]->name_value_list;
 
 // Nombre de pila de la ficha activa (para el saludo / "Sus datos de X").
