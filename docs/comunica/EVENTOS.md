@@ -1115,9 +1115,12 @@ web guarda `crm_proxy_privado/formularios/evento-<id>.json` (lo recoge y lo vali
 misma, `/inscripcion-ext/?e=<id>`: **con ese fichero sale el formulario completo; sin él, o si no vale o es de otra delegación, el corto**. La casilla
 `ajmcm_externos_c` sigue mandando sobre si está abierto. Código: `inc/stic-formulario-evento.php`; para verlo, `tests/manual/render-formulario-evento.php`.
 
-- **Se añade**: documento, género, talla, centro, curso, clase, dirección, móvil y correo, segundo tutor/a, salud, autorizaciones, dos preguntas propias
+- **Se añade**: documento, género, talla, centro, curso, clase, dirección, móvil y correo, otro teléfono para urgencias
+  (`phone_other`; no vale el del tutor/a), segundo tutor/a, salud, autorizaciones, dos preguntas propias
   (`ajmcm_respuesta_1_c` y `_2_c`) y el pago. Cada una, obligatoria, opcional o quitada. Fijas: nombre, nacimiento, autorización, protección de datos y
   tutor/a con teléfono y correo si es menor (y los de la propia persona si es mayor).
+- **Plazo**: fuera de `ajmcm_start_inscripcion_c` … `ajmcm_end_inscripcion_c` la página se cierra (el último día cuenta). El formulario corto no lo
+  mira: se cierra con «Cerrar el enlace».
 - **Quien ya tiene ficha**: no se le toca. Lo que escriba distinto queda en la **descripción de su inscripción**, tras la línea «Distinto de su ficha:»
   (la busca Comunica Tools: no la cambies en un solo sitio). En una ficha de fuera sí se rellena lo que estaba vacío.
 - **Salud** (aprobado por el propietario el 24/12/2026): solo al CRM, con consentimiento aparte que **no** viene marcado. En una obligatoria se contesta

@@ -19,9 +19,11 @@ foreach (array('name' => 'Campamento de ejemplo', 'price' => '180', 'ajmcm_lugar
     $nvl->$k = (object) array('value' => $v);
 }
 $event = array('id' => $id, 'name' => 'Campamento de ejemplo', 'start' => '2027-07-05', 'owner' => '00000cd2-159a-eef9-3639-68cd21b90b6a', 'nvl' => $nvl);
-$todas = array('doc', 'genero', 'talla', 'centro', 'curso', 'clase', 'alergias', 'enfermedades', 'salidas', 'solo_a_casa', 'imagenes');
+// Lo que trae «Campamento» en Comunica Tools (`PRESETS.campamento`), con CAMPAMENTO=1; si no, todo.
+$todas = getenv('CAMPAMENTO') ? array('doc', 'genero', 'talla', 'curso', 'alergias', 'intolerancias', 'enfermedades', 'medicacion', 'emergencia', 'salidas', 'imagenes')
+    : array('doc', 'genero', 'talla', 'centro', 'curso', 'clase', 'emergencia', 'alergias', 'enfermedades', 'salidas', 'solo_a_casa', 'imagenes');
 $cfg = array('precio' => 180.0, 'formas_pago' => array('cargo_cuenta', 'transferencia'),
-    'preguntas' => array_fill_keys($todas, 'obligatoria') + array_fill_keys(array('direccion', 'movil', 'tutor2', 'intolerancias', 'medicacion', 'otros_salud'), 'opcional'),
+    'preguntas' => array_fill_keys($todas, 'obligatoria') + array_fill_keys(getenv('CAMPAMENTO') ? array() : array('direccion', 'movil', 'tutor2', 'intolerancias', 'medicacion', 'otros_salud'), 'opcional'),
     'propias' => array(array('texto' => '¿En qué parada sube al autobús?', 'opciones' => array('Castellón', 'Nules', 'Burriana'), 'obligatoria' => true),
         array('texto' => '¿Con quién le gustaría dormir?', 'opciones' => array(), 'obligatoria' => false)),
     'textos' => array('intro' => 'Cuéntanos quién viene y reservamos su plaza.', 'pago' => 'Lo pasaremos en la primera semana de junio.', 'final' => 'En junio os escribiremos con la lista de cosas para la maleta.'));

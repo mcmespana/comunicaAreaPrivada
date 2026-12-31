@@ -3,6 +3,9 @@
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/ExternosTest.php';
+require_once __DIR__ . '/../inc/stic-formatter.php';
+require_once __DIR__ . '/../inc/stic-record-view.php';
+require_once __DIR__ . '/../inc/stic-events.php';
 require_once __DIR__ . '/../inc/stic-registrations.php';
 if (!function_exists('is_email')) {
     function is_email($s) { return filter_var($s, FILTER_VALIDATE_EMAIL); }
@@ -270,6 +273,34 @@ class FormularioEventoTest extends TestCase
         // No cabe en su campo (10 caracteres): se dice en la descripción en vez de cortarlo.
         $this->assertArrayNotHasKey('ajmcm_tutor2_phone_c', $d['completo']['inscripcion']);
         $this->assertSame(array('Teléfono del segundo tutor/a: +33612345678'), $d['completo']['avisos']);
+    }
+
+    public function test_el_telefono_de_urgencias_es_de_otra_persona_y_va_a_la_ficha(): void
+    {
+        $cfg = $this->cfg();
+        $cfg['preguntas']['emergencia'] = 'obligatoria';
+        $this->assertSame(array('x_emergencia'), array_keys($this->parse($this->in(), $cfg)[1]));
+        // El mismo de la madre, escrito de otra forma.
+        $this->assertSame(array('x_emergencia'), array_keys($this->parse($this->in(array('x_emergencia' => '600 22 23 33')), $cfg)[1]));
+        list($d, $err) = $this->parse($this->in(array('x_emergencia' => '964 200 300')), $cfg);
+        $this->assertSame(array(), $err);
+        $crm = new FakeFevCrm();
+        sticpa_ext_register($crm, $this->event(), $d, self::TODAY, '10:00:00');
+        $this->assertSame('964200300', $crm->of('Contacts')[0]['phone_other']);
+        $this->assertStringContainsString('name="x_emergencia"', $this->html($cfg));
+        // Sin preguntarlo, lo que llegue no entra.
+        $this->assertArrayNotHasKey('phone_other', $this->parse($this->in(array('x_emergencia' => '964200300')), $this->cfg())[0]['completo']['contacto']);
+    }
+
+    public function test_el_plazo_del_evento_cierra_el_formulario_completo(): void
+    {
+        $e = $this->event();
+        $this->assertTrue(sticpa_fev_en_plazo($e, self::TODAY));
+        $e['nvl']->ajmcm_start_inscripcion_c = (object) array('value' => '2027-05-01');
+        $e['nvl']->ajmcm_end_inscripcion_c = (object) array('value' => '2027-05-10');
+        $this->assertTrue(sticpa_fev_en_plazo($e, '2027-05-10'));
+        $this->assertFalse(sticpa_fev_en_plazo($e, '2027-05-11'));
+        $this->assertFalse(sticpa_fev_en_plazo($e, '2027-04-30'));
     }
 
     public function test_una_opcion_inventada_no_entra(): void
