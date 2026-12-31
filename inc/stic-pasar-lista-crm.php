@@ -6491,6 +6491,7 @@ function sticpa_pl_seg_map()
         'f_text' => 'description',
         'f_type' => 'type',
         'f_date' => 'start_date',
+        'f_status' => 'status',
     ));
 }
 
@@ -6622,7 +6623,7 @@ function sticpa_pl_seguimientos($objSCP, $monitorId, $roles)
             'module_name' => 'Contacts',
             'module_id' => $monitorId,
             'link_field_name' => $map['link_contacts'],
-            'related_fields' => array('id', $map['f_name'], $map['f_text'], $map['f_type'], $map['f_date'], 'assigned_user_name', 'date_entered'),
+            'related_fields' => array('id', $map['f_name'], $map['f_text'], $map['f_type'], $map['f_date'], $map['f_status'], 'assigned_user_name', 'date_entered'),
             'related_module_link_name_to_fields_array' => array(),
             'deleted' => 0, 'order_by' => '', 'offset' => 0, 'limit' => 0,
         ));
@@ -6639,6 +6640,12 @@ function sticpa_pl_seguimientos($objSCP, $monitorId, $roles)
             $tipo = sticpa_pl_seg_type_from_crm($rawType);
             if ($tipo === '') {
                 continue;    // un tipo que no conocemos NO se enseña
+            }
+            // Citas de la app que aún no han pasado o que no se hicieron: no son
+            // seguimientos. El middleware ya las quita (`NOT_HELD`); por la API, aquí.
+            $status = isset($v->{$map['f_status']}->value) ? (string) $v->{$map['f_status']}->value : '';
+            if ($status === 'planned' || $status === 'not_done') {
+                continue;
             }
             $date = isset($v->{$map['f_date']}->value) ? (string) $v->{$map['f_date']}->value : '';
             if ($date === '' && isset($v->date_entered->value)) {
