@@ -148,6 +148,20 @@ function sticpa_fev_config(array $event, $today)
     return $cfg;
 }
 
+/**
+ * ¿Se puede apuntar hoy? En un campamento el plazo del evento cierra la página (el
+ * último día cuenta). El formulario corto no lo mira: ahí manda solo «Cerrar el enlace».
+ */
+function sticpa_fev_en_plazo(array $event, $today)
+{
+    $dia = function ($campo) use ($event) {
+        $v = isset($event['nvl']->$campo->value) ? substr(trim((string) $event['nvl']->$campo->value), 0, 10) : '';
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && $v !== '0000-00-00' ? $v : '';
+    };
+    list($desde, $hasta) = array_map($dia, sticpa_event_registration_fields());
+    return ($desde === '' || $desde <= $today) && ($hasta === '' || $hasta >= $today);
+}
+
 /** `obligatoria` · `opcional` · `no`. */
 function sticpa_fev_nivel(array $cfg, $clave)
 {
@@ -295,6 +309,16 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
         if ($t['email'] === '') {
             $err['t_email'] = 'Pon un correo de contacto.';
         }
+        // Otro número por si no contestan: el de quien ya firma no sirve.
+        if ($nivel('emergencia') !== 'no') {
+            $v = sticpa_ext_phone($g('x_emergencia'));
+            if ($v === '' && $nivel('emergencia') === 'obligatoria') {
+                $err['x_emergencia'] = 'Pon otro teléfono, por si no os localizamos.';
+            } elseif ($v !== '' && sticpa_fev_igualar('phone_other', $v) === sticpa_fev_igualar('phone_other', $t['phone'])) {
+                $err['x_emergencia'] = 'Es el mismo de arriba: pon el de otra persona.';
+            }
+            $pon('phone_other', 'Teléfono para urgencias', $v);
+        }
         if ($nivel('tutor2') === 'obligatoria' || ($nivel('tutor2') === 'opcional' && $g('x_t2') === '1')) {
             $t2 = array(
                 'firstname' => sticpa_ext_name($g('x_t2_first')),
@@ -439,7 +463,7 @@ function sticpa_fev_ficha($objSCP, $contactId, array $campos)
 function sticpa_fev_igualar($campo, $valor)
 {
     $s = trim(preg_replace('/\s+/u', ' ', function_exists('mb_strtolower') ? mb_strtolower((string) $valor, 'UTF-8') : strtolower((string) $valor)));
-    if ($campo === 'phone_mobile') {
+    if ($campo === 'phone_mobile' || $campo === 'phone_other') {
         return substr(preg_replace('/\D/', '', $s), -9);
     }
     $s = rtrim(strtr($s, array('á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'à' => 'a', 'è' => 'e', 'ò' => 'o', 'ü' => 'u')), ' .');
@@ -624,14 +648,16 @@ function sticpa_fev_html($bloque, array $cfg, array $ui)
     }
 
     if ($bloque === 'tutor2') {
+        $urg = $hay('emergencia') ? '<div class="form-grid">' . $field('tel', 'x_emergencia', 'Otro teléfono para urgencias' . $marca('emergencia'),
+            'autocomplete="off" inputmode="tel" enterkeyhint="next"', true, '<p class="helper-text ext-nota">De un familiar o alguien de confianza, por si no os localizamos.</p>') . '</div>' : '';
         if (!$hay('tutor2')) {
-            return '';
+            return $urg;
         }
         $fijo = sticpa_fev_nivel($cfg, 'tutor2') === 'obligatoria';
         $abierto = $fijo || $val('x_t2') === '1';
         $h = $fijo ? '' : '<label class="checkbox-field ext-consent" for="x_t2"><input type="checkbox" id="x_t2" name="x_t2" value="1"' . ($abierto ? ' checked' : '')
             . '><span>Añadir otra madre, padre o tutor/a</span></label>';
-        return $h . '<div class="ext-sub' . ($abierto ? ' is-abierto' : '') . '" id="ext-t2"><h3 class="ext-h3">La otra persona</h3><div class="form-grid">'
+        return $urg . $h . '<div class="ext-sub' . ($abierto ? ' is-abierto' : '') . '" id="ext-t2"><h3 class="ext-h3">La otra persona</h3><div class="form-grid">'
             . $tarjetas('x_t2_rel', 'Es su…' . $req, array('mother' => 'Madre', 'father' => 'Padre', 'legal' => 'Tutor/a legal'), '')
             . $field('text', 'x_t2_first', 'Nombre' . $req, 'autocomplete="off" autocapitalize="words" enterkeyhint="next"')
             . $field('text', 'x_t2_last', 'Apellidos' . $req, 'autocomplete="off" autocapitalize="words" enterkeyhint="next"')

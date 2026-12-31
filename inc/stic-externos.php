@@ -763,6 +763,9 @@ function sticpa_ext_route()
     $event = $objSCP ? sticpa_ext_event($objSCP, $eventId, $today) : null;
     // Con un formulario completo publicado desde Comunica Tools, se piden más cosas.
     $cfg = $event ? sticpa_fev_config($event, $today) : null;
+    if ($cfg && !sticpa_fev_en_plazo($event, $today) && !isset($_GET['ok'])) {
+        $event = $cfg = null;
+    }
 
     $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => isset($_GET['ok']),
         'inside' => isset($_GET['ok']) && $_GET['ok'] === '2', 'cfg' => $cfg);
@@ -870,7 +873,7 @@ function sticpa_ext_page_html($event, array $state)
     if (!$view) {
         return $head . '<div class="evento-vacio"><span class="evento-capsula"><span class="evento-capsula__punto"></span>Comunica</span>'
             . '<h1>Esta inscripción no está abierta</h1>'
-            . '<p>El enlace no es de una actividad abierta a inscripciones, o la actividad ya ha pasado. Pregunta a quien te lo ha mandado.</p></div>'
+            . '<p>El enlace no es de una actividad abierta a inscripciones, o el plazo no está abierto. Pregunta a quien te lo ha mandado.</p></div>'
             . $foot;
     }
 
