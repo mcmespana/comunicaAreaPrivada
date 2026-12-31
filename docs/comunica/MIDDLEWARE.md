@@ -189,6 +189,9 @@ Tools, MCP). Pedir más al hosting o un usuario propio para el middleware.
 
 ## Cómo se enciende
 
+**En producción está en `todos`** (31/12/2026): las pantallas de monitores leen por el middleware para todo el mundo y la
+API queda de respaldo.
+
 En `wp-config.php`:
 
 ```php
