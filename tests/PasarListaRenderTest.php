@@ -1338,7 +1338,8 @@ class FakeSCP
                         // puesto se coloca en el que diga.
                         'start_date' => isset($seg['fecha']) ? $seg['fecha'] : '2026-01-10 12:00:00',
                         'assigned_user_name' => 'MCM Castellón',
-                    ));
+                    // El estado solo llega si se pide, como en la API.
+                    ) + (in_array('status', $p['related_fields'], true) ? array('status' => isset($seg['status']) ? $seg['status'] : 'done') : array()));
                 }
                 return $this->apiShape($out);
 
@@ -5731,6 +5732,27 @@ final class PasarListaRenderTest extends TestCase
         $this->assertStringNotContainsString('ESTO ES PRIVADO', $html);
         // Y tampoco tiene la opción de escribirlo.
         $this->assertStringNotContainsString('value="acompanamiento"', $html);
+    }
+
+    /**
+     * Las citas que la app deja «Programadas» o «No realizadas» no son
+     * seguimientos: sin middleware, por la API, tampoco se enseñan.
+     */
+    public function test_lo_programado_en_la_app_no_sale_como_seguimiento()
+    {
+        $this->asOtherPerson();
+        $this->scp->isAcomp = true;
+        $this->scp->seguimientos = array(
+            array('type' => 'mcm_acompanamiento', 'texto' => 'HABLADO'),
+            array('type' => 'mcm_acompanamiento', 'texto' => 'AUN NO', 'status' => 'planned'),
+            array('type' => 'mcm_acompanamiento', 'texto' => 'NO FUE', 'status' => 'not_done'),
+        );
+        $_REQUEST = array('monitor' => 'm1');
+        $html = $this->render('single_stic_pasar_lista_monitor');
+
+        $this->assertStringContainsString('HABLADO', $html);
+        $this->assertStringNotContainsString('AUN NO', $html);
+        $this->assertStringNotContainsString('NO FUE', $html);
     }
 
     /** Quien acompaña sí las ve, y puede escribirlas. */
