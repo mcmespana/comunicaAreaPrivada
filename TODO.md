@@ -104,10 +104,6 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
 ## 🛠 Código
 
 **Pasar Lista** (por orden de lo que más se va a notar el 24/10)
-- [ ] `PL-MON-4` (P1 · M) **Asistencias de una sesión sin páginas de 20 en fila**
-      (`get_relationships` corta en 20: 4-5 viajes seguidos un sábado lleno). Medir con
-      `pl_diag`; si se confirma, `get_entry_list` con el filtro de un día.
-      ↳ `sticpa_pl_session_attendances()`, `sticpa_pl_attendance_days_sql()`.
 - [ ] `PL-MON-5` (P2 · M) **Los avisos de la lista de monitores leen el curso entero** de la
       delegación. Leerlos por las inscripciones de los monitores, o que el Guardián deje el
       porcentaje calculado de noche.
@@ -118,6 +114,9 @@ Nada de esto es código; sin ello, el código que lo espera no avanza.
 - [ ] `PL-MON-8` (P3 · S) Apagar el refuerzo de enlaces (`sticpa_pl_refuerzo_enlaces`) si se
       comprueba que los campos planos atan solos; y que crear una reunión tire solo las
       sesiones de su evento, no toda la caché.
+- [ ] `PL-MON-4` (P3 · M) **Asistencias de una sesión sin páginas de 20 en fila, en la vuelta por la API**
+      (`get_relationships` corta en 20). En producción se leen por el middleware en una consulta (modo `todos`), así que
+      solo pasa si este no contesta. ↳ `sticpa_pl_session_attendances()`, `sticpa_pl_attendance_days_sql()`.
 
 **Área privada**
 - [ ] `FAM-01` (P1 · M) **Perfiles de familia**: verificar la carga real de participantes con
