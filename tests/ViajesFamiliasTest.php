@@ -8,6 +8,10 @@ if (!function_exists('plugins_url')) {
     function plugins_url($p = '', $f = '') { return '/wp-content/plugins/sinergiacrm-private-area/' . $p; }
 }
 
+if (!function_exists('wp_kses_post')) {
+    function wp_kses_post($s) { return $s; }
+}
+
 if (!class_exists('StiRedirect')) {
     /** El handler «redirige»: se corta aquí, antes del `exit`, y se mira a dónde. */
     class StiRedirect extends Exception
@@ -215,6 +219,9 @@ class ViajesFamiliasTest extends TestCase
         require_once __DIR__ . '/../inc/stic-registrations.php';
         require_once __DIR__ . '/../inc/stic-payments.php';
         require_once __DIR__ . '/../inc/stic-documents.php';
+        require_once __DIR__ . '/../inc/stic-family.php';
+        require_once __DIR__ . '/../inc/stic-comunica-roles.php';
+        require_once __DIR__ . '/../inc/stic-forma-pago.php';
     }
 
     protected function setUp(): void
@@ -283,6 +290,21 @@ class ViajesFamiliasTest extends TestCase
             }
         }
         return array($n, implode(' → ', $pasos));
+    }
+
+    /** «Sus datos»: la ficha del hijo y la de quien paga, juntas. Eran dos esperas en fila. */
+    public function test_sus_datos_piden_las_dos_fichas_juntas(): void
+    {
+        $_SESSION['scp_user_adult'] = false;
+        $_SESSION['scp_tutor_user_id'] = 't1';
+        $_SESSION['scp_tutor_is_user'] = false;
+        $_SERVER['REQUEST_URI'] = '/ap/?internalpage=single_stic_comunica_perfil';
+        $this->render('single_stic_comunica_perfil');
+        $this->scp->log = array();   // las definiciones de campos ya están calientes
+        $this->render('single_stic_comunica_perfil');
+        list($n, $pasos) = $this->esperas();
+        $this->assertSame(1, $n, "Sus datos: {$n} esperas: {$pasos}");
+        $this->assertStringContainsString('TANDA(getRecordDetail:Contacts, getRecordDetail:Contacts)', $pasos);
     }
 
     /** VEL-5: el evento, tus inscripciones y sus documentos, juntos. Eran 4. */
