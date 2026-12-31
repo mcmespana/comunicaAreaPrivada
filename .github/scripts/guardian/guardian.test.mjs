@@ -13,10 +13,11 @@ import {
   estaVigente, clasificarRelaciones,
   formatearMonitores, camposQueCambian, revisarDatos,
   diaEnMadrid, modoDeLaNoche, ventanaDesde, gruposTocados, CAMPO_GRUPO_EN_RELACION,
-  delegacionesDe,
+  delegacionesDe, yaAvisados, avisadosSiguientes,
 } from './logica.mjs';
 import { aMarkdown, aTexto, hayFallos, mereceAviso, titular, estadoDe } from './informe.mjs';
 import { CAMPOS } from './tareas/recuentos-grupos.mjs';
+import * as revisionDatos from './tareas/revision-datos.mjs';
 import * as calentarCache from './tareas/calentar-cache.mjs';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -439,4 +440,49 @@ test('entorno: sin fechas, consigo mismo o entre hermanos no se toca: se avisa',
 test('entorno: lo que no es de tutor ni se mira', () => {
   const r = rel('s', 'hermana', 'nino', 'sister');
   assert.deepEqual(planEntorno([r], [r], gente), []);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Los grupos sin monitor se avisan UNA vez
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Una noche entera: la revisión con esos grupos sin monitor y lo que queda apuntado. */
+async function noche(anterior, sinMonitor, { avisoOk = true } = {}) {
+  const grupos = sinMonitor.map((id) => ({ id, code: id.toUpperCase(), [CAMPOS.nParticipantes]: '5', [CAMPOS.nMonitores]: '0' }));
+  const r = await revisionDatos.ejecutar({
+    log() {}, grupos: async () => grupos, compartido: () => undefined, yaAvisados: (c) => yaAvisados(anterior, c),
+  });
+  const resultados = [{ clave: revisionDatos.clave, ...r }];
+  return { r, informe: { avisados: avisadosSiguientes(anterior, resultados, { avisoOk }) }, avisa: mereceAviso(resultados) };
+}
+
+test('un grupo sin monitor se avisa la primera noche y no las siguientes; uno nuevo, sí', async () => {
+  const una = await noche(null, ['g1']);
+  assert.equal(una.avisa, true);
+  const dos = await noche(una.informe, ['g1']);
+  assert.equal(dos.avisa, false);
+  assert.match(dos.r.detalles.join(), /ya avisado otra noche: G1/);
+  const tres = await noche(dos.informe, ['g1', 'g2']);
+  assert.match(tres.r.problemas.join(), /^1 grupo .*: G2$/);
+  // g1 se arregla y vuelve a quedarse sin monitor: otra vez es noticia.
+  const cuatro = await noche(tres.informe, ['g2']);
+  assert.equal((await noche(cuatro.informe, ['g1', 'g2'])).avisa, true);
+});
+
+test('si el correo no salió, la noche siguiente se vuelve a avisar', async () => {
+  const una = await noche(null, ['g1'], { avisoOk: false });
+  assert.equal((await noche(una.informe, ['g1'])).avisa, true);
+});
+
+test('con un informe de antes de este cambio, los que ya salían cada noche no se repiten', async () => {
+  const una = await noche({ resultados: [] }, ['g1']);
+  assert.equal(una.avisa, false);
+  assert.deepEqual(una.informe.avisados, { 'revision-datos': ['g1'] });
+});
+
+test('una pasada sin la revisión arrastra lo avisado', () => {
+  const antes = { avisados: { 'revision-datos': ['g1'] } };
+  assert.deepEqual(avisadosSiguientes(antes, [{ clave: 'otra' }], { avisoOk: true }), antes.avisados);
+  // Y si el informe anterior era de los viejos, sigue sin saberse: no se inventa una lista vacía.
+  assert.equal(avisadosSiguientes({ resultados: [] }, [{ clave: 'otra' }], { avisoOk: true }), undefined);
 });

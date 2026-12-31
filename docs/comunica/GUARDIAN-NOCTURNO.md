@@ -15,7 +15,7 @@ privada no puede permitirse en caliente, y **canta si algo va mal**.
 | Tarea | Clave | Escribe | Qué hace |
 |---|---|---|---|
 | Recuentos y monitores de cada grupo | `recuentos-grupos` | sí | Lleva al grupo cuánta gente tiene y quiénes son sus monitores. El por qué, en [`PASAR-LISTA-RECUENTOS.md`](PASAR-LISTA-RECUENTOS.md) |
-| Datos que hacen falta revisar | `revision-datos` | no | Mira y avisa de lo que rompe una lista del sábado: grupos con chavales y sin monitor, grupos sin nadie, grupos sin código corto |
+| Datos que hacen falta revisar | `revision-datos` | no | Mira y avisa de lo que rompe una lista del sábado: grupos con chavales y sin monitor (cada grupo se avisa **una sola vez**, §2), grupos sin nadie, grupos sin código corto |
 | La familia al derecho | `entorno-familias` | sí | Gira las relaciones de padre, madre o tutor/a que el CRM crea al revés al guardar una inscripción (desde el 25/09/2026), borra las que repiten una buena y marca «Firmante autorizado». Quién es el crío lo dice la fecha de nacimiento; sin las dos fechas, o con alguien atado consigo mismo, solo avisa. Mira los últimos días (30 en el completo). Normalmente ya lo ha hecho comunicaFormularios tras el alta (`alta_entorno`): si aquí sale algo es que se escapó, y el informe lo canta |
 | Caché del área privada | `calentar-cache` | no (en el CRM) | **Solo a mano** (`--tareas=calentar-cache`) desde el 01/12/2026. Deja la caché de Pasar Lista hecha. Ver §5 |
 
@@ -89,6 +89,12 @@ Cuatro capas, de la que no depende de nadie a la más cómoda:
    *avisar_siempre* al lanzarlo a mano.
 4. **El informe crudo en JSON** como artefacto, 30 días.
 
+**Un grupo sin monitor se avisa una vez** (decisión del propietario, 31/12/2026): es cosa de cada delegación, y a las delegaciones no se
+les escribe. Las noches siguientes sale plegado en el resumen de la ejecución y no manda correo; si aparece otro grupo, el correo lleva
+solo el nuevo, y uno que se arregla y recae se avisa otra vez. La memoria es el artefacto de la noche anterior (`avisados`, ids de
+grupo), que el workflow baja al empezar. Si no lo encuentra, avisa de todo. **Lo demás se avisa siempre**: tareas que fallan y relaciones
+de familia.
+
 Y una regla importante: **una tarea que falla no tumba a las demás.** Se apunta,
 se sigue con el resto, y al final el proceso sale con código 1 para que el job
 salga rojo. Si un grupo concreto da error, se apunta ese grupo y se siguen los
@@ -147,6 +153,13 @@ viernes, y había que tenerlo en la cabeza para no equivocarse.
 El día se sigue leyendo en `Europe/Madrid` de todas formas — es lo correcto
 independientemente del cron que haya, y está cubierto con tests en las dos
 estaciones.
+
+### Por qué sigue en GitHub
+
+Mirado el 31/12/2026. Es gratis, deja 30 minutos por pasada (en Vercel serían 60 segundos, y la completa hace más de cien llamadas al CRM)
+y, si falla, GitHub avisa por su cuenta. Lo malo: GitHub lo lanza con retraso (en diciembre, entre las 7 y las 8:30 de Madrid), y los
+registros de un repositorio público los puede ver cualquiera, así que en el informe no va nada más personal que el nombre de pila de un
+monitor (§6).
 
 ## 5. Dejar la caché del área privada calentita
 
@@ -264,9 +277,10 @@ ctx.modo                       // 'soft' (solo lo cambiado) | 'full' (todo)
 ctx.ventanaDias                // días atrás que mira el suave
 ctx.secoDePrueba               // true = mirar sin escribir
 ctx.log(texto)                 // traza en el log del job
+ctx.yaAvisados(clave)          // ids de los que ya se avisó; null = todos
 
 // devuelve
-{ resumen, detalles: [], problemas: [], etiquetaDetalles? }
+{ resumen, detalles: [], problemas: [], etiquetaDetalles?, avisados?: [ids] }
 ```
 
 `detalles` son cosas que has hecho; `problemas` son cosas que alguien tiene que

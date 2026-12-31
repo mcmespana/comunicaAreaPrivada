@@ -276,6 +276,7 @@ export function camposQueCambian(grupo, calculado, { sello, campos }) {
 export function revisarDatos(grupos, recuentos, campos = null) {
   const sinCodigo = [];
   const sinMonitor = [];
+  const idsSinMonitor = [];
   const sinNadie = [];
 
   for (const g of grupos ?? []) {
@@ -287,11 +288,44 @@ export function revisarDatos(grupos, recuentos, campos = null) {
     const nMonitores = fresco ? fresco.nMonitores : numeroGuardado(g, campos?.nMonitores);
     if (nParticipantes === null || nMonitores === null) continue;
 
-    if (nMonitores === 0 && nParticipantes > 0) sinMonitor.push(etiqueta);
+    if (nMonitores === 0 && nParticipantes > 0) {
+      sinMonitor.push(etiqueta);
+      idsSinMonitor.push(g.id);
+    }
     if (nMonitores === 0 && nParticipantes === 0) sinNadie.push(etiqueta);
   }
 
-  return { sinCodigo, sinMonitor, sinNadie };
+  return { sinCodigo, sinMonitor, idsSinMonitor, sinNadie };
+}
+
+/**
+ * Lo que ya se avisó otras noches y no hay que repetir (31/12/2026, decisión del
+ * propietario: que una delegación no haya puesto monitor a un grupo se dice UNA vez).
+ *
+ * Sale del informe de la pasada anterior (`avisados`: clave de tarea → ids). Hay
+ * tres casos: sin informe no se sabe nada y se avisa de todo; un informe de antes
+ * de que existiera esto (`null`) significa que llevaba saliendo cada noche, así que
+ * la tarea lo da todo por dicho; y lo normal, los ids.
+ */
+export function yaAvisados(informeAnterior, clave) {
+  if (!informeAnterior) return new Set();
+  if (!informeAnterior.avisados) return null;
+  return new Set(informeAnterior.avisados[clave] ?? []);
+}
+
+/**
+ * Lo que se guarda para la noche siguiente. Solo cuenta como avisado si el aviso
+ * salió de verdad (`avisoOk`) y no era una prueba en seco. Una pasada que no
+ * incluye la tarea arrastra lo que había.
+ */
+export function avisadosSiguientes(informeAnterior, resultados, { avisoOk }) {
+  if (!avisoOk) return informeAnterior ? informeAnterior.avisados : {};
+  const siguiente = { ...(informeAnterior?.avisados ?? {}) };
+  let nuevos = false;
+  for (const r of resultados) {
+    if (r.avisados) { siguiente[r.clave] = r.avisados; nuevos = true; }
+  }
+  return nuevos || !informeAnterior ? siguiente : informeAnterior.avisados;
 }
 
 /** Un entero guardado en el grupo, o `null` si no hay nada que leer. */

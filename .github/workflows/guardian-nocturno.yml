@@ -86,6 +86,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read   # para bajar el informe de la noche anterior
 
 jobs:
   guardia:
@@ -108,6 +109,21 @@ jobs:
       # resuelve igual en todas las versiones de Node.
       - name: Tests de la lógica
         run: node --test .github/scripts/guardian/guardian.test.mjs
+
+      # De aquí sale qué grupos sin monitor se avisaron ya, para no repetirlos cada
+      # noche. Si no se puede bajar, se sigue: se avisa de todo.
+      - name: Recuperar el informe anterior
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=guardian-informe&per_page=20" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$id" ]; then echo "No hay informe anterior"; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/informe.zip"
+          unzip -p "$RUNNER_TEMP/informe.zip" informe-ultimo.json > "$RUNNER_TEMP/anterior.json"
+          mv "$RUNNER_TEMP/anterior.json" .github/scripts/guardian/informe-anterior.json
 
       - name: Guardia
         env:

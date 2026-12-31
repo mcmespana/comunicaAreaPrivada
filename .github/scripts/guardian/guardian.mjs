@@ -27,8 +27,9 @@
  *   ctx.ventanaDias               días hacia atrás que mira el modo suave
  *   ctx.secoDePrueba              true = mirar sin escribir
  *   ctx.log(texto)                traza en el log del job
+ *   ctx.yaAvisados(clave)         ids de los que ya se avisó (o null: todos)
  *
- *   devuelve { resumen, detalles: [], problemas: [] }
+ *   devuelve { resumen, detalles: [], problemas: [], avisados?: [ids] }
  *
  * Reglas de la casa:
  *   · Una tarea que lanza una excepción NO tumba a las demás: se apunta y se
@@ -52,13 +53,13 @@
  */
 
 import { abrirCrm, fetchConReintentos } from './crm.mjs';
-import { modoDeLaNoche, MODOS } from './logica.mjs';
+import { avisadosSiguientes, modoDeLaNoche, MODOS, yaAvisados } from './logica.mjs';
 import { aMarkdown, aTexto, aHtml, hayFallos, mereceAviso, titular } from './informe.mjs';
 import * as recuentosGrupos from './tareas/recuentos-grupos.mjs';
 import * as revisionDatos from './tareas/revision-datos.mjs';
 import * as calentarCache from './tareas/calentar-cache.mjs';
 import * as entornoFamilias from './tareas/entorno-familias.mjs';
-import { appendFile, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 
 /** El registro de tareas. El orden importa: `revision-datos` usa lo que calcula
  * la primera.
@@ -147,6 +148,13 @@ async function principal() {
     avisar: (t) => { avisosCrm.push(t); console.warn(`   ⚠ ${t}`); },
   });
 
+  // El informe de la pasada anterior, que baja el workflow: de ahí sale qué se avisó
+  // ya. Sin él se avisa de todo, que es el lado seguro de equivocarse.
+  const anterior = await readFile(new URL('./informe-anterior.json', import.meta.url), 'utf8')
+    .then((t) => JSON.parse(t))
+    .catch(() => null);
+  if (!anterior) console.log('   (sin el informe anterior: se avisa de todo)');
+
   // ── El contexto que comparten las tareas ───────────────────────────────
   // Las cachés son lo que permite que dos tareas usen los mismos datos sin
   // acoplarse ni pedir dos veces lo mismo.
@@ -161,6 +169,7 @@ async function principal() {
     ventanaDias: opciones.ventanaDias,
     secoDePrueba: opciones.dryRun,
     log,
+    yaAvisados: (clave) => yaAvisados(anterior, clave),
     compartir: (k, v) => compartido.set(k, v),
     compartido: (k) => compartido.get(k),
     async grupos() {
@@ -219,9 +228,11 @@ async function principal() {
   if (process.env.GITHUB_STEP_SUMMARY) {
     await appendFile(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
   }
-  // Y el informe crudo como artefacto, para poder mirarlo con calma.
-  await writeFile(new URL('./informe-ultimo.json', import.meta.url),
-    JSON.stringify({ contexto, resultados }, null, 2));
+  // Y el informe crudo como artefacto: para poder mirarlo con calma y para que la
+  // noche siguiente sepa qué se ha avisado ya. Se escribe antes del correo (si algo
+  // se rompe ahí, el informe queda) y otra vez cuando el correo ha salido.
+  const guardarInforme = (avisoOk) => writeFile(new URL('./informe-ultimo.json', import.meta.url),
+    JSON.stringify({ contexto, resultados, avisados: avisadosSiguientes(anterior, resultados, { avisoOk }) }, null, 2));
 
   // ── El correo ──────────────────────────────────────────────────────────
   // Solo si hay algo que contar, o si se pide expresamente. Un correo cada
@@ -230,6 +241,7 @@ async function principal() {
   const apiKey = process.env.RESEND_API_KEY;
   const destino = (process.env.GUARDIAN_AVISOS_TO ?? '').trim();
   const debeAvisar = opciones.avisarSiempre || mereceAviso(resultados);
+  await guardarInforme(!opciones.dryRun && !debeAvisar);
 
   if (debeAvisar && apiKey && destino) {
     try {
@@ -241,7 +253,8 @@ async function principal() {
         html: aHtml({ resultados, contexto }),
         text: aTexto({ resultados, contexto }),
       });
-      console.log(`Aviso enviado a ${destino}`);
+      console.log('Aviso enviado');
+      await guardarInforme(!opciones.dryRun);
     } catch (err) {
       // Que falle el correo no puede tapar el resultado de la pasada, pero
       // tampoco puede pasar en silencio: el aviso es media función de esto.
