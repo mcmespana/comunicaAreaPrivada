@@ -32,15 +32,25 @@ export async function ejecutar(ctx) {
     log(`${conRecuentoFresco} grupos con recuento de esta noche; el resto, con el guardado`);
   }
 
-  const { sinCodigo, sinMonitor, sinNadie } = revisarDatos(grupos, recuentos, CAMPOS);
+  const { sinCodigo, sinMonitor, idsSinMonitor, sinNadie } = revisarDatos(grupos, recuentos, CAMPOS);
 
   const detalles = [];
   const problemas = [];
 
   // Un grupo con chavales y sin monitor va como PROBLEMA y no como detalle: es
-  // una lista que nadie va a pasar el sábado.
-  if (sinMonitor.length) {
-    problemas.push(`${plural(sinMonitor.length, 'grupo', 'grupos')} con participantes y SIN monitor vigente: ${resumirLista(sinMonitor)}`);
+  // una lista que nadie va a pasar el sábado. Pero solo la PRIMERA noche que sale:
+  // es cosa de cada delegación y repetirlo a diario tapa lo importante. Los ya
+  // avisados siguen en el informe, plegados, y un grupo que se arregla y vuelve a
+  // quedarse sin monitor se avisa otra vez.
+  const dichos = ctx.yaAvisados ? ctx.yaAvisados(clave) : new Set();
+  const esNuevo = (_, i) => dichos !== null && !dichos.has(idsSinMonitor[i]);
+  const nuevos = sinMonitor.filter(esNuevo);
+  const repetidos = sinMonitor.filter((x, i) => !esNuevo(x, i));
+  if (nuevos.length) {
+    problemas.push(`${plural(nuevos.length, 'grupo', 'grupos')} con participantes y SIN monitor vigente: ${resumirLista(nuevos)}`);
+  }
+  if (repetidos.length) {
+    detalles.push(`${plural(repetidos.length, 'grupo', 'grupos')} con participantes y sin monitor, ya avisado otra noche: ${resumirLista(repetidos)}`);
   }
   if (sinNadie.length) {
     detalles.push(`${plural(sinNadie.length, 'grupo', 'grupos')} sin nadie (ni monitores ni participantes vigentes): ${resumirLista(sinNadie)}`);
@@ -56,6 +66,7 @@ export async function ejecutar(ctx) {
     etiquetaDetalles: 'cosas que mirar',
     detalles,
     problemas,
+    avisados: idsSinMonitor,
   };
 }
 

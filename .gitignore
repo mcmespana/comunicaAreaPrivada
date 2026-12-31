@@ -9,3 +9,4 @@
 # El informe de la última pasada del Guardián: se genera en cada ejecución y
 # sube como artefacto del job, no al repo.
 .github/scripts/guardian/informe-ultimo.json
+.github/scripts/guardian/informe-anterior.json
