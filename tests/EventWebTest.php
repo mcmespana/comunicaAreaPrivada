@@ -21,6 +21,7 @@ class EventWebTest extends TestCase
     {
         require_once __DIR__ . '/../inc/stic-formatter.php';
         require_once __DIR__ . '/../inc/stic-formController.php';
+        require_once __DIR__ . '/../inc/stic-image-size.php';
         require_once __DIR__ . '/../inc/stic-record-view.php';
         require_once __DIR__ . '/../inc/stic-events.php';
         require_once __DIR__ . '/../inc/eventos-cuerpo.php';
@@ -336,6 +337,32 @@ class EventWebTest extends TestCase
             'facts' => array(array('icon' => 'clock', 'label' => 'Horario', 'text' => 'De 16:00 a 18:00 h')),
         ));
         $this->assertStringContainsString("18:00{$nb}h</span>", $html);
+    }
+
+    public function test_con_las_medidas_sabidas_el_hueco_sale_puesto()
+    {
+        $url = 'https://example.org/apaisado.png';
+        $ficha = function () use ($url) { return sticpa_record_detail_html(array('title' => 'X', 'cover' => array('src' => $url))); };
+        $this->assertStringContainsString("<div class='stic-rec-split'><figure class='stic-rec-cover'><img src=", $ficha());
+
+        $this->assertTrue(sticpa_image_size_save($url, 1600, 500));
+        $this->assertStringContainsString("<div class='stic-rec-split stic-rec-split--banner'><figure class='stic-rec-cover'><img width='1600' height='500' style='--img-w:1600;--img-h:500' src=", $ficha());
+        sticpa_image_size_save($url, 1000, 1414);
+        $this->assertStringContainsString("stic-rec-split--poster'", $ficha());
+        $this->assertFalse(sticpa_image_size_save($url, 0, 500));
+
+        // Las fotos del cuerpo, tal como las pinta el renderizador compartido.
+        $foto = 'https://example.org/foto.jpg?a=1&b=2';
+        sticpa_image_size_save($foto, 1200, 800);
+        $cuerpo = mcm_cuerpo_html(array(array('tipo' => 'imagen', 'src' => $foto)), array());
+        $this->assertStringContainsString("<img width='1200' height='800'", sticpa_image_size_in_html($cuerpo));
+    }
+
+    public function test_las_medidas_salen_de_los_bytes()
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $this->assertSame(array(1, 1), sticpa_image_size_from_bytes($png));
+        $this->assertNull(sticpa_image_size_from_bytes('esto no es una imagen'));
     }
 
     public function test_el_cartel_lo_clasifica_stic_ui_y_el_css_tiene_los_dos_estados()

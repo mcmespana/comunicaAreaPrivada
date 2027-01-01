@@ -304,7 +304,8 @@ function sticpa_event_web_section_html($vista)
 {
     $html = '';
     if (trim((string) $vista['cuerpo_html']) !== '') {
-        $html .= "<div class='stic-evweb-cuerpo'>" . $vista['cuerpo_html'] . "</div>";
+        $html .= "<div class='stic-evweb-cuerpo'>"
+            . (function_exists('sticpa_image_size_in_html') ? sticpa_image_size_in_html($vista['cuerpo_html']) : $vista['cuerpo_html']) . "</div>";
     }
     if (!empty($vista['galeria'])) {
         $html .= "<div class='stic-evweb-galeria'>";
@@ -402,6 +403,9 @@ function sticpa_event_file_endpoint()
     $datos = base64_decode((string) ($rev->document_revision->file ?? ''), true);
     if ($datos === false || $datos === '') {
         $fuera(404);
+    }
+    if ($doc['imagen'] && ($size = sticpa_image_size_from_bytes($datos)) !== null) {
+        sticpa_image_size_save(sticpa_event_file_url($eventId, $doc['id']), $size[0], $size[1]);
     }
 
     while (ob_get_level()) {

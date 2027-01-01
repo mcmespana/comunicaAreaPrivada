@@ -483,8 +483,13 @@ function sticpa_record_detail_html($spec)
         $ok = sticpa_record_safe_url($src) !== '' || strpos($src, '/') === 0;
         if ($ok) {
             $conCartel = true;
-            $html .= "<div class='stic-rec-split'>";
-            $html .= "<figure class='stic-rec-cover'><img src='" . esc_url($src) . "' alt='"
+            // Con las medidas sabidas, el hueco y el reparto salen ya puestos y
+            // nada se mueve al llegar la imagen (inc/stic-image-size.php). Si
+            // no, lo decide js/stic-ui.js al cargarla, con el mismo umbral.
+            $size = function_exists('sticpa_image_size') ? sticpa_image_size($src) : null;
+            $tipo = $size === null ? '' : ($size[0] / $size[1] >= 1.4 ? ' stic-rec-split--banner' : ' stic-rec-split--poster');
+            $html .= "<div class='stic-rec-split{$tipo}'>";
+            $html .= "<figure class='stic-rec-cover'><img" . ($size === null ? '' : sticpa_image_size_attrs($size)) . " src='" . esc_url($src) . "' alt='"
                 . esc_attr($spec['cover']['alt'] ?? '') . "' decoding='async'></figure>";
             $html .= "<div class='stic-rec-split-main'>";
         }
