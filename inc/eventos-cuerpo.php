@@ -47,6 +47,11 @@
  *   Varias imágenes seguidas            → galería
  *   Tabla                               → una línea por fila («Sábado · 10:00»)
  *
+ * Y CUATRO SECCIONES CON FORMATO PROPIO, que se reconocen por su Título 1
+ * (mcm_cuerpo_seccion()): «Preguntas frecuentes» (cada Título 2 es una pregunta
+ * que se despliega), «Qué llevar», «Qué incluye» y «Plan de viaje». Quien
+ * escribe no aprende nada nuevo: pone el título y añade debajo.
+ *
  * Todo lo demás —colores, tamaños, fuentes, alineaciones, clases, `style`,
  * `onclick`, `<script>`, `<iframe>` que no sea un vídeo conocido— se tira. El
  * texto que había dentro se conserva. Así un evento no puede salir con la letra
@@ -894,11 +899,41 @@ if (!function_exists('mcm_cuerpo_bloques')) {
         };
 
         $html = '';
+        $seccion = '';       // la sección especial abierta (mcm_cuerpo_seccion())
+        $pregunta = false;   // hay una pregunta abierta
+        $no = false;         // dentro de «Qué incluye», lo que NO
+        $cierra = function ($todo) use (&$seccion, &$pregunta, &$no) {
+            $fin = $pregunta ? "</div></details>\n" : '';
+            $pregunta = false;
+            if ($todo) {
+                $fin .= $seccion !== '' ? "</div>\n" : '';
+                $seccion = '';
+                $no = false;
+            }
+            return $fin;
+        };
         foreach ((array) $bloques as $b) {
             switch ($b['tipo'] ?? '') {
                 case 'titulo':
-                    $n = min(6, $base + (((int) ($b['nivel'] ?? 2)) >= 3 ? 1 : 0));
+                    $sub = ((int) ($b['nivel'] ?? 2)) >= 3;
+                    $n = min(6, $base + ($sub ? 1 : 0));
+                    $html .= $cierra(!$sub);
+                    if ($sub && $seccion === 'preguntas') {
+                        // Sin enlaces: tocar la pregunta es desplegarla.
+                        $html .= "<details class=\"evento-pregunta\"><summary><h{$n}>"
+                            . mcm_cuerpo_linea_sin_enlaces($b['contenido']) . "</h{$n}></summary><div class=\"evento-respuesta\">\n";
+                        $pregunta = true;
+                        break;
+                    }
                     $html .= "<h{$n}>" . $linea($b['contenido']) . "</h{$n}>\n";
+                    if ($sub) {
+                        $no = (bool) preg_match('/^no /', mcm_cuerpo_llano($b['contenido']));
+                        break;
+                    }
+                    $seccion = mcm_cuerpo_seccion($b['contenido']);
+                    if ($seccion !== '') {
+                        $html .= "<div class=\"evento-seccion evento-seccion--{$seccion}\">\n";
+                    }
                     break;
                 case 'parrafo':
                     $html .= '<p>' . $linea($b['contenido']) . "</p>\n";
@@ -906,7 +941,8 @@ if (!function_exists('mcm_cuerpo_bloques')) {
                 case 'lista':
                     $tag = !empty($b['ordenada']) ? 'ol' : 'ul';
                     $inicio = (int) ($b['inicio'] ?? 1);
-                    $html .= '<' . $tag . ($tag === 'ol' && $inicio > 1 ? ' start="' . $inicio . '"' : '') . ">\n";
+                    $html .= '<' . $tag . ($tag === 'ol' && $inicio > 1 ? ' start="' . $inicio . '"' : '')
+                        . ($seccion === 'incluye' && $no ? ' class="evento-lista-no"' : '') . ">\n";
                     foreach ((array) $b['items'] as $i => $item) {
                         $html .= '<li>' . $linea($item);
                         $sub = $b['hijos'][$i] ?? null;
@@ -960,11 +996,45 @@ if (!function_exists('mcm_cuerpo_bloques')) {
                         . ' allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' . "\n";
                     break;
                 case 'separador':
-                    $html .= "<hr>\n";
+                    // También acaba la sección: lo de debajo ya es otra cosa.
+                    $html .= $cierra(true) . "<hr>\n";
                     break;
             }
         }
-        return $html;
+        return $html . $cierra(true);
+    }
+
+    /** Un título en minúsculas, sin tildes ni signos alrededor, para compararlo. */
+    function mcm_cuerpo_llano($piezas)
+    {
+        $t = strtr(mcm_cuerpo_una_linea(mcm_cuerpo_texto_de($piezas)), array(
+            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u',
+            'Á' => 'a', 'É' => 'e', 'Í' => 'i', 'Ó' => 'o', 'Ú' => 'u',
+        ));
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', strtolower($t)));
+    }
+
+    /**
+     * La sección con formato propio que abre un Título 1, o '' si es normal.
+     *
+     *   preguntas → cada Título 2 es una pregunta que se despliega
+     *   incluye   → la lista, con marcas de «sí» (y de «no» bajo «No incluye»)
+     *   llevar    → la lista, con casillas
+     *   plan      → cada Título 2 es una parada del viaje
+     */
+    function mcm_cuerpo_seccion($piezas)
+    {
+        $t = mcm_cuerpo_llano($piezas);
+        if (preg_match('/\b(preguntas|dudas) frecuentes\b|^faqs?$/', $t)) {
+            return 'preguntas';
+        }
+        if (preg_match('/\bque (hay que |tienes que |tengo que )?(llevar|traer)\b/', $t)) {
+            return 'llevar';
+        }
+        if (preg_match('/\bque (te )?incluye\b/', $t)) {
+            return 'incluye';
+        }
+        return preg_match('/\bplan de(l)? viaje\b/', $t) ? 'plan' : '';
     }
 
     /** La opción `url` como función: la de quien llama, o la identidad. */

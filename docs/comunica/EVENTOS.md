@@ -685,6 +685,12 @@ Qué se acepta y en qué se convierte está en la cabecera de
 subtítulo, Cita = aviso, **un enlace solo en su párrafo = botón**, la primera
 imagen = cartel, imágenes seguidas = galería. Todo estilo se ignora.
 
+Cuatro secciones tienen formato propio según su Título 1: **Preguntas
+frecuentes** (cada Título 2, una pregunta que se despliega), **Qué llevar**,
+**Qué incluye** (con «No incluye» de Título 2) y **Plan de viaje** (cada
+Título 2, una parada). Acaban en el siguiente Título 1 o en una línea
+horizontal; las reconoce `mcm_cuerpo_seccion()`.
+
 **Orden del cutover, y por qué ese orden.** Pedir a la API un campo que no
 existe tumba la consulta entera (400) y la web se queda sin eventos, así que:
 

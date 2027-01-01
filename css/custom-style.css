@@ -6620,6 +6620,38 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     font-weight: 600;
 }
 
+/* Las secciones que `eventos-cuerpo.php` reconoce por su título. «Qué llevar» y «Plan de viaje» se
+   leen bien como lista y subtítulos; las preguntas se despliegan y lo que incluye lleva su marca. */
+.stic-evweb-cuerpo .evento-pregunta { border-top: 1px solid var(--gray-200); }
+.stic-evweb-cuerpo .evento-pregunta:last-child { border-bottom: 1px solid var(--gray-200); }
+.stic-evweb-cuerpo .evento-pregunta summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 48px;
+    padding: 0.6rem 0;
+    cursor: pointer;
+    list-style: none;
+}
+.stic-evweb-cuerpo .evento-pregunta summary::-webkit-details-marker { display: none; }
+.stic-evweb-cuerpo .evento-pregunta summary:focus-visible { outline: 2px solid var(--secondary-color); outline-offset: 2px; }
+.stic-container .stic-evweb-cuerpo .evento-pregunta summary h6,
+.stic-evweb-cuerpo .evento-pregunta summary h6 { margin: 0; }
+.stic-evweb-cuerpo .evento-pregunta summary::after {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin: -4px 4px 0 0;
+    border: solid var(--secondary-color);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+.stic-evweb-cuerpo .evento-pregunta[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.stic-evweb-cuerpo .evento-seccion--incluye > ul { list-style: '✓  '; }
+.stic-evweb-cuerpo .evento-seccion--incluye > ul.evento-lista-no { list-style: '✕  '; }
+
 .stic-evweb-cuerpo hr {
     width: 64px;
     height: 0;
