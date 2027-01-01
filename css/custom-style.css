@@ -6419,6 +6419,7 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
 /* El cartel: entero y a su tamaño. Un cartel de imprenta es vertical, y a todo
    el ancho de un móvil ocupaba tres pantallas antes de llegar a los datos. */
 .stic-rec-cover {
+    --cover-max: min(420px, 55vh);
     display: flex;
     justify-content: center;
     margin: 1rem 0 0;
@@ -6428,13 +6429,22 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     width: auto;
     max-width: 100%;
     height: auto;
-    max-height: min(420px, 55vh);
+    max-height: var(--cover-max);
     border-radius: var(--radius-xl);
     /* La sombra levanta el cartel del fondo y el aro fino lo recorta limpio
        cuando el cartel es claro sobre fondo claro (un póster blanco, sin él,
        se «derrite» en la página). */
     box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--gray-900) 7%, transparent);
     background: var(--surface-2);
+}
+/* Con las medidas sabidas (inc/stic-image-size.php), el ancho se calcula sin
+   esperar a la imagen: `width: auto` no reserva nada hasta que llega. Es el
+   mismo que tendrá cargada. */
+.stic-rec-cover img[width] {
+    /* Las dos de verdad van en el `style` de cada imagen. */
+    --img-w: 1;
+    --img-h: 1;
+    width: min(var(--img-w) * 1px, var(--cover-max) * var(--img-w) / var(--img-h));
 }
 
 /* El cartel a la IZQUIERDA y el texto a la derecha, desde 768px (el corte de
@@ -6452,11 +6462,9 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
         align-items: start;
     }
     .stic-rec-split > .stic-rec-cover {
+        --cover-max: min(640px, 80vh);
         justify-content: flex-start;
         margin-top: 1.25rem;
-    }
-    .stic-rec-split > .stic-rec-cover img {
-        max-height: min(640px, 80vh);
     }
     /* Los datos clave, en la columna estrecha del póster: a 190px entraban
        tres y cada uno quedaba tan justo que «De 16:00 a 18:00 h» se partía.
@@ -6630,6 +6638,9 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
     margin: 0 auto;
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
+}
+.stic-evweb-cuerpo .evento-imagen img[width] {
+    width: min(var(--img-w) * 1px, 60vh * var(--img-w) / var(--img-h));
 }
 .stic-evweb-cuerpo .evento-imagen figcaption {
     margin-top: 0.4rem;

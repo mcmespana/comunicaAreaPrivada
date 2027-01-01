@@ -888,9 +888,11 @@ function sticpa_ext_page_html($event, array $state)
 /** La columna del evento: cartel, título, datos de un vistazo, el texto de la web y el recuadro de datos. */
 function sticpa_ext_info_html(array $v)
 {
-    $h = '<article class="ext-info"><header class="evento-hero">';
+    // Con las medidas sabidas, el hueco del cartel sale ya puesto (inc/stic-image-size.php).
+    $size = ($v['cartel'] !== '' && function_exists('sticpa_image_size')) ? sticpa_image_size($v['cartel']) : null;
+    $h = '<article class="ext-info"><header class="evento-hero' . ($size !== null && $size[0] > $size[1] ? ' evento-hero--ancho' : '') . '">';
     if ($v['cartel'] !== '') {
-        $h .= '<div class="evento-hero__marco"><img class="evento-hero__cartel" src="' . esc_url($v['cartel']) . '"'
+        $h .= '<div class="evento-hero__marco"><img class="evento-hero__cartel"' . ($size === null ? '' : sticpa_image_size_attrs($size)) . ' src="' . esc_url($v['cartel']) . '"'
             . ' onload="if(this.naturalWidth>this.naturalHeight){this.closest(\'.evento-hero\').classList.add(\'evento-hero--ancho\')}"'
             . ' alt="' . esc_attr('Cartel de ' . $v['titulo']) . '"></div>';
     }
@@ -917,7 +919,8 @@ function sticpa_ext_info_html(array $v)
     }
     $h .= '</div></header>';
     if ($v['cuerpo'] !== '') {
-        $h .= '<div class="evento-cuerpo">' . $v['cuerpo'] . '</div>';
+        $h .= '<div class="evento-cuerpo">'
+            . (function_exists('sticpa_image_size_in_html') ? sticpa_image_size_in_html($v['cuerpo']) : $v['cuerpo']) . '</div>';
     }
 
     $dl = '';
@@ -1110,6 +1113,10 @@ function sticpa_ext_page_css()
 .mcm-ext article{display:block}
 .mcm-ext .evento-hero{margin-bottom:24px}
 .mcm-ext .evento-cuerpo{max-width:none}
+.mcm-ext .evento-hero{--cartel-max:40vh}
+@media (min-width:700px){.mcm-ext .evento-hero{--cartel-max:420px}}
+.mcm-ext .evento-hero:not(.evento-hero--ancho) .evento-hero__cartel[width]{width:min(var(--img-w)*1px,var(--cartel-max)*var(--img-w)/var(--img-h))}
+.mcm-ext .evento-imagen img[width]{width:min(var(--img-w)*1px,70vh*var(--img-w)/var(--img-h))}
 .mcm-ext .evento-datos{position:static;max-width:none;margin:28px 0 0}
 .mcm-ext .ext-app{max-width:none;margin:0;padding:0}
 .mcm-ext .ext-head{gap:6px}
@@ -1147,6 +1154,7 @@ html.ext-js .mcm-ext .ext-solo-sin-js{display:none}
 .mcm-ext .evento-hero:has(.evento-hero__marco){display:block}
 .mcm-ext .evento-hero:has(.evento-hero__marco) .evento-hero__texto{margin-top:24px}
 .mcm-ext .evento-hero__marco{justify-content:flex-start}
+.mcm-ext .evento-hero{--cartel-max:380px}
 .mcm-ext .evento-hero__cartel{max-height:380px}
 .mcm-ext .ext-cta{display:none}
 }

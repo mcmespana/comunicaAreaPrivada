@@ -637,6 +637,9 @@ bloques son el contrato: el día que el mismo contenido tenga que ir en un
 
 - El **cartel** arriba, entero y a su tamaño. Por orden: `web_cartel_c`, la
   imagen con la que empiece el cuerpo, la primera imagen subida al evento.
+  Su hueco sale reservado si se saben sus medidas (`inc/stic-image-size.php`):
+  se apuntan la primera vez que alguien ve la imagen (las de fuera, por el cron
+  de WordPress). En esa primera visita los datos aún bajan al llegar el cartel.
 - El **lema** bajo el título.
 - **«Toda la información»**: el cuerpo, la galería (el resto de imágenes
   subidas) y los PDF para descargar, con el nombre que se les puso en el CRM.
