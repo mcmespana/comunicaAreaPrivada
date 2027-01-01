@@ -85,7 +85,18 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
         ? sticpa_crm_enum_options(sticpa_cached_field_definition($objSCP, 'stic_Payment_Commitments', array('payment_method')), 'payment_method')
         : array();
 
+    // La asistencia solo tiene sentido cuando la actividad ya ha empezado. Sale del calendario, casi siempre ya en caché.
+    $inicio = (string) ($eventNvl->start_date->value ?? '');
+    $asistencia = ($inicio !== '' && substr($inicio, 0, 10) <= date('Y-m-d', sticpa_calendar_now()))
+        ? sticpa_asistencia_dato(
+            sticpa_asistencia_calcular(sticpa_gather_calendar_data($objSCP), sticpa_calendar_now()),
+            $registration['event_id'],
+            sticpa_viendo_a_nombre() !== ''
+        )
+        : null;
+
     $html .= sticpa_registration_detail_html($registration, $definition, array(
+        'asistencia' => $asistencia,
         'aviso'     => sticpa_registration_saved_note($_REQUEST['msg'] ?? ''),
         'pago'      => $pago,
         'metodos'   => $metodos,

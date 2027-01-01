@@ -87,6 +87,7 @@ include plugin_dir_path(__FILE__) . 'inc/stic-payments.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-forma-pago.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-documents.php';
 include plugin_dir_path(__FILE__) . 'inc/stic-sessions.php';
+include plugin_dir_path(__FILE__) . 'inc/stic-asistencia.php';
 // Pasar Lista: la lógica pura (curso, sesión que toca, porcentajes) va primero
 // porque las otras dos la usan.
 include plugin_dir_path(__FILE__) . 'inc/stic-pasar-lista.php';
@@ -500,7 +501,7 @@ function sticpa_section_meta($key)
             'icon' => "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>",
         ),
         'list_stic_attendances' => array(
-            'desc' => __('Registro de asistencias.', 'sticpa'),
+            'desc' => __('A qué sesiones ha venido.', 'sticpa'),
             'icon' => "<path d='M9 11l3 3L22 4'/><path d='M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'/>",
         ),
         'single_stic_unsubscribe' => array(

@@ -114,3 +114,8 @@ kill %1
 Con `CLASS_FILE=/ruta/a/otra/stic-class-6.php` se lanza contra otra versión de la
 clase (por ejemplo la de antes de un cambio, sacada con `git show`): la de olas
 de 4 da ~1.010 ms en la prueba 2 y memorizaba la respuesta cortada.
+
+## Asistencia de un hijo (`render-asistencia.php`)
+
+La tarjeta de la portada y la pantalla, con las páginas de verdad y datos inventados: `portada`, `asistencia`, `varias` (actividades) y
+`vacia`; segundo parámetro, `light` o `dark`.

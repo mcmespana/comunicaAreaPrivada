@@ -308,7 +308,6 @@ class MiddlewareFamiliasTest extends TestCase
         // Las sesiones y asistencias (el calendario, «Sesiones» y «Asistencias»).
         require_once __DIR__ . '/../inc/stic-sessions.php';
         $this->assertSame(array(), array_diff(sticpa_session_list_fields(), $v['stic_Events:stic_sessions_stic_events']));
-        $this->assertSame(array(), array_diff(sticpa_attendance_list_fields(), $v['stic_Registrations:stic_attendances_stic_registrations']));
         // Y los de las fichas que piden las pantallas.
         require_once __DIR__ . '/../inc/stic-pay-card.php';
         $f = sticpa_mw_fichas();

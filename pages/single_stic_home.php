@@ -144,6 +144,11 @@ $portalName = get_option('sticpa_scp_name');
         }
     }
 
+    // A qué sesiones ha venido el hijo que se está viendo. Sin nada que contar, no sale.
+    if (function_exists('sticpa_asistencia_portada_html') && isset($objSCP)) {
+        echo sticpa_asistencia_portada_html($objSCP);
+    }
+
     // Aviso accionable: monitor/a en modo manual sin el certificado de delitos
     // sexuales subido (sticpa_monitor_ds_pending consulta solo 2 campos al CRM).
     if (function_exists('sticpa_monitor_ds_pending') && sticpa_monitor_ds_pending()) {

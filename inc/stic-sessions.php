@@ -1,57 +1,15 @@
 <?php
 /**
- * SESIONES Y ASISTENCIAS — los listados.
+ * SESIONES — el listado. (La asistencia de un hijo, en inc/stic-asistencia.php.)
  * ----------------------------------------------------------------------------
- * Los dos son historial, no gestión: no hay nada que editar ni que aprobar
- * desde el área privada. Una sesión es "el martes 4 de 17:30 a 19:00, del
- * campamento"; una asistencia es "a esa sesión fui" o "a esa no".
- *
- * Por eso ninguno de los dos abre ficha, y es a propósito. Una tarjeta que
- * lleva a una pantalla que repite la tarjeta no es navegación: son dos toques
- * para leer lo mismo. La tarjeta de una sesión sí enlaza —a la ACTIVIDAD, que
- * es otra cosa y sí aporta—; la de una asistencia no enlaza a ningún sitio y
- * usa la tarjeta estática que el componente ya sabe pintar.
- *
- * QUÉ CAMBIA RESPECTO DEL VOLCADO GENÉRICO
- *   · Las sesiones se leían "Fecha inicio: 04-11-2025 17:30:00 / Fecha fin:
- *     04-11-2025 19:00:00": dos filas, el día repetido y los segundos. Ahora es
- *     una cápsula con el día y una línea "17:30 – 19:00".
- *   · Las asistencias enseñaban `duration` en crudo (un decimal: "1.5"). Ahora
- *     es "1 h 30 min", y el estado es un chip con su color en vez de texto.
- *   · Los títulos eran "Sessions" y "Attendances", en inglés.
+ * Es una agenda, no gestión: «el martes 4 de 17:30 a 19:00, del campamento».
+ * No abre ficha a propósito: una tarjeta que lleva a una pantalla que repite la
+ * tarjeta son dos toques para leer lo mismo. Enlaza a la ACTIVIDAD, que sí
+ * aporta. El día va en la cápsula y las horas en una línea («17:30 – 19:00»).
  */
 
 if (!defined('ABSPATH')) {
     exit;
-}
-
-/**
- * Una duración decimal del CRM, en lenguaje humano.
- *
- * El CRM guarda las horas como decimal (`1.5`), que es correcto para sumar y
- * pésimo para leer: nadie dice "una coma cinco horas". Se traduce a "1 h 30
- * min", y por debajo de la hora, solo a minutos.
- */
-function sticpa_duration_text($decimalHours)
-{
-    $h = (float) $decimalHours;
-    if ($h <= 0) {
-        return '';
-    }
-    $minutosTotal = (int) round($h * 60);
-    $horas = intdiv($minutosTotal, 60);
-    $minutos = $minutosTotal % 60;
-
-    if ($horas === 0) {
-        /* translators: %d = minutos */
-        return sprintf(__('%d min', 'sticpa'), $minutos);
-    }
-    if ($minutos === 0) {
-        /* translators: %d = horas */
-        return sprintf(_n('%d h', '%d h', $horas, 'sticpa'), $horas);
-    }
-    /* translators: 1 = horas, 2 = minutos */
-    return sprintf(__('%1$d h %2$d min', 'sticpa'), $horas, $minutos);
 }
 
 /**
@@ -75,10 +33,6 @@ function sticpa_time_range_text($startTs, $endTs = null)
     /* translators: 1 = hora de inicio, 2 = hora de fin */
     return sprintf(__('%1$s – %2$s', 'sticpa'), $fmt($startTs), $fmt($endTs));
 }
-
-/* ==========================================================================
-   1. SESIONES
-   ========================================================================== */
 
 /** Campos que se piden al CRM para el listado de sesiones. */
 function sticpa_session_list_fields()
@@ -176,120 +130,6 @@ function sticpa_sessions_list_html($rows)
             'name'    => $ses['name'],
             'lines'   => $lines,
             'is_past' => $ses['is_past'],
-        );
-    }
-
-    return sticpa_record_list_html($cards);
-}
-
-/* ==========================================================================
-   2. ASISTENCIAS
-   ========================================================================== */
-
-/** Campos que se piden al CRM para el listado de asistencias. */
-function sticpa_attendance_list_fields()
-{
-    return array(
-        'id',
-        'name',
-        'status',
-        'start_date',
-        'duration',
-        'stic_attendances_stic_sessions_name',
-        'stic_attendances_stic_registrations_name',
-    );
-}
-
-/** Normaliza una asistencia del CRM. */
-function sticpa_attendance_view_model($nvl)
-{
-    $val = function ($field) use ($nvl) {
-        return isset($nvl->$field->value) ? trim((string) $nvl->$field->value) : '';
-    };
-
-    $sessionName = $val('stic_attendances_stic_sessions_name');
-    $ownName = $val('name');
-    // Se enseña la SESIÓN: es a lo que fuiste (o no). El nombre propio del
-    // registro de asistencia es un código administrativo.
-    $title = $sessionName !== '' ? $sessionName : $ownName;
-    if ($title === '') {
-        return null;
-    }
-
-    return array(
-        'id'        => $val('id'),
-        'title'     => $title,
-        'status'    => $val('status'),
-        'start_ts'  => $val('start_date') !== '' ? strtotime($val('start_date')) : null,
-        'duration'  => $val('duration'),
-        'reg_name'  => $val('stic_attendances_stic_registrations_name'),
-    );
-}
-
-/**
- * LISTADO de asistencias como tarjetas.
- *
- * @param array $rows       Registros del CRM.
- * @param array $definition Definición cacheada del módulo (etiqueta del estado).
- */
-function sticpa_attendances_list_html($rows, $definition = array())
-{
-    $models = array();
-    foreach ((array) $rows as $row) {
-        $nvl = $row->name_value_list ?? null;
-        if (!$nvl) {
-            continue;
-        }
-        $model = sticpa_attendance_view_model($nvl);
-        if ($model) {
-            $models[] = $model;
-        }
-    }
-
-    if (empty($models)) {
-        return sticpa_record_empty_html(
-            'check',
-            __('Todavía no hay asistencias registradas', 'sticpa'),
-            __('Cuando se pase lista en una sesión, quedará aquí el registro de si fuiste.', 'sticpa')
-        );
-    }
-
-    // Historial: lo más reciente arriba.
-    usort($models, function ($a, $b) {
-        return ($b['start_ts'] ?? 0) <=> ($a['start_ts'] ?? 0);
-    });
-
-    $cards = array();
-    foreach ($models as $att) {
-        $lines = array();
-        $hora = $att['start_ts'] ? sticpa_time_range_text($att['start_ts']) : '';
-        $duracion = sticpa_duration_text($att['duration']);
-        // La hora y la duración, juntas en una línea: son la misma idea
-        // ("cuándo y cuánto") y por separado gastan dos líneas de tarjeta.
-        $cuando = implode(' · ', array_filter(array($hora, $duracion)));
-        if ($cuando !== '') {
-            $lines[] = array('icon' => 'clock', 'text' => $cuando);
-        }
-        if ($att['reg_name'] !== '' && $att['reg_name'] !== $att['title']) {
-            $lines[] = array('icon' => 'calendar', 'text' => $att['reg_name']);
-        }
-
-        $chips = array();
-        $statusLabel = sticpa_record_enum_label($definition, 'status', $att['status']);
-        if ($statusLabel !== '') {
-            $chips[] = array('label' => $statusLabel, 'tone' => sticpa_record_status_tone($att['status']));
-        }
-
-        $cards[] = array(
-            // SIN enlace, a propósito: la tarjeta ya lo dice todo y no hay
-            // ninguna pantalla que añada nada. El componente pinta la tarjeta
-            // estática, sin fingir que se puede abrir.
-            'ts'      => $att['start_ts'],
-            'icon'    => 'check',
-            'name'    => $att['title'],
-            'lines'   => $lines,
-            'chips'   => $chips,
-            'actions' => array(),
         );
     }
 

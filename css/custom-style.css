@@ -88,6 +88,7 @@
    §66   CARCASA — la barra y el toque (plan 042, 10/10/2026)
    §67   ACCESIBILIDAD — el :hover, solo con ratón (plan 042, A11Y-2)
    §68   MIDDLEWARE — por dónde se ha leído la pantalla (solo administradores)
+   §69   ASISTENCIA — a qué sesiones ha venido un hijo (01/01/2027)
    ============================================================ */
 
 /* ============================================================
@@ -180,6 +181,9 @@
     --on-brand: #fff;
     --brand-blue-fixed: #1c6fb3;
     --accent-fixed: #6c4b9e;
+    /* «Vino» (§69): el mismo verde vivo de la app, con tinta oscura (7,0:1). Igual en los dos temas. */
+    --came-fill: #34c759;
+    --on-came: #06290f;
 
     /* ---- Radios generosos ---- */
     --radius-sm: 0.55rem;
@@ -7415,4 +7419,165 @@ html[data-stic-theme] {
     background: var(--warning-soft);
     color: var(--warning-dark);
     font-weight: 600;
+}
+
+/* ============================================================
+   69. ASISTENCIA — a qué sesiones ha venido un hijo (01/01/2027)
+   ------------------------------------------------------------
+   inc/stic-asistencia.php. Lleno, vino; hueco, no vino: se distinguen
+   también sin color. Sin rojo, a propósito: se informa, no se riñe.
+   ============================================================ */
+.stic-asis-ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+}
+.stic-asis-ring--l { width: 128px; height: 128px; }
+.stic-asis-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.stic-asis-ring circle { fill: none; stroke-width: 4; }
+.stic-asis-ring-track { stroke: var(--gray-200); }
+.stic-asis-ring-fill { stroke: var(--came-fill); stroke-linecap: round; }
+.stic-asis-ring-text {
+    position: relative;
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--gray-900);
+}
+.stic-asis-ring--l .stic-asis-ring-text { font-size: 1.7rem; }
+
+/* --- La tarjeta de la portada --- */
+.stic-container .stic-asis-entry {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 0 clamp(1rem, 2.5vw, 1.5rem);
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+.stic-asis-entry-body { flex: 1; min-width: 0; }
+.stic-asis-entry-title { display: block; font-size: 1.05rem; font-weight: 700; line-height: 1.3; color: var(--gray-900); }
+.stic-asis-entry-sub { display: block; margin-top: 0.15rem; font-size: 0.875rem; line-height: 1.4; color: var(--gray-500); }
+.stic-asis-entry-go { flex: 0 0 auto; width: 20px; height: 20px; color: var(--gray-400); }
+@media (hover: hover) {
+    .stic-container .stic-asis-entry:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+}
+.stic-container .stic-asis-entry:active { transform: scale(0.98); }
+.stic-container .stic-asis-entry:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* --- Elegir actividad, si hay varias --- */
+.stic-asis-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+.stic-container .stic-asis-tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    color: var(--gray-700);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+}
+.stic-container .stic-asis-tab[aria-current] { border-color: var(--primary-color); background: var(--primary-50); color: var(--primary-color); }
+.stic-container .stic-asis-tab:active { transform: scale(0.97); }
+.stic-container .stic-asis-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* --- La pantalla --- */
+.stic-asis { display: grid; gap: 1.25rem; align-items: start; }
+.stic-asis-card {
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+.stic-asis-hero { display: flex; align-items: center; gap: 1.1rem; padding: clamp(1rem, 2.5vw, 1.5rem); }
+.stic-asis-hero-body { flex: 1; min-width: 0; }
+.stic-asis-hero-body p { margin: 0; }
+.stic-asis-hero-body .stic-asis-label { margin-bottom: 0.25rem; font-size: 0.85rem; line-height: 1.4; color: var(--gray-500); }
+.stic-asis-hero-body .stic-asis-sentence {
+    font-size: clamp(1.2rem, 3vw, 1.45rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--gray-900);
+    text-wrap: balance;
+}
+.stic-asis-hero-body .stic-asis-streak { margin-top: 0.4rem; font-size: 0.9rem; font-weight: 600; line-height: 1.4; color: var(--success-dark); }
+.stic-asis-card .stic-asis-last {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0.85rem clamp(1rem, 2.5vw, 1.5rem);
+    border-top: 1px solid var(--gray-200);
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: var(--gray-800);
+}
+.stic-asis-last svg { flex: 0 0 auto; width: 18px; height: 18px; color: var(--primary-color); }
+
+.stic-asis-card .stic-asis-h {
+    margin: 0;
+    padding: 1rem clamp(1rem, 2.5vw, 1.5rem) 0.25rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--gray-900);
+}
+.stic-asis-month { padding: 0.75rem clamp(1rem, 2.5vw, 1.5rem); }
+.stic-asis-month-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.6rem; }
+.stic-asis-month-head h5 { margin: 0; padding: 0; font-size: 1rem; font-weight: 700; line-height: 1.3; color: var(--gray-900); }
+.stic-asis-month-head span { font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--gray-500); }
+.stic-container .stic-asis-stamps { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+.stic-container .stic-asis-stamp {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border: 1.5px solid var(--gray-400);
+    border-radius: 50%;
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--gray-600);
+}
+.stic-container .stic-asis-stamp.is-came { border-color: var(--came-fill); background: var(--came-fill); color: var(--on-came); }
+
+.stic-asis-card .stic-asis-legend {
+    display: flex;
+    gap: 1.25rem;
+    margin: 0.35rem 0 0;
+    padding: 0.85rem clamp(1rem, 2.5vw, 1.5rem);
+    border-top: 1px solid var(--gray-200);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--gray-600);
+}
+.stic-asis-legend span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.stic-asis-legend i { width: 14px; height: 14px; border: 1.5px solid var(--gray-400); border-radius: 50%; }
+.stic-asis-legend i.is-came { border-color: var(--came-fill); background: var(--came-fill); }
+.stic-asis-detail .stic-asis-foot { margin: 0.9rem 0.25rem 0; font-size: 0.875rem; line-height: 1.5; color: var(--gray-500); }
+
+@media (min-width: 768px) {
+    .stic-asis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 340px) {
+    .stic-asis-hero { flex-direction: column; align-items: flex-start; }
 }

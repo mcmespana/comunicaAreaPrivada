@@ -66,7 +66,6 @@ function sticpa_registration_detail_fields()
 {
     return array_merge(sticpa_registration_list_fields(), array(
         'attendees',
-        'attendance_percentage',
         'attended_hours',
         'participation_type',
         'special_needs',
@@ -585,15 +584,9 @@ function sticpa_registration_detail_html($reg, $definition = array(), $extra = a
     if ($tipo !== '') {
         $facts[] = array('icon' => 'tag', 'label' => __('Tipo de participación', 'sticpa'), 'text' => $tipo);
     }
-    // La asistencia solo tiene sentido cuando la actividad ya ha empezado.
-    $pct = $val('attendance_percentage');
-    if ($pct !== '' && (float) $pct > 0) {
-        $facts[] = array(
-            'icon'  => 'clock',
-            'label' => __('Asistencia', 'sticpa'),
-            /* translators: %s = porcentaje de asistencia */
-            'text'  => sprintf(__('%s %%', 'sticpa'), rtrim(rtrim(number_format_i18n((float) $pct, 1), '0'), ',.')),
-        );
+    // «9 de 11 sesiones» (sticpa_asistencia_dato). No el porcentaje del CRM, que no sale de las sesiones con lista.
+    if (!empty($extra['asistencia'])) {
+        $facts[] = $extra['asistencia'];
     }
     // El número de plazas de la inscripción solo se enseña si es más de una:
     // "1 persona" no le dice nada a nadie.
