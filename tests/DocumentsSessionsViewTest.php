@@ -3,7 +3,7 @@
 use PHPUnit\Framework\TestCase;
 
 /**
- * DOCUMENTOS, SESIONES Y ASISTENCIAS
+ * DOCUMENTOS Y SESIONES
  * (inc/stic-documents.php, inc/stic-sessions.php).
  */
 class DocumentsSessionsViewTest extends TestCase
@@ -148,18 +148,6 @@ class DocumentsSessionsViewTest extends TestCase
         $this->assertStringContainsString('stic-rec-main--static', $html);
     }
 
-    /* ---------------------------------------------------------- Asistencias */
-
-    /** `duration` es un decimal del CRM; nadie dice "una coma cinco horas". */
-    public function testLaDuracionEnLenguajeHumano()
-    {
-        $this->assertSame('1 h 30 min', sticpa_duration_text('1.5'));
-        $this->assertSame('45 min', sticpa_duration_text('0.75'));
-        $this->assertSame('2 h', sticpa_duration_text('2'));
-        $this->assertSame('', sticpa_duration_text('0'));
-        $this->assertSame('', sticpa_duration_text(''));
-    }
-
     /**
      * EL FALLO QUE COSTÓ UN CHIP VERDE. El tono se busca por raíces dentro de
      * la clave, y `no_attended` CONTIENE `attended`, igual que `not_paid`
@@ -179,37 +167,10 @@ class DocumentsSessionsViewTest extends TestCase
         $this->assertSame('danger', sticpa_record_status_tone('no_pagado_rechazado'));
     }
 
-    /** Se enseña la SESIÓN a la que fuiste, no el código del registro. */
-    public function testLaAsistenciaEnsenaLaSesion()
-    {
-        $html = sticpa_attendances_list_html(array(
-            $this->row(array('id' => 'a1', 'name' => 'AST-000123', 'status' => 'attended',
-                'start_date' => '2026-08-25 17:30:00', 'duration' => '1.5',
-                'stic_attendances_stic_sessions_name' => 'Sesión del martes')),
-        ), array('status' => array('options' => array('attended' => array('value' => 'Vino')))));
-
-        $this->assertStringContainsString('Sesión del martes', $html);
-        $this->assertStringNotContainsString('AST-000123', $html);
-        $this->assertStringContainsString('1 h 30 min', $html);
-    }
-
-    /** Una asistencia no abre ficha: la tarjeta ya lo dice todo. */
-    public function testLaAsistenciaNoAbreFicha()
-    {
-        $html = sticpa_attendances_list_html(array(
-            $this->row(array('id' => 'a1', 'name' => 'X', 'status' => 'attended',
-                'start_date' => '2026-08-25 17:30:00',
-                'stic_attendances_stic_sessions_name' => 'Sesión')),
-        ), array());
-        $this->assertStringContainsString('stic-rec-main--static', $html);
-        $this->assertStringNotContainsString('single_stic_attendances', $html);
-    }
-
-    /** Los tres estados vacíos explican qué se vería aquí. */
+    /** Los dos estados vacíos explican qué se vería aquí. */
     public function testLosEstadosVacios()
     {
         $this->assertStringContainsString('stic-empty-state', sticpa_documents_list_html(array(), array()));
         $this->assertStringContainsString('stic-empty-state', sticpa_sessions_list_html(array()));
-        $this->assertStringContainsString('stic-empty-state', sticpa_attendances_list_html(array(), array()));
     }
 }

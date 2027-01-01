@@ -6,7 +6,8 @@
  *   · Eventos abiertos a inscripción (violeta)  → clic = inscribirte.
  *   · Eventos en los que ya estás inscrito (azul suave, contexto).
  *   · Sesiones de tus eventos, coloreadas por ASISTENCIA:
- *       próxima · asististe · parcial · falta justificada · no asististe · sin registrar.
+ *       próxima · asististe · parcial · falta justificada · no asististe.
+ *       De una ya pasada y sin lista no se dice nada.
  *
  * Toda la lógica de datos, colores y etiquetas vive en inc/stic-calendar.php
  * (misma fuente que el widget "Próximas actividades" de la home). La config de

@@ -569,6 +569,14 @@ class FamilyContextTest extends TestCase
             $this->cambiarA('martin', array('internalpage' => 'single_stic_activities_calendar')));
     }
 
+    /** La asistencia es la misma pantalla para cada hijo; la actividad elegida es de uno y no viaja. */
+    public function testCambiarDeHijoEnLaAsistenciaVuelveALaAsistencia()
+    {
+        $this->sesionViendoALucia();
+        $this->assertSame('/ap/?internalpage=list_stic_attendances',
+            $this->cambiarA('martin', array('internalpage' => 'list_stic_attendances', 'actividad' => $this->evento)));
+    }
+
     /** Sin `volver` (desde la portada, o un enlace viejo), a la portada como siempre. */
     public function testSinPaginaDeVueltaVaALaPortada()
     {

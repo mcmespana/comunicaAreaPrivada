@@ -283,7 +283,7 @@ volcado de base de datos, no una pantalla.
 **Y esto ya no lo maquetas: lo declaras.** En el área privada, todo lo que sea
 un registro se pinta con la **ficha de registro** (`inc/stic-record-view.php`,
 clases `stic-rec-*`, CSS §49 y §56), que comparten Eventos, Inscripciones,
-Pagos, Compromisos, Documentos, Sesiones y Asistencias. Tú declaras qué se
+Pagos, Compromisos, Documentos y Sesiones. Tú declaras qué se
 enseña —título, cápsula, líneas, chips, importe, acción rápida, avisos, barra
 de progreso, datos clave, acciones— y él decide cómo. El manual de uso, con las
 decisiones ya tomadas y por qué, está en

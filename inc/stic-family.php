@@ -695,6 +695,7 @@ function sticpa_family_switch_destination($source)
         'list_stic_events'                => 'list_stic_events',
         'single_stic_events'              => 'list_stic_events',
         'single_stic_activities_calendar' => 'single_stic_activities_calendar',
+        'list_stic_attendances'           => 'list_stic_attendances',
     );
     $page = $args['internalpage'];
     if (!isset($paginas[$page])) {

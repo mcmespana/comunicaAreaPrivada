@@ -62,6 +62,8 @@ function sticpa_registration_counts($status)
  */
 function sticpa_calendar_palette()
 {
+    // Un familiar viendo a su hijo: «Vino», no «Asististe».
+    $deHijo = function_exists('sticpa_viendo_a_nombre') && sticpa_viendo_a_nombre() !== '';
     return array(
         'upcoming' => array(
             'color' => '#1c6fb3', 'text' => '#ffffff',
@@ -69,7 +71,7 @@ function sticpa_calendar_palette()
         ),
         'attended' => array(
             'color' => '#2f9e44', 'text' => '#ffffff',
-            'label' => __('Asististe', 'sticpa'),
+            'label' => $deHijo ? __('Vino', 'sticpa') : __('Asististe', 'sticpa'),
         ),
         'partial' => array(
             'color' => '#0ca678', 'text' => '#ffffff',
@@ -81,11 +83,13 @@ function sticpa_calendar_palette()
         ),
         'absent_unjustified' => array(
             'color' => '#dc2626', 'text' => '#ffffff',
-            'label' => __('No asististe', 'sticpa'),
+            'label' => $deHijo ? __('No vino', 'sticpa') : __('No asististe', 'sticpa'),
         ),
-        'pending' => array(
+        // Ya pasó y no tiene lista: una actividad sin más. SIN etiqueta y fuera de la leyenda, a propósito: de una sesión en la
+        // que no se pasó lista no se dice nada, ni que no se pasó (decisión del propietario, 01/01/2027).
+        'past' => array(
             'color' => '#9ca3af', 'text' => '#ffffff',
-            'label' => __('Sin registrar', 'sticpa'),
+            'label' => '',
         ),
         'available_event' => array(
             'color' => '#6c4b9e', 'text' => '#ffffff',
@@ -163,13 +167,13 @@ function sticpa_classify_attendance($statusKey, $statusLabel = '')
 
 /**
  * Decide el "bucket" de color de una SESIÓN combinando su estado de asistencia
- * y su fecha. Una sesión que aún no ha llegado siempre es 'upcoming' (todavía no
- * se puede haber asistido), pase lo que pase con el estado.
+ * y su fecha. Una sesión que aún no ha ACABADO siempre es 'upcoming', pase lo
+ * que pase con el estado: mientras se pasa lista, media lista sale como faltas.
  */
-function sticpa_session_bucket($statusClass, $startTs, $nowTs)
+function sticpa_session_bucket($statusClass, $isOver)
 {
-    if ($startTs !== null && $startTs !== false && $startTs > $nowTs) {
-        return 'upcoming'; // aún no ha llegado / no se ha pasado
+    if (!$isOver) {
+        return 'upcoming';
     }
     switch ($statusClass) {
         case 'attended':
@@ -181,7 +185,26 @@ function sticpa_session_bucket($statusClass, $startTs, $nowTs)
         case 'absent_unjustified':
             return 'absent_unjustified';
     }
-    return 'pending'; // ya pasada pero sin estado registrado
+    return 'past'; // ya pasada y sin lista: no se dice nada
+}
+
+/** La hora de ahora en la escala de las fechas del CRM, que llegan en hora local (ver sticpa_calendar_local_datetime). */
+function sticpa_calendar_now()
+{
+    return function_exists('current_time') ? (int) strtotime(current_time('mysql')) : time();
+}
+
+/** ¿Ha acabado la sesión? Sin hora de fin (o con una anterior al inicio), cuando ha pasado su día. */
+function sticpa_session_is_over($start, $end, $nowTs)
+{
+    $startTs = strtotime(sticpa_calendar_local_datetime($start));
+    if (!$startTs) {
+        return false;
+    }
+    $endTs = trim((string) $end) !== '' ? strtotime(sticpa_calendar_local_datetime($end)) : false;
+    return ($endTs && $endTs >= $startTs)
+        ? $endTs <= $nowTs
+        : date('Y-m-d', $startTs) < date('Y-m-d', $nowTs);
 }
 
 /**
@@ -618,7 +641,7 @@ function sticpa_fc_all_day_end($dateStr)
 function sticpa_calendar_fc_events($data)
 {
     $palette = sticpa_calendar_palette();
-    $now = time();
+    $now = sticpa_calendar_now();
     $events = array();
 
     // Eventos que YA aportan sesiones al calendario. Su banda de días no se
@@ -695,8 +718,7 @@ function sticpa_calendar_fc_events($data)
         $statusKey =$data['attendance_by_session'][$s['id']] ?? '';
         $cls = sticpa_classify_attendance($statusKey);
         $startLocal = sticpa_calendar_local_datetime($s['start']);
-        $startTs = strtotime($startLocal);
-        $bucket = sticpa_session_bucket($cls, $startTs, $now);
+        $bucket = sticpa_session_bucket($cls, sticpa_session_is_over($s['start'], $s['end'] ?? '', $now));
         $bucket = sticpa_calendar_effective_bucket($bucket); // colapsa estados desactivados
         $meta = $palette[$bucket];
         $endLocal = !empty($s['end']) ? sticpa_calendar_local_datetime($s['end']) : '';
@@ -713,7 +735,7 @@ function sticpa_calendar_fc_events($data)
                 'href' => '?internalpage=single_stic_sessions&action=detail&id=' . $s['id'],
                 'tooltip' => sticpa_calendar_session_title($s['title'])
                     . ($s['event_name'] ? ' · ' . $s['event_name'] : '')
-                    . ' · ' . $meta['label'],
+                    . ($meta['label'] !== '' ? ' · ' . $meta['label'] : ''),
             ),
         );
     }
@@ -770,7 +792,6 @@ function sticpa_calendar_legend_html($buckets = null)
         if (!empty($enabled['absent_justified'])) {
             $buckets[] = 'absent_justified';
         }
-        $buckets[] = 'pending';
         $buckets[] = 'available_event';
         $buckets[] = 'registered_event';
     }
