@@ -82,5 +82,21 @@
     {
         "in": "<p><a href=\"https://ejemplo.com\">https://ejemplo.com</a></p>",
         "out": "<p><a href=\"https://ejemplo.com\" target=\"_blank\" rel=\"noopener noreferrer\">https://ejemplo.com</a></p>\n"
+    },
+    {
+        "in": "<h1>Preguntas frecuentes</h1><p>Lo que más nos preguntáis.</p><h2>¿Cómo <strong>pago</strong>?</h2><p>En tres plazos.</p><ul><li>Uno</li></ul><h2>¿Dudas? 649 949 583</h2><p>Escribe a <a href=\"mailto:ece@example.org\">ECE</a></p><h1>Dudas</h1><p>Fin</p>",
+        "out": "<h2>Preguntas frecuentes</h2>\n<div class=\"evento-seccion evento-seccion--preguntas\">\n<p>Lo que más nos preguntáis.</p>\n<details class=\"evento-pregunta\"><summary><h3>¿Cómo <strong>pago</strong>?</h3></summary><div class=\"evento-respuesta\">\n<p>En tres plazos.</p>\n<ul>\n<li>Uno</li>\n</ul>\n</div></details>\n<details class=\"evento-pregunta\"><summary><h3>¿Dudas? 649 949 583</h3></summary><div class=\"evento-respuesta\">\n<p>Escribe a <a href=\"mailto:ece@example.org\">ECE</a></p>\n</div></details>\n</div>\n<h2>Dudas</h2>\n<p>Fin</p>\n"
+    },
+    {
+        "in": "<h1>¿Qué incluye el precio?</h1><ul><li>Autobús</li></ul><h2>No incluye</h2><ul><li>Caprichos</li></ul><h2>Además</h2><ul><li>Seguro</li></ul><hr><ul><li>Suelta</li></ul>",
+        "out": "<h2>¿Qué incluye el precio?</h2>\n<div class=\"evento-seccion evento-seccion--incluye\">\n<ul>\n<li>Autobús</li>\n</ul>\n<h3>No incluye</h3>\n<ul class=\"evento-lista-no\">\n<li>Caprichos</li>\n</ul>\n<h3>Además</h3>\n<ul>\n<li>Seguro</li>\n</ul>\n</div>\n<hr>\n<ul>\n<li>Suelta</li>\n</ul>\n"
+    },
+    {
+        "in": "<h1>QUÉ HAY QUE LLEVAR</h1><ul><li>Saco<ul><li>Fino</li></ul></li></ul><h1>Plan de viaje</h1><h2>24 de julio</h2><p>Madrid</p><h2>31 de julio</h2><p>A casa</p>",
+        "out": "<h2>QUÉ HAY QUE LLEVAR</h2>\n<div class=\"evento-seccion evento-seccion--llevar\">\n<ul>\n<li>Saco\n<ul class=\"evento-sublista\">\n<li>Fino</li>\n</ul>\n</li>\n</ul>\n</div>\n<h2>Plan de viaje</h2>\n<div class=\"evento-seccion evento-seccion--plan\">\n<h3>24 de julio</h3>\n<p>Madrid</p>\n<h3>31 de julio</h3>\n<p>A casa</p>\n</div>\n"
+    },
+    {
+        "in": "<h1>El precio</h1><h2>No incluye</h2><ul><li>Nada</li></ul>",
+        "out": "<h2>El precio</h2>\n<h3>No incluye</h3>\n<ul>\n<li>Nada</li>\n</ul>\n"
     }
 ]
