@@ -114,6 +114,9 @@ El MCP devuelve respuestas enormes: acota siempre lo que pides.
 pantalla. [`docs/design-system.md`](docs/design-system.md) dice dónde está cada cosa en este repo. Tokens en `css/custom-style.css` §1;
 los componentes que ya existen se reutilizan. `!important` tiene un tope por hoja (`tests/CssImportantTest.php`).
 
+Para pulir, animar o romper una pantalla están las skills de Emil Kowalski ([`.claude/skills/README.md`](.claude/skills/README.md)); si chocan con
+`design.md`, manda `design.md`.
+
 ## Documentación por funcionalidad
 
 Un documento cuenta cómo son las cosas hoy; lo hecho y su fecha van a git o a `plans/archive/`.
