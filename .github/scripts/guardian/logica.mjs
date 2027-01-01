@@ -393,7 +393,7 @@ const esUno = (v) => v === true || String(v ?? '') === '1';
  * Devuelve operaciones: `girar` (con los campos a escribir), `borrar` (repite
  * una buena), `firmante` (buena sin la casilla) y `dudosa` (no se toca, se avisa).
  */
-export function planEntorno(todos, revisar, personas, { margen = 10 } = {}) {
+export function planEntorno(todos, revisar, personas, { margen = 10, hoy = new Date() } = {}) {
   const tutor = (r) => TIPOS_TUTOR.includes(r?.relationship_type);
   const pares = new Set();
   const clave = (a, b) => `${a}>${b}`;
@@ -416,6 +416,12 @@ export function planEntorno(todos, revisar, personas, { margen = 10 } = {}) {
     if (a === b) { ops.push({ op: 'dudosa', id: r.id, motivo: 'la persona atada consigo misma' }); continue; }
 
     const d = anosDeDiferencia(personas.get(a)?.birthdate, personas.get(b)?.birthdate);
+    // Muchos tutores no tienen fecha de nacimiento. Si en A hay un menor y el
+    // firmante ya está marcado, está al derecho: un menor no es tutor de nadie.
+    // No se escribe nada con esto; solo se deja de avisar.
+    const edadA = anosDeDiferencia(hoy.toISOString(), personas.get(a)?.birthdate);
+    if (d === null && edadA !== null && edadA < 18 && esUno(r.authorized_signer)
+      && !personas.get(b)?.birthdate) continue;
     if (d === null || Math.abs(d) < margen) {
       ops.push({ op: 'dudosa', id: r.id, motivo: d === null ? 'sin las dos fechas de nacimiento' : 'edades que no dicen quién es el crío' });
       continue;
