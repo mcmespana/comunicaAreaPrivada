@@ -37,6 +37,8 @@ if (!defined('ABSPATH')) {
 
 /** La línea que separa, en la descripción de la inscripción, lo que no coincide con la ficha (la busca Comunica Tools). */
 const STICPA_FEV_DISTINTO = 'Distinto de su ficha:';
+/** Preguntas propias: las dos primeras tienen campo en el CRM (como en Comunica Tools y en el motor). */
+const STICPA_FEV_MAX_PROPIAS = 12;
 
 /** Cursos: el desplegable `ajmcm_curso_escolar_c_list` (CAMPOS.md), sin «no aplica». */
 function sticpa_fev_cursos()
@@ -140,7 +142,7 @@ function sticpa_fev_config(array $event, $today)
         return null;
     }
     $cfg['textos'] = (array) ($cfg['textos'] ?? array()) + array('intro' => '', 'pago' => '', 'final' => '');
-    $cfg['propias'] = array_slice(array_values(array_filter((array) ($cfg['propias'] ?? array()), 'is_array')), 0, 2);
+    $cfg['propias'] = array_slice(array_values(array_filter((array) ($cfg['propias'] ?? array()), 'is_array')), 0, STICPA_FEV_MAX_PROPIAS);
     // El precio manda desde el evento; sin precio no se habla de pagar.
     $cfg['precio'] = isset($event['nvl']) && function_exists('sticpa_event_price') ? sticpa_event_price($event['nvl']) : 0.0;
     $cfg['formas_pago'] = $cfg['precio'] > 0
@@ -398,7 +400,8 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
     }
     $c['ajmcm_acepta_lopd_c'] = '1';
 
-    // Las preguntas propias del evento
+    // Las preguntas propias del evento. Las dos primeras tienen campo en el CRM; las demás van a la descripción.
+    $respuestas = array();
     foreach ($cfg['propias'] as $i => $q) {
         $k = 'x_propia_' . ($i + 1);
         $ops = array_values((array) ($q['opciones'] ?? array()));
@@ -406,8 +409,10 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
         if (!empty($ops) && !in_array($v, $ops, true)) {
             $v = '';
         }
-        if ($v !== '') {
+        if ($v !== '' && $i < 2) {
             $r['ajmcm_respuesta_' . ($i + 1) . '_c'] = $v;
+        } elseif ($v !== '') {
+            $respuestas[] = trim(preg_replace('/\s+/u', ' ', (string) ($q['texto'] ?? ''))) . ' → ' . $v;
         } elseif (!empty($q['obligatoria'])) {
             $err[$k] = empty($ops) ? 'Falta esta respuesta.' : 'Elige una opción.';
         }
@@ -431,7 +436,7 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
         }
     }
 
-    return array(array('contacto' => $c, 'nombres' => $nombres, 'sin_salud' => $sinSalud, 'inscripcion' => $r, 'avisos' => $avisos, 'pago' => $pago), $err);
+    return array(array('contacto' => $c, 'nombres' => $nombres, 'sin_salud' => $sinSalud, 'inscripcion' => $r, 'avisos' => $avisos, 'respuestas' => $respuestas, 'pago' => $pago), $err);
 }
 
 /* ============================================================================
@@ -526,6 +531,12 @@ function sticpa_fev_descripcion(array $data, array $distinto, $today)
     $l = array('Formulario del evento enviado por ' . $quien . ' el ' . implode('/', array_reverse(explode('-', $today))) . '.');
     foreach ($data['completo']['avisos'] as $a) {
         $l[] = $a;
+    }
+    if (!empty($data['completo']['respuestas'])) {
+        $l[] = 'Más respuestas:';
+        foreach ($data['completo']['respuestas'] as $r) {
+            $l[] = '- ' . $r;
+        }
     }
     if (!empty($distinto)) {
         $l[] = STICPA_FEV_DISTINTO;

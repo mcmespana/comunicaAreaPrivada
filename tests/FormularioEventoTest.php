@@ -178,6 +178,22 @@ class FormularioEventoTest extends TestCase
         $this->assertContains(array('stic_Payment_Commitments', 'stic_payment_commitments_contacts_1'), $crm->links);
     }
 
+    public function test_de_la_tercera_pregunta_propia_en_adelante_la_respuesta_va_a_la_descripcion(): void
+    {
+        $preguntas = array();
+        foreach (array('¿Parada?', '¿Picnic?', '¿Vas a actuar?') as $texto) {
+            $preguntas[] = array('texto' => $texto, 'opciones' => array(), 'obligatoria' => true);
+        }
+        list($d, $err) = $this->parse($this->in(array('x_propia_1' => 'Nules', 'x_propia_2' => 'Sí', 'x_propia_3' => 'Con mi grupo')), $this->cfg(array('propias' => $preguntas)));
+        $this->assertSame(array(), $err);
+        $crm = new FakeFevCrm();
+        $this->assertTrue(sticpa_ext_register($crm, $this->event(), $d, self::TODAY, '10:00:00')['ok']);
+        list($reg) = $crm->of('stic_Registrations');
+        $this->assertSame('Sí', $reg['ajmcm_respuesta_2_c']);
+        $this->assertArrayNotHasKey('ajmcm_respuesta_3_c', $reg);
+        $this->assertStringContainsString("Más respuestas:\n- ¿Vas a actuar? → Con mi grupo", $reg['description']);
+    }
+
     public function test_a_quien_ya_esta_no_se_le_toca_la_ficha_y_se_apunta_lo_distinto(): void
     {
         $crm = new FakeFevCrm();

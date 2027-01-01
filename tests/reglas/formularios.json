@@ -590,30 +590,38 @@
    {
     "cambia": {
      "propias": [
-      {
-       "texto": "¿Bus?",
-       "opciones": [
-        "Sí",
-        "No"
-       ],
-       "obligatoria": true
-      },
-      {
-       "texto": "¿Bus?",
-       "opciones": [
-        "Sí",
-        "No"
-       ],
-       "obligatoria": true
-      },
-      {
-       "texto": "¿Bus?",
-       "opciones": [
-        "Sí",
-        "No"
-       ],
-       "obligatoria": true
-      }
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true }
+     ]
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "propias": [
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true }
      ]
     },
     "errores": [
