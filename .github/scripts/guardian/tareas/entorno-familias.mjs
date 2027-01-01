@@ -52,7 +52,7 @@ export async function ejecutar(ctx) {
     }
   }
 
-  const ops = planEntorno(todos, revisar, personas);
+  const ops = planEntorno(todos, revisar, personas, { hoy: ctx.hoy });
   const cuenta = { girar: 0, borrar: 0, firmante: 0 };
   const detalles = [];
   const problemas = [];

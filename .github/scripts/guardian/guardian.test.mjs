@@ -486,3 +486,14 @@ test('una pasada sin la revisión arrastra lo avisado', () => {
   // Y si el informe anterior era de los viejos, sigue sin saberse: no se inventa una lista vacía.
   assert.equal(avisadosSiguientes({ resultados: [] }, [{ clave: 'otra' }], { avisoOk: true }), undefined);
 });
+
+test('tutor sin fecha de nacimiento: con un menor en su sitio y firmante, no se avisa', () => {
+  const rel = (firmante) => [{ id: 'r', relationship_type: 'mother', authorized_signer: firmante, [ENTORNO_A]: 'x', [ENTORNO_B]: 'y' }];
+  const plan = (firmante, fechaA, fechaB = '') => planEntorno(rel(firmante), rel(firmante),
+    new Map([['x', { birthdate: fechaA }], ['y', { birthdate: fechaB }]]), { hoy: new Date('2027-01-01T08:00:00Z') }).map((o) => o.op);
+  assert.deepEqual(plan('1', '2012-06-02'), []);
+  // Sin firmante, con un adulto en el lado del crío (puede estar al revés) o sin la fecha del crío: se sigue avisando.
+  assert.deepEqual(plan('0', '2012-06-02'), ['dudosa']);
+  assert.deepEqual(plan('1', '1980-06-02'), ['dudosa']);
+  assert.deepEqual(plan('1', '', '2012-06-02'), ['dudosa']);
+});
