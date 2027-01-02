@@ -414,6 +414,42 @@ class ExternosPagoTest extends TestCase
         $this->assertSame(array(), $GLOBALS['__stic_posts']);
     }
 
+    /** «Lo juntas y ya»: todo lo que queda en un solo cobro, con la marca de cada plazo para que los salde. */
+    public function test_con_tarjeta_se_puede_pagar_de_una_vez_todo_lo_que_queda(): void
+    {
+        $b = '00000abc-1111-2222-3333-4444444444b';
+        $d = $this->familia(array('via' => array()));
+        $d['miembros'] = array($d['miembros'][0]);
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($d), $this->camino(), self::REG);
+        $this->assertStringContainsString('Pagar 100 € con tarjeta', $h, 'el plazo que toca, lo primero');
+        $this->assertStringContainsString('Pagar los 220 € de una vez', $h);
+        $this->assertStringContainsString('name="todo" value="220.00"', $h);
+
+        $cobra = function ($total) use ($d, $b) {
+            $GLOBALS['__stic_posts'] = array();
+            $h = sticpa_pago_cobra(new SticpaPagoLector($d), $this->camino(), self::REG, $b . '2', '', null, $total);
+            return array($h, $GLOBALS['__stic_posts'] ? json_encode($GLOBALS['__stic_posts'][0]['args']['body'], JSON_UNESCAPED_SLASHES) : '');
+        };
+        list(, $cuerpo) = $cobra('220.00');
+        $this->assertMatchesRegularExpression('/"220([.,]00)?"/', $cuerpo);
+        $this->assertStringContainsString(sticpa_pay_marker($b . '2') . ' ' . sticpa_pay_marker($b . '3'), $cuerpo);
+        $this->assertStringNotContainsString(sticpa_pay_marker($b . '1'), $cuerpo, 'el ya pagado, no');
+        list(, $cuerpo) = $cobra('');
+        $this->assertStringNotContainsString(sticpa_pay_marker($b . '3'), $cuerpo, 'el botón de siempre, solo el que toca');
+        list($h, $cuerpo) = $cobra('320.00');
+        $this->assertSame('', $cuerpo, 'si ha cambiado lo que queda, no se cobra');
+        $this->assertStringContainsString('ha cambiado', $h);
+
+        // Con un solo plazo por pagar no hay nada que juntar.
+        $d['pagos'][1]['status'] = 'paid';
+        $this->assertStringNotContainsString('de una vez', sticpa_pago_ver_html(new SticpaPagoLector($d), $this->camino(), self::REG));
+
+        // En familia, lo de cada uno, plegado.
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($this->familia()), $this->camino(), self::REG);
+        $this->assertStringContainsString('Pagar los 220 € de Marta', $h);
+        $this->assertStringContainsString('Pagar los 220 € de Leo', $h);
+    }
+
     public function test_al_volver_del_banco_no_se_ofrece_otra_vez_lo_que_falta_por_confirmar(): void
     {
         $h = sticpa_pago_ver_html(new SticpaPagoLector($this->familia()), $this->camino(), self::REG, array('vuelta' => 'ok', 'pago' => 'p-leo-1'));

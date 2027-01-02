@@ -1172,11 +1172,14 @@ Sin probar con el CRM ni el banco reales.
 ## Pagar con tarjeta un evento a plazos (2/1/2027)
 
 Comunica Tools parte el pago en varios del mismo compromiso (`comunicaTools:docs/EVENTOS.md` §Plazos). Con tarjeta se paga **un plazo cada vez**,
-desde el área, la app o el enlace público.
+desde el área, la app o el enlace público. Solo en el enlace público se puede pagar también **todo lo que queda de una vez**.
 
 - **Un plazo no sustituye al compromiso entero**: cerrarlo anularía los que faltan. El pago cobrado pasa al compromiso de siempre, hereda la
   marca `[plazo:…]`, el plazo se anula y se cierra el compromiso de la tarjeta (`sticpa_pay_substitute_instalment()`). La misma regla está en
   el middleware (`settleInstalment`, `src/app/card-claim.ts`): si cambia una, cambia la otra.
+- **Todo de una vez** (propietario, 02/01/2027: «lo juntas y ya»): la descripción lleva la marca `[pago:…]` de cada plazo pendiente del mismo
+  compromiso. El banco hace un solo cobro, así que pasa entero al sitio del que vencía antes y se anulan los que cubre, por orden de fecha: el total
+  cuadra y no se apuntan cobros que el banco no ha hecho. Si se cobró de menos, el resto se sigue debiendo y la nota lo dice («Ojo»).
 - Se ofrece el plazo que vence antes. En un plazo no sale «Pagar otra cantidad».
 - **Un pago anulado no se debe** (`sticpa_pay_is_cancelled()`): el plazo pagado con tarjeta se queda anulado en su compromiso, y antes salía como
   «devuelto» y se podía pagar otra vez. Espejo: `isCancelled` del middleware.
@@ -1205,7 +1208,7 @@ desde el área, la app o el enlace público.
     salto firmado al banco (`sticpa_pago_pasarela()`). Si el CRM contesta otra cosa, el enlace de siempre va al correo de la inscripción.
   - **Desde el formulario del CRM** (`&recien=1`): quien se apunta solo y elige «Tarjeta» llega aquí por POST con su DNI, sin nonce. Al CRM no le
     llega «tarjeta», que cobraría el total de golpe, sino transferencia.
-  - **Nunca se ofrece el total de un evento a plazos** (`sticpa_pago_por_plazo()`, hoy los dos Caminos, 100 €): un solo pago con todo es una
+  - **Nada se cobra hasta que Tools lo parte** (`sticpa_pago_por_plazo()`, hoy los dos Caminos, 100 €): un solo pago con todo es una
     inscripción que Comunica Tools aún no ha mirado, y puede acabar en lista de espera. Se le avisa (`auto-ping`) y la página espera. Si cambia lo
     de cada plazo en Comunica Tools, hay que cambiarlo aquí.
 - **En Pagos**, cada uno dice «Plazo 1 de 3» y solo el que toca lleva el botón principal (`sticpa_payment_instalments()`). Espejo:

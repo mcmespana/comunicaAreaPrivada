@@ -991,6 +991,71 @@ class RegistrationManageTest extends TestCase
         }
     }
 
+    /** Todo junto: un cobro con la marca de los tres. `$cobrado`: lo que dice el banco. */
+    private function cobroDeTodos($cobrado, $anulados = array())
+    {
+        $ids = array(self::PAGO, '00000abc-1111-2222-3333-4444444444c2', '00000abc-1111-2222-3333-4444444444c3');
+        $this->aPlazos(array(array('id' => 'pay-card', 'status' => 'paid', 'amount' => $cobrado)));
+        foreach ($this->crm->paymentsOfCommitment['pc-orig'] as &$p) {
+            $p['id'] = array('p-2' => $ids[1], 'p-3' => $ids[2])[$p['id']] ?? $p['id'];
+            $p['status'] = in_array($p['id'], $anulados, true) ? 'cancelled' : $p['status'];
+        }
+        unset($p);
+        $this->crm->payments[$ids[2]] = array('id' => $ids[2], 'amount' => '120.00') + $this->crm->payments[self::PAGO];
+        // Las marcas, desordenadas y empezando por el último: manda la fecha.
+        $this->crm->commitmentsByDescription['pc-card'] = 'Pago… ' . implode(' ', array_map('sticpa_pay_marker', array_reverse($ids)));
+        $this->crm->paymentsOfCommitment['pc-card'] = array(array('id' => 'pay-card', 'status' => 'paid', 'amount' => $cobrado));
+        $this->assertSame('pagado', sticpa_pay_claim($this->crm, $ids[2]));
+        $de = array();
+        foreach ($this->crm->writes as $w) {
+            $de[$w['id']][] = $w['data'];
+        }
+        return array($ids, $de);
+    }
+
+    public function test_a_plazos_todo_junto_salda_los_tres_con_un_solo_cobro()
+    {
+        list($ids, $de) = $this->cobroDeTodos('320.00');
+        foreach ($ids as $id) {
+            $this->assertSame('cancelled', $de[$id][0]['status']);
+        }
+        $this->assertSame(array(array('stic_Payments', 'pay-card', 'stic_payments_stic_payment_commitments', array('pc-orig'))), $this->crm->relations);
+        $this->assertStringContainsString('[plazo:p-0:1/3]', implode(' ', array_column($de['pay-card'], 'description')), 'en el sitio del que vencía antes');
+        $this->assertArrayNotHasKey('pc-orig', $de);
+        $cierre = end($de['pc-card'])['description'];
+        foreach ($ids as $id) {
+            $this->assertStringContainsString('[sustituido:' . $id . ']', $cierre);
+        }
+        $this->assertStringNotContainsString('[pago:', $cierre);
+        $this->assertStringNotContainsString('Ojo', $cierre);
+    }
+
+    public function test_a_plazos_todo_junto_si_se_cobro_de_menos_el_resto_se_debe()
+    {
+        // El primero ya se anuló en una vuelta que se cortó: cuenta como cubierto, no deja hueco para el tercero.
+        list($ids, $de) = $this->cobroDeTodos('220.00', array(self::PAGO));
+        $this->assertSame('cancelled', $de[$ids[1]][0]['status']);
+        $this->assertArrayNotHasKey($ids[2], $de);
+        $this->assertStringContainsString('Ojo: se pagaron 220,00 en vez de 320,00', end($de['pc-card'])['description']);
+    }
+
+    public function test_a_plazos_todo_junto_sin_cobrar_se_abandona_entero()
+    {
+        $this->aPlazos();
+        $ids = array(self::PAGO, '00000abc-1111-2222-3333-4444444444c2');
+        $this->crm->commitmentsByDescription['pc-card'] = 'Pago… ' . implode(' ', array_map('sticpa_pay_marker', $ids));
+        $this->crm->commitmentMeta['pc-card'] = array('date_entered' => gmdate('Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS));
+        $this->crm->paymentsOfCommitment['pc-card'] = array(array('id' => 'pay-card', 'status' => 'pending', 'amount' => '200.00'));
+        sticpa_pay_claim($this->crm, self::PAGO);
+        $nota = '';
+        foreach ($this->crm->writes as $w) {
+            $nota = $w['id'] === 'pc-card' ? ($w['data']['description'] ?? $nota) : $nota;
+            $this->assertNotContains($w['id'], $ids, 'lo que se debía sigue pendiente');
+        }
+        $this->assertStringContainsString('[abandonado:' . $ids[1] . ']', $nota);
+        $this->assertStringNotContainsString('[pago:', $nota);
+    }
+
     public function test_a_plazos_se_ofrece_el_que_vence_antes_y_sin_otra_cantidad()
     {
         $this->aPlazos();

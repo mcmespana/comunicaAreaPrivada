@@ -254,6 +254,8 @@ function sticpa_pago_familia(SticpaPagoLector $lector, array $event)
         // El plazo que le toca, el que se ofrece con tarjeta.
         $p['reg'] = $m['id'];
         $p['toca'] = $uno ?: null;
+        $juntos = $uno ? sticpa_pago_juntos($lista, $uno['id']) : array();
+        $p['todo'] = $juntos ? sticpa_pago_suma($juntos) : '';
         $f['sin_partir'] = $f['sin_partir'] || ($max > 0 && count($lista) === 1 && $uno && $uno['importe'] > $max);
         foreach ($lista as $x) {
             $p[$x['estado'] === 'pagado' ? 'pagado' : 'queda'] += $x['importe'];
@@ -284,22 +286,20 @@ function sticpa_pago_familia_esperando(SticpaPagoLector $lector, array $q)
 /** Un botón de tarjeta por persona con algo pendiente. `$regId`: la inscripción de la página. */
 function sticpa_pago_familia_tarjeta_html(array $event, array $personas, $regId, $esperado = '')
 {
-    $botones = '';
+    $botones = $todo = '';
     foreach ($personas as $p) {
         $toca = $p['toca'] ?? null;
         if (!$toca || $p['espera'] || $toca['id'] === $esperado) {
             continue;
         }
-        $botones .= '<form method="post" class="ext-pagar" action="' . esc_url(sticpa_pago_ver_url($event['id'], $regId)) . '"'
-            . sticpa_pago_cargando_js('Abriendo el banco…') . '>'
-            . '<input type="hidden" name="_n" value="' . esc_attr(wp_create_nonce('sticpa_pago_' . $event['id'])) . '">'
-            . '<input type="hidden" name="cobrar" value="' . esc_attr($toca['id']) . '">'
-            . '<input type="hidden" name="quien" value="' . esc_attr($p['reg']) . '">'
-            . '<button type="submit" class="primary-button full-width"><span class="button-spinner" aria-hidden="true"></span><span>Pagar '
-            . esc_html(sticpa_ext_pay_money($toca['importe'])) . ' de ' . esc_html($p['nombre']) . '</span></button></form>';
+        $botones .= sticpa_pago_boton_html($event, $regId, $toca['id'], 'Pagar ' . sticpa_ext_pay_money($toca['importe']) . ' de ' . $p['nombre'], array('quien' => $p['reg']));
+        if ($p['todo'] !== '') {
+            $todo .= sticpa_pago_boton_html($event, $regId, $toca['id'], 'Pagar los ' . sticpa_ext_pay_money($p['todo']) . ' de ' . $p['nombre'], array('quien' => $p['reg'], 'todo' => $p['todo']));
+        }
     }
     return $botones === '' ? '' : '<h2 class="ext-sub">Con tarjeta</h2>'
-        . '<p class="helper-text">Se paga una persona cada vez.</p>' . $botones;
+        . '<p class="helper-text">Se paga una persona cada vez.</p>' . $botones
+        . ($todo === '' ? '' : '<details class="ext-otra"><summary>Pagar de una vez todo lo de una persona</summary>' . $todo . '</details>');
 }
 
 /** El resumen de la familia, para cuándo es cada pago y cómo se paga. */

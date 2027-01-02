@@ -1281,6 +1281,9 @@ function sticpa_ext_page_css()
 .mcm-ext .ext-otra{width:100%}
 .mcm-ext .ext-otra summary{min-height:44px;display:flex;align-items:center;color:var(--form-accent);font-weight:700;cursor:pointer}
 .mcm-ext .ext-otra .ext-como+.ext-como{margin-top:10px}
+.mcm-ext .ext-otra .ext-pagar+.ext-pagar{margin-top:10px}
+.mcm-ext .secondary-button .button-spinner{display:none;width:18px;height:18px;border:2px solid var(--mcm-card-border);border-top-color:var(--form-accent);border-radius:var(--radius-full);animation:crm-spin 0.8s linear infinite}
+.mcm-ext .secondary-button.is-loading .button-spinner{display:inline-block}
 .mcm-ext .ext-hecho .ext-pagos__gracias{color:var(--mcm-success)}
 .mcm-ext .ext-hecho .status-alert{width:100%;margin:0}
 .mcm-ext .ext-pagar .field{margin-bottom:12px}
