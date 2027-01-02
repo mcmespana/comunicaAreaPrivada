@@ -158,7 +158,8 @@ function sticpa_ext_pay_values(array $ctx, $volver)
         'dueno' => $ctx['dueno'],
         'tipo' => $ctx['tipo'],
         'descripcion' => sprintf('Pago con tarjeta de «%s», desde el formulario del evento.%s %s', $ctx['concepto'],
-            $ctx['sustituye'] !== '' ? ' Sustituye al pago ' . $ctx['sustituye'] . '.' : '', $ctx['marca']),
+            !empty($ctx['juntos']) ? ' Sustituye a los pagos ' . implode(', ', $ctx['juntos']) . '.'
+                : ($ctx['sustituye'] !== '' ? ' Sustituye al pago ' . $ctx['sustituye'] . '.' : ''), $ctx['marca']),
         'concepto' => $ctx['concepto'],
         'nombre' => $ctx['paga']['nombre'],
         'apellidos' => $ctx['paga']['apellidos'],

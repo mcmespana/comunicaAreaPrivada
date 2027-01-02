@@ -217,7 +217,7 @@ function sticpa_pago_nombre($objSCP, $regId)
  * fecha. Las mismas reglas que sticpa_registration_payment_state(), que es
  * quien dice cuál toca: de un compromiso ya cerrado solo cuenta lo cobrado.
  *
- * @return array de array(id, estado: pagado|pendiente|domiciliado, importe, fecha).
+ * @return array de array(id, compromiso, estado: pagado|pendiente|domiciliado, importe, fecha).
  */
 function sticpa_pago_lista($objSCP, $regId)
 {
@@ -239,7 +239,7 @@ function sticpa_pago_lista($objSCP, $regId)
             if ($estado === '' || ($cerrado && $estado !== 'pagado') || isset($recobrados[strtolower($id)])) {
                 continue;
             }
-            $lista[] = array('id' => $id, 'estado' => $estado, 'importe' => (float) ($n->amount->value ?? 0),
+            $lista[] = array('id' => $id, 'compromiso' => $pcId, 'estado' => $estado, 'importe' => (float) ($n->amount->value ?? 0),
                 'fecha' => substr((string) ($n->payment_date->value ?? ''), 0, 10));
         }
     }
@@ -247,6 +247,39 @@ function sticpa_pago_lista($objSCP, $regId)
         return array($a['estado'] !== 'pagado', $a['fecha'] === '', $a['fecha']) <=> array($b['estado'] !== 'pagado', $b['fecha'] === '', $b['fecha']);
     });
     return $lista;
+}
+
+/**
+ * Lo que se puede pagar de una vez con el pago que toca: todo lo pendiente de su
+ * compromiso. El cobro del banco es uno y ocupa un solo sitio. Vacío si solo queda ese.
+ */
+function sticpa_pago_juntos(array $lista, $toca)
+{
+    $del = array_column($lista, 'compromiso', 'id')[$toca] ?? '';
+    $quedan = array_values(array_filter($lista, function ($p) use ($del) {
+        return $del !== '' && $p['estado'] === 'pendiente' && $p['compromiso'] === $del;
+    }));
+    return count($quedan) > 1 ? $quedan : array();
+}
+
+/** La suma, como va y viene en el botón. */
+function sticpa_pago_suma(array $pagos)
+{
+    return number_format(array_sum(array_column($pagos, 'importe')), 2, '.', '');
+}
+
+/**
+ * Lo que dice sticpa_ext_pay_context(), pero para pagarlo todo de una vez
+ * (propietario, 02/01/2027: «lo juntas y ya»): con la suma y la marca de cada
+ * pago, que es lo que los salda al cobrarse. null si solo queda uno.
+ */
+function sticpa_pago_todo(array $lista, array $ctx)
+{
+    $quedan = sticpa_pago_juntos($lista, $ctx['sustituye']);
+    $ids = array_column($quedan, 'id');
+    $marcas = array_filter(array_map('sticpa_pay_marker', $ids));
+    return !$ids || count($marcas) !== count($ids) ? null
+        : array('importe' => sticpa_pago_suma($quedan), 'marca' => implode(' ', $marcas), 'juntos' => $ids, 'plazo' => null) + $ctx;
 }
 
 /** La lista en pantalla, con lo que llevas y lo que queda. `$toca`: el pago del botón. */
@@ -297,6 +330,18 @@ function sticpa_pago_cargando_js($texto)
     return ' onsubmit="var b=this.querySelector(\'button[type=submit]\');if(b.disabled)return false;b.disabled=true;b.classList.add(\'is-loading\');b.setAttribute(\'aria-busy\',\'true\');b.lastElementChild.textContent=\'' . esc_attr($texto) . '\'"';
 }
 
+/** Un botón de pagar con tarjeta. `$mas`: `todo` (la suma, si es todo lo pendiente) y `quien` (en familia, de quién es). */
+function sticpa_pago_boton_html(array $event, $regId, $pagoId, $texto, array $mas = array())
+{
+    $ocultos = '';
+    foreach (array('_n' => wp_create_nonce('sticpa_pago_' . $event['id']), 'cobrar' => $pagoId) + $mas as $k => $v) {
+        $ocultos .= '<input type="hidden" name="' . $k . '" value="' . esc_attr($v) . '">';
+    }
+    return '<form method="post" class="ext-pagar" action="' . esc_url(sticpa_pago_ver_url($event['id'], $regId)) . '"' . sticpa_pago_cargando_js('Abriendo el banco…') . '>' . $ocultos
+        . '<button type="submit" class="' . (isset($mas['todo']) ? 'secondary-button' : 'primary-button') . ' full-width"><span class="button-spinner" aria-hidden="true"></span><span>'
+        . esc_html($texto) . '</span></button></form>';
+}
+
 /** La pantalla con los pagos de una inscripción. `$aviso`: lo que ha pasado al intentar ir al banco. */
 function sticpa_pago_ver_html($objSCP, array $event, $regId, array $q = array(), $aviso = '')
 {
@@ -344,15 +389,14 @@ function sticpa_pago_ver_html($objSCP, array $event, $regId, array $q = array(),
             $html .= $p('<b>¡Ya estás apuntado!</b> Solo falta el primer pago.', 'helper-text ext-pagos__gracias');
         }
         $toca = $estado === 'pendiente' ? $ctx['sustituye'] : '';
-        $html .= sticpa_pago_lista_html(sticpa_pago_lista($objSCP, $regId), $esperando ? '' : $toca);
+        $lista = sticpa_pago_lista($objSCP, $regId);
+        $html .= sticpa_pago_lista_html($lista, $esperando ? '' : $toca);
         if ($esperando) {
             $html .= $p('<b>Gracias.</b> Estamos esperando a que el banco lo confirme. Esta página se actualiza sola; no vuelvas a pagar.');
         } elseif ($estado === 'pendiente') {
-            $html .= '<form method="post" class="ext-pagar" action="' . esc_url(sticpa_pago_ver_url($event['id'], $regId)) . '"'
-                . sticpa_pago_cargando_js('Abriendo el banco…') . '>'
-                . '<input type="hidden" name="_n" value="' . esc_attr(wp_create_nonce('sticpa_pago_' . $event['id'])) . '">'
-                . '<input type="hidden" name="cobrar" value="' . esc_attr($ctx['sustituye']) . '">'
-                . '<button type="submit" class="primary-button full-width"><span class="button-spinner" aria-hidden="true"></span><span>Pagar ' . esc_html(sticpa_ext_pay_money($ctx['importe'])) . ' con tarjeta</span></button></form>'
+            $todo = sticpa_pago_todo($lista, $ctx);
+            $html .= sticpa_pago_boton_html($event, $regId, $ctx['sustituye'], 'Pagar ' . sticpa_ext_pay_money($ctx['importe']) . ' con tarjeta')
+                . ($todo ? sticpa_pago_boton_html($event, $regId, $ctx['sustituye'], 'Pagar los ' . sticpa_ext_pay_money($todo['importe']) . ' de una vez', array('todo' => $todo['importe'])) : '')
                 . $p('¿Has hecho una transferencia? Tarda unos días en salir aquí: no lo pagues otra vez.')
                 . sticpa_pago_otra_html($objSCP, $q);
         } elseif ($estado === 'sin_datos') {
@@ -440,8 +484,9 @@ function sticpa_pago_salto_html(array $salto)
  *
  * `$quien`: en familia se puede pagar lo de cualquiera de los suyos, y de nadie
  * más; `$lee` trae sus datos. La vuelta del banco es siempre a la misma página.
+ * `$total`: lo que ponía el botón de pagarlo todo, o '' si es solo el pago que toca.
  */
-function sticpa_pago_cobra($objSCP, array $event, $regId, $pagoId, $quien = '', $lee = null)
+function sticpa_pago_cobra($objSCP, array $event, $regId, $pagoId, $quien = '', $lee = null, $total = '')
 {
     $suya = $regId;
     $suyo = $objSCP;
@@ -462,7 +507,11 @@ function sticpa_pago_cobra($objSCP, array $event, $regId, $pagoId, $quien = '', 
         return sticpa_pago_ver_html($objSCP, $event, $regId, array(), $ctx && $ctx['estado'] === 'sin_datos'
             ? 'Faltan datos para cobrar este pago con tarjeta. Hacedlo por transferencia.' : '');
     }
-    $salto = sticpa_pago_pasarela($ctx, sticpa_pago_ver_url($event['id'], $regId));
+    $todo = $total !== '' ? sticpa_pago_todo(sticpa_pago_lista($suyo, $suya), $ctx) : null;
+    if ($total !== '' && (!$todo || $todo['importe'] !== $total)) {
+        return sticpa_pago_ver_html($objSCP, $event, $regId, array(), 'Lo que queda por pagar ha cambiado. Míralo antes de seguir.');
+    }
+    $salto = sticpa_pago_pasarela($todo ?: $ctx, sticpa_pago_ver_url($event['id'], $regId));
     if ($salto) {
         return sticpa_pago_salto_html($salto);
     }
@@ -568,7 +617,7 @@ function sticpa_pago_route()
                 sticpa_pago_gasta(1);
             }
             $leido = $lector($ver);
-            $html = $post ? sticpa_pago_cobra($leido, $event, $ver, (string) ($in['cobrar'] ?? ''), preg_replace('/[^0-9a-zA-Z\-]/', '', (string) ($in['quien'] ?? '')), $lector)
+            $html = $post ? sticpa_pago_cobra($leido, $event, $ver, (string) ($in['cobrar'] ?? ''), preg_replace('/[^0-9a-zA-Z\-]/', '', (string) ($in['quien'] ?? '')), $lector, (string) ($in['todo'] ?? ''))
                 : sticpa_pago_ver_html($leido, $event, $ver, wp_unslash($_GET));
         } elseif (!$post && preg_match('/^[0-9a-f\-]{36}$/i', (string) ($_GET['c'] ?? ''))) {
             // El enlace personal del correo.
