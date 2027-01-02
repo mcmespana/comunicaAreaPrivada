@@ -1178,10 +1178,18 @@ desde el área, la app o el enlace público.
   marca `[plazo:…]`, el plazo se anula y se cierra el compromiso de la tarjeta (`sticpa_pay_substitute_instalment()`). La misma regla está en
   el middleware (`settleInstalment`, `src/app/card-claim.ts`): si cambia una, cambia la otra.
 - Se ofrece el plazo que vence antes. En un plazo no sale «Pagar otra cantidad».
-- **`/pagar-inscripcion/?e=<evento>`** (`inc/stic-pago-enlace.php`): un enlace igual para todos, para el correo del evento. Se escribe el DNI y el
-  enlace firmado llega al correo de la inscripción (al del familiar, si lo hay). La pantalla no dice si el DNI existe. Vale para cualquier
-  evento, aunque no esté abierto a gente de fuera. Sin compromiso de pago, o en lista de espera, no cobra.
+- **Un pago anulado no se debe** (`sticpa_pay_is_cancelled()`): el plazo pagado con tarjeta se queda anulado en su compromiso, y antes salía como
+  «devuelto» y se podía pagar otra vez. Espejo: `isCancelled` del middleware.
+- **`/pagar-inscripcion/?e=<evento>`** (`inc/stic-pago-enlace.php`): un enlace igual para todos, para el correo y la página del evento. Con el DNI
+  salen los pagos de esa inscripción y el botón del que toca. Vale para cualquier evento, aunque no esté abierto a gente de fuera. Sin compromiso
+  de pago, o en lista de espera, no cobra.
+  - **No pasa por el correo** (decisión del propietario, 02/01/2027). De la persona solo sale el nombre y la inicial; un tope por IP frena a quien
+    prueba DNI (el que no está gasta tres de treinta por hora); la dirección `ver=` caduca en un día.
+  - El formulario de tarjeta del CRM lleva nombre, correo y documento de quien paga: aquí se lo manda el servidor y al navegador solo le llega el
+    salto firmado al banco (`sticpa_pago_pasarela()`). Si el CRM contesta otra cosa, el enlace de siempre va al correo de la inscripción.
+- **«Pagos pendientes»** en la lista de Eventos del área (`sticpa_events_pay_level()`): discreto, y arriba desde seis días antes del cierre de la
+  inscripción. En la página pública está en `comunicaFormularios:actividades.php` (`eventosPagos()`).
 - **Familias**: cada persona tiene su compromiso, así que con tarjeta se paga una a una. Un cobro del banco no se reparte entre varios.
 - El formulario avanzado del CRM, con «Tarjeta», cobra el total de golpe: en un evento a plazos esa opción se esconde.
-- ⚠️ Sin probar con un cobro real: que el CRM mueva el pago de un compromiso al otro. Si no lo hace, el cobro no se pierde: la marca sigue viva y
+- ⚠️ Sin probar con un cobro real: que el salto al banco se reconozca (`sticpa_pago_lee_salto()`) y que el CRM mueva el pago de un compromiso al otro. Si no lo hace, el cobro no se pierde: la marca sigue viva y
   se reintenta cada noche.

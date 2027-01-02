@@ -60,16 +60,26 @@ function sticpa_pay_marker($paymentId)
 /**
  * ¿Se puede pagar con tarjeta este pago? Si está pendiente (y no es una
  * domiciliación, que la cobra la remesa) o si no se pudo cobrar (rechazado,
- * devuelto). Lo cobrado y lo que va a remesa, no.
+ * devuelto). Lo cobrado, lo que va a remesa y lo ANULADO, no: un plazo que ya se
+ * pagó con tarjeta se queda anulado en su compromiso, y ofrecerlo cobraría dos veces.
  */
 function sticpa_pay_is_payable($status, $method)
 {
     $status = strtolower(trim((string) $status));
+    if (sticpa_pay_is_cancelled($status)) {
+        return false;
+    }
     $tone = function_exists('sticpa_record_status_tone') ? sticpa_record_status_tone($status) : '';
     if ($tone === 'danger') {
         return true;
     }
     return $status === 'pending' && strtolower(trim((string) $method)) !== 'direct_debit';
+}
+
+/** ¿Está anulado? Su tono es el de un fallo (`danger`), pero no se debe. */
+function sticpa_pay_is_cancelled($status)
+{
+    return (bool) preg_match('/cancel|anulad/i', (string) $status);
 }
 
 /** Campos que se leen de un pago para pagarlo. */
@@ -549,7 +559,7 @@ function sticpa_registration_payment_state($objSCP, $regId, $precio, $reclamar =
             $tone = sticpa_record_status_tone($status);
             if ($status === 'paid') {
                 $estado = 'pagado';
-            } elseif ($cerrado) {
+            } elseif ($cerrado || sticpa_pay_is_cancelled($status)) {
                 continue;
             } elseif ($tone === 'danger') {
                 $estado = 'devuelto';
@@ -709,7 +719,7 @@ function sticpa_pay_wait_reload_html($esperando, $estado, $intento)
  *
  * @param array $v ok, ko, dueno, tipo, descripcion, concepto, nombre, apellidos, correo, doc, para (a quién es, si paga otro), importe.
  */
-function sticpa_card_form_fields(array $v)
+function sticpa_card_form_values(array $v)
 {
     $campos = array(
         'campaign_id' => sticpa_card_campaign_id(),
@@ -735,15 +745,20 @@ function sticpa_card_form_fields(array $v)
     if ($v['concepto'] !== '') {
         $campos['stic_Payment_Commitments___banking_concept'] = $v['concepto'];
     }
-    $campos += array(
+    return $campos + array(
         'Contacts___first_name' => $v['nombre'],
         'Contacts___last_name' => $v['apellidos'],
         'Contacts___email1' => $v['correo'],
         'Contacts___stic_identification_number_c' => $v['doc'],
         'stic_Payment_Commitments___amount' => $v['importe'],
     );
+}
+
+/** Los mismos campos, ya como `<input type="hidden">`. */
+function sticpa_card_form_fields(array $v)
+{
     $html = '';
-    foreach ($campos as $nombre => $valor) {
+    foreach (sticpa_card_form_values($v) as $nombre => $valor) {
         $html .= '<input type="hidden" id="' . esc_attr($nombre) . '" name="' . esc_attr($nombre) . '" value="' . esc_attr((string) $valor) . '" />';
     }
     return $html;

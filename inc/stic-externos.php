@@ -1245,6 +1245,21 @@ function sticpa_ext_page_css()
 .mcm-ext .ext-hecho .primary-button{margin-top:8px}
 .mcm-ext .ext-hecho .ext-pagar{width:100%}
 .mcm-ext .ext-pagar .primary-button{width:100%}
+.mcm-ext .ext-pagos__quien{display:grid;gap:2px;margin:0;font-size:1.05rem;color:var(--mcm-heading)}
+.mcm-ext .ext-pagos__quien span{font-size:.88rem;color:var(--mcm-helper)}
+.mcm-ext .ext-pagos__resumen{margin:4px 0 0;font-size:1.05rem;line-height:1.4;color:var(--mcm-label)}
+.mcm-ext .ext-pagos{width:100%;margin:0;padding:0;list-style:none}
+.mcm-ext .ext-pagos__fila{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;margin:0;border-top:1px solid var(--mcm-card-border);color:var(--mcm-label)}
+.mcm-ext .ext-pagos__fila b{font-variant-numeric:tabular-nums}
+.mcm-ext .ext-pagos__punto{display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--mcm-card-border);border-radius:var(--radius-full)}
+.mcm-ext .ext-pagos__punto .evento-icono{width:14px;height:14px}
+.mcm-ext .ext-pagos__fila.is-pagado{color:var(--mcm-helper)}
+.mcm-ext .ext-pagos__fila.is-pagado .ext-pagos__punto{border-color:transparent;background:var(--mcm-success-bg);color:var(--mcm-success)}
+.mcm-ext .ext-pagos__fila.is-toca{color:var(--mcm-heading);font-weight:700}
+.mcm-ext .ext-pagos__fila.is-toca .ext-pagos__punto{border-color:var(--form-accent)}
+.mcm-ext .ext-hecho .ext-pagos__gracias{color:var(--mcm-success)}
+.mcm-ext .ext-hecho .status-alert{width:100%;margin:0}
+.mcm-ext .ext-pagar .field{margin-bottom:12px}
 .mcm-ext .ext-hecho a:not(.primary-button){color:var(--form-accent);font-weight:700}
 .mcm-ext .ext-cta{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));justify-content:center;border-top:1px solid var(--mcm-card-border);background:var(--mcm-card-bg);transition:transform .22s cubic-bezier(.23,1,.32,1)}
 @media (max-width:1023px){.mcm-ext .ext-grid--hecho .ext-form-col{order:-1}}

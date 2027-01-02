@@ -16,6 +16,28 @@ if (!function_exists('wp_mail')) {
     }
 }
 
+if (!function_exists('is_wp_error')) {
+    function is_wp_error($r)
+    {
+        return $r === false;
+    }
+}
+if (!function_exists('wp_remote_post')) {
+    function wp_remote_post($url, $args = array())
+    {
+        $GLOBALS['__stic_posts'][] = compact('url', 'args');
+        return $GLOBALS['__stic_post_answer'] ?? false;
+    }
+    function wp_remote_retrieve_response_code($r)
+    {
+        return $r['code'];
+    }
+    function wp_remote_retrieve_body($r)
+    {
+        return $r['body'];
+    }
+}
+
 /**
  * PAGAR DESDE EL ENLACE PÚBLICO (inc/stic-externos-pago.php). Lo que no se puede
  * aflojar: el enlace va firmado para una inscripción de un evento, paga la
@@ -42,12 +64,15 @@ class FakePagoCrm
     {
         switch ($p['link_field_name']) {
             case 'stic_registrations_contacts':
-                return array($this->entry(array('id' => $this->person['id'])));
+                return array($this->entry($this->person));
             case 'stic_payment_commitments_stic_registrations':
                 return $p['module_name'] === 'stic_Registrations'
                     ? array_map(function ($c) { return $this->entry(array('id' => $c['id'], 'end_date' => '')); }, $this->commitments) : array();
             case 'stic_payments_stic_payment_commitments':
                 foreach ($this->commitments as $c) {
+                    if ($c['id'] === $p['module_id'] && isset($c['plazos'])) {
+                        return array_map(function ($x) { return $this->entry($x + array('payment_method' => 'transfer_received')); }, $c['plazos']);
+                    }
                     if ($c['id'] === $p['module_id']) {
                         return array($this->entry(array('id' => str_replace('aa', 'bb', $c['id']), 'status' => $c['status'], 'payment_method' => $c['method'], 'amount' => '25.000000')));
                     }
@@ -219,10 +244,92 @@ class ExternosPagoTest extends TestCase
         $this->assertSame('Plazo 2 de 3: 100 €, hasta el', substr(sticpa_ext_pay_que(array('importe' => '100.00', 'plazo' => array('n' => 2, 'de' => 3), 'fecha' => '2027-04-30')), 0, 31));
     }
 
-    public function test_pedir_el_enlace_no_dice_si_el_dni_existe(): void
+    /** Ana, con el primer plazo de 320 € pagado. */
+    private function aPlazos()
     {
-        $h = sticpa_pago_form_html($this->camino(), true);
-        $this->assertStringContainsString('Si esa inscripción tiene algo pendiente', $h);
+        $crm = new FakePagoCrm();
+        $crm->commitments = array(array('id' => '00000abc-1111-2222-3333-4444444444aa', 'plazos' => array(
+            array('id' => '00000abc-1111-2222-3333-4444444444b3', 'status' => 'pending', 'amount' => '120.000000', 'payment_date' => '2027-06-30'),
+            array('id' => '00000abc-1111-2222-3333-4444444444b1', 'status' => 'paid', 'amount' => '100.000000', 'payment_date' => '2027-01-20'),
+            array('id' => '00000abc-1111-2222-3333-4444444444b2', 'status' => 'pending', 'amount' => '100.000000', 'payment_date' => '2027-04-30'),
+            array('id' => '00000abc-1111-2222-3333-4444444444b0', 'status' => 'cancelled', 'amount' => '100.000000', 'payment_date' => '2027-01-31'),
+        )));
+        return $crm;
+    }
+
+    public function test_con_el_dni_se_ve_lo_pagado_y_lo_que_queda_y_nada_mas_de_la_persona(): void
+    {
+        $h = sticpa_pago_ver_html($this->aPlazos(), $this->camino(), self::REG);
+        $this->assertStringContainsString('<b>Ana R.</b>', $h);
+        $this->assertStringContainsString('<b>220 €</b> de 320 €', $h);
+        $this->assertSame(3, substr_count($h, 'ext-pagos__fila'), 'lo anulado no sale');
+        $this->assertSame(1, substr_count($h, 'is-pagado'));
+        $this->assertStringContainsString('Pagar 100 € con tarjeta', $h, 'toca el de abril, no el de junio');
+        $this->assertStringContainsString('persona a persona', $h);
+        foreach (array('Ruiz', 'ana@example.org', '12345678Z', 'Contacts___') as $dato) {
+            $this->assertStringNotContainsString($dato, $h);
+        }
+    }
+
+    public function test_el_enlace_de_ver_caduca_y_no_vale_para_pagar_con_los_datos_en_pantalla(): void
+    {
+        parse_str((string) parse_url(sticpa_pago_ver_url(self::EV, self::REG), PHP_URL_QUERY), $q);
+        $this->assertSame(self::REG, sticpa_pago_ver_reg(self::EV, $q['ver']));
+        $this->assertSame('', sticpa_pago_ver_reg(self::EV, $q['ver'], time() + 2 * 86400));
+        $this->assertSame('', sticpa_pago_ver_reg('00000abc-1111-2222-3333-444444444448', $q['ver']));
+        $this->assertSame('', sticpa_ext_pay_reg(self::EV, $q['ver']));
+        $trozos = explode('.', $q['ver']);
+        $this->assertSame('', sticpa_ext_pay_reg(self::EV, $trozos[0] . '.' . $trozos[2]));
+        $this->assertSame('', sticpa_pago_ver_reg(self::EV, $trozos[0] . '.' . ($trozos[1] + 9) . '.' . $trozos[2]));
+    }
+
+    public function test_al_banco_se_salta_sin_que_los_datos_pasen_por_la_pagina(): void
+    {
+        $GLOBALS['__stic_posts'] = array();
+        $GLOBALS['__stic_post_answer'] = array('code' => 200, 'body' => '<html><body onload="document.f.submit()"><form name="f" action="https://sis.redsys.es/sis/realizarPago" method="post">'
+            . '<input type="hidden" name="Ds_SignatureVersion" value="HMAC_SHA256_V1"/><input type="hidden" name="Ds_MerchantParameters" value="' . base64_encode('{"DS_MERCHANT_AMOUNT":"10000"}') . '"/>'
+            . '<input type="hidden" name="Ds_Signature" value="abc="/><input type="hidden" name="otro" value="ana@example.org"/></form></body></html>');
+        $h = sticpa_pago_cobra($this->aPlazos(), $this->camino(), self::REG, '00000abc-1111-2222-3333-4444444444b2');
+        $this->assertStringContainsString('action="https://sis.redsys.es/sis/realizarPago"', $h);
+        $this->assertSame(3, substr_count($h, 'name="Ds_'));
+        $this->assertStringNotContainsString('ana@example.org', $h);
+        $this->assertCount(1, $GLOBALS['__stic_posts']);
+        $b = $GLOBALS['__stic_posts'][0]['args']['body'];
+        $this->assertSame('100.00', $b['stic_Payment_Commitments___amount']);
+        $this->assertStringContainsString('ver=', $b['redirect_ko_url'], 'al cancelar no se vuelve a la pantalla con los datos');
+        $this->assertStringNotContainsString('pagar=', $b['redirect_ko_url']);
+    }
+
+    public function test_si_el_crm_contesta_otra_cosa_el_enlace_va_al_correo(): void
+    {
+        foreach (array('<p>error</p>', '<form action="https://malo.example/redsys.es/"><input name="Ds_Signature" value="a"><input name="Ds_MerchantParameters" value="b"></form>',
+            '<form action="https://sis.redsys.es/x"><input name="Ds_Signature" value="a"><input name="Ds_MerchantParameters" value="' . base64_encode('{"T":"ana@example.org"}') . '"></form>') as $cuerpo) {
+            $this->assertNull(sticpa_pago_lee_salto($cuerpo, array('correo' => 'ana@example.org', 'doc' => '12345678Z')));
+        }
+        $GLOBALS['__stic_post_answer'] = false;
+        $GLOBALS['__stic_mails'] = array();
+        $h = sticpa_pago_cobra($this->aPlazos(), $this->camino(), self::REG, '00000abc-1111-2222-3333-4444444444b2');
+        $this->assertStringContainsString('mandado un enlace', $h);
+        $this->assertCount(1, $GLOBALS['__stic_mails']);
+        $this->assertSame('ana@example.org', $GLOBALS['__stic_mails'][0]['to']);
+    }
+
+    public function test_un_plazo_ya_pagado_en_otra_pestana_no_se_cobra_otra_vez(): void
+    {
+        $GLOBALS['__stic_posts'] = array();
+        sticpa_pago_cobra($this->aPlazos(), $this->camino(), self::REG, '00000abc-1111-2222-3333-4444444444b1');
+        $this->assertSame(array(), $GLOBALS['__stic_posts']);
+    }
+
+    public function test_los_dni_que_no_estan_gastan_antes_los_intentos(): void
+    {
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+        for ($i = 0; $i < 10; $i++) {
+            $this->assertTrue(sticpa_pago_puede());
+            sticpa_pago_gasta(3);
+        }
+        $this->assertFalse(sticpa_pago_puede());
+        unset($_SERVER['REMOTE_ADDR']);
     }
 
     public function test_quien_ya_estaba_paga_desde_su_correo_y_no_en_pantalla(): void
