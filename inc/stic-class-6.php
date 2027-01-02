@@ -26,6 +26,13 @@ class SugarRestApiCall
     public $lastError = '';
 
     /**
+     * ¿Ha dejado el CRM sin contestar alguna llamada de esta petición (red, timeout o
+     * una página de error en vez de JSON)? No se apaga: quien no encuentra algo lo mira
+     * para decir «prueba en unos minutos» y no «no existe».
+     */
+    public static $sinRespuesta = false;
+
+    /**
      * Contadores de la petición HTTP en curso (no de la instancia): cuántas
      * llamadas al CRM se han hecho y cuánto han costado. Los leen el panel
      * `?pl_diag=1`, el aviso de petición lenta del `error_log` y la cabecera
@@ -347,12 +354,16 @@ class SugarRestApiCall
             // siguiente llamada (ver closeCurlHandle).
             $this->closeCurlHandle();
             $this->lastError = 'red: ' . $curlError;
+            self::$sinRespuesta = true;
             self::noteCall($method, $parameters, $startedAt, $this->lastError);
             error_log('[sticpa] Llamada al CRM fallida (' . $method . '): ' . $curlError);
             return null;
         }
 
         $response = json_decode($result);
+        if ($response === null && trim($result) !== 'null') {
+            self::$sinRespuesta = true;
+        }
         $error = self::errorFrom($response);
         self::noteCall($method, $parameters, $startedAt, $error);
 

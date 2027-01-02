@@ -587,6 +587,7 @@ function sticpa_pago_route()
     };
     $leido = null;
     $html = '';
+    $reintenta = false;
     $codigo = $event ? 200 : 404;
     if ($event && isset($_GET['pagar'])) {
         $regId = sticpa_ext_pay_reg($event['id'], (string) wp_unslash($_GET['pagar']));
@@ -627,7 +628,7 @@ function sticpa_pago_route()
             } else {
                 $leido = sticpa_pago_lee($event['id'], array('contacto' => $c));
                 $regId = $leido ? (string) $leido->dato('inscripcion') : sticpa_pago_de_persona(SugarRestApiCall::getObjSCP(), $event, $c);
-                sticpa_pago_gasta($regId === '' ? 3 : 1);
+                sticpa_pago_gasta($regId === '' && !SugarRestApiCall::$sinRespuesta ? 3 : 1);
                 if ($regId === '') {
                     $leido = null;
                     $html = sticpa_pago_form_html($event, 'No encontramos tu inscripción con este enlace. Prueba con tu DNI.');
@@ -646,7 +647,9 @@ function sticpa_pago_route()
             $regId = $leido ? (string) $leido->dato('inscripcion')
                 : ($leido === false ? '' : sticpa_pago_busca(SugarRestApiCall::getObjSCP(), $event, (string) $in['doc']));
             $intento = $recien ? max(0, (int) ($in['intento'] ?? 0)) : 99;
-            sticpa_pago_gasta($regId === '' && $intento >= 4 ? 3 : 1);
+            sticpa_pago_gasta($regId === '' && $intento >= 4 && !SugarRestApiCall::$sinRespuesta ? 3 : 1);
+            // Recién apuntado, la página ya vuelve a probar sola.
+            $reintenta = $regId === '' && $intento < 4;
             if ($regId !== '') {
                 // Con dirección propia: recargar no vuelve a mandar el DNI.
                 $suya = sticpa_pago_ver_url($event['id'], $regId) . ($recien ? '&recien=1' : '');
@@ -664,6 +667,10 @@ function sticpa_pago_route()
         } else {
             $html = sticpa_pago_form_html($event, isset($_GET['ver']) ? 'Ha pasado un rato. Escribe otra vez el DNI.' : '');
         }
+    }
+    // Leído por la API y a medias: ni «cerrada», ni «no encontramos tu inscripción», ni unos pagos incompletos.
+    if (SugarRestApiCall::$sinRespuesta && !$reintenta && !($leido instanceof SticpaPagoLector)) {
+        sticpa_ext_caido(($_GET['vuelta'] ?? '') === 'ok');
     }
     status_header($codigo);
     header('Content-Type: text/html; charset=utf-8');

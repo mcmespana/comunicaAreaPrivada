@@ -1183,6 +1183,8 @@ desde el área, la app o el enlace público. Solo en el enlace público se puede
 - Se ofrece el plazo que vence antes. En un plazo no sale «Pagar otra cantidad».
 - **Un pago anulado no se debe** (`sticpa_pay_is_cancelled()`): el plazo pagado con tarjeta se queda anulado en su compromiso, y antes salía como
   «devuelto» y se podía pagar otra vez. Espejo: `isCancelled` del middleware.
+- **Si el CRM no contesta**, `/inscripcion-ext/` y `/pagar-inscripcion/` dicen «Ahora mismo no podemos consultarlo» con un 503
+  (`sticpa_ext_caido()`, por `SugarRestApiCall::$sinRespuesta`), nunca que la inscripción está cerrada o que no existe.
 - **`/pagar-inscripcion/?e=<evento>`** (`inc/stic-pago-enlace.php`): un enlace igual para todos, para el correo y la página del evento. Con el DNI
   salen los pagos de esa inscripción y el botón del que toca. Vale para cualquier evento, aunque no esté abierto a gente de fuera. Sin compromiso
   de pago, o en lista de espera, no cobra.

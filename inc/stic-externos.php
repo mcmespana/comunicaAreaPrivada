@@ -777,6 +777,9 @@ function sticpa_ext_route()
     $eventId = isset($_GET['e']) ? preg_replace('/[^0-9a-fA-F\-]/', '', (string) $_GET['e']) : '';
     $objSCP = SugarRestApiCall::getObjSCP();
     $event = $objSCP ? sticpa_ext_event($objSCP, $eventId, $today) : null;
+    if (!$event && SugarRestApiCall::$sinRespuesta) {
+        sticpa_ext_caido();
+    }
     // Con un formulario completo publicado desde Comunica Tools, se piden más cosas.
     $cfg = $event ? sticpa_fev_config($event, $today) : null;
     // El enlace para pagar después (inc/stic-externos-pago.php): vale aunque la inscripción ya esté cerrada.
@@ -785,9 +788,13 @@ function sticpa_ext_route()
         $samuel = sticpa_samuel_es($cfg);
         $boton = $samuel ? 's-boton' : 'primary-button full-width';
         $vuelta = isset($_GET['vuelta']) && in_array($_GET['vuelta'], array('ok', 'ko'), true) ? $_GET['vuelta'] : '';
+        $ctx = $regId === '' ? null : sticpa_ext_pay_context($objSCP, $event, $regId);
+        if (!$ctx && SugarRestApiCall::$sinRespuesta) {
+            sticpa_ext_caido($vuelta === 'ok');
+        }
         $pagar = $regId === ''
             ? '<p class="helper-text">Este enlace de pago no vale. Ábrelo desde el correo, entero.</p>'
-            : sticpa_ext_pay_html(sticpa_ext_pay_context($objSCP, $event, $regId), $event, $regId, $vuelta, $boton, (string) ($_GET['pago'] ?? ''));
+            : sticpa_ext_pay_html($ctx, $event, $regId, $vuelta, $boton, (string) ($_GET['pago'] ?? ''));
         status_header($regId === '' ? 404 : 200);
         header('Content-Type: text/html; charset=utf-8');
         $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => true, 'inside' => false,
@@ -900,6 +907,16 @@ function sticpa_ext_route()
     exit;
 }
 
+/** El CRM no contesta: se dice eso, con un 503, y no que la inscripción está cerrada. */
+function sticpa_ext_caido($pagado = false)
+{
+    status_header(503);
+    header('Retry-After: 120');
+    header('Content-Type: text/html; charset=utf-8');
+    echo sticpa_ext_page_html(null, array('caido' => true, 'pagado' => $pagado));
+    exit;
+}
+
 /** Iconos de la información del evento: los mismos trazos que la página pública (`actividades.php`). */
 function sticpa_ext_icon($name)
 {
@@ -936,7 +953,7 @@ function sticpa_ext_page_html($event, array $state)
 {
     $view = $event ? sticpa_ext_event_view($event) : null;
     $css = home_url('/crm_comunica_estilos.css') . '?ver=' . rawurlencode(defined('STICPA_VERSION') ? (string) STICPA_VERSION : '20261220');
-    $title = $view ? 'Inscripción · ' . $view['titulo'] : 'Inscripción cerrada';
+    $title = $view ? 'Inscripción · ' . $view['titulo'] : (!empty($state['caido']) ? 'Prueba en unos minutos' : 'Inscripción cerrada');
 
     $head = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
@@ -959,6 +976,13 @@ function sticpa_ext_page_html($event, array $state)
         . '<body class="mcm-evento-body"><div class="mcm-evento mcm-ext">';
     $foot = '</div></body></html>';
 
+    if (!$view && !empty($state['caido'])) {
+        return $head . '<div class="evento-vacio"><span class="evento-capsula"><span class="evento-capsula__punto"></span>Comunica</span>'
+            . '<h1>Ahora mismo no podemos consultarlo</h1>'
+            . '<p>Es un problema nuestro, no de tu enlace. Prueba otra vez en unos minutos.</p>'
+            . (!empty($state['pagado']) ? '<p>Si acabas de pagar, no vuelvas a hacerlo: lo verás aquí cuando se arregle.</p>' : '')
+            . '</div>' . $foot;
+    }
     if (!$view) {
         return $head . '<div class="evento-vacio"><span class="evento-capsula"><span class="evento-capsula__punto"></span>Comunica</span>'
             . '<h1>Esta inscripción no está abierta</h1>'
