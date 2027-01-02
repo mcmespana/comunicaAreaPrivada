@@ -370,4 +370,25 @@ class ExternosTest extends TestCase
         $html = sticpa_ext_page_html($this->event, array('values' => array('p_first' => 'A'), 'errors' => array('privacy' => 'x'), 'msg' => '', 'done' => false));
         $this->assertStringNotContainsString('id="privacy" name="privacy" value="1" checked', $html);
     }
+
+    /** 02/01/2027: con el CRM caído, la página decía «Inscripción cerrada». */
+    public function test_con_el_crm_caido_no_dice_que_esta_cerrada(): void
+    {
+        $crm = (new ReflectionClass('SugarRestApiCall'))->newInstanceWithoutConstructor();
+        SugarRestApiCall::$sinRespuesta = false;
+        $log = ini_set('error_log', '/dev/null');
+        try {
+            $this->assertNull($crm->call('get_entry', array(), 'http://127.0.0.1:1/'));
+            $this->assertTrue(SugarRestApiCall::$sinRespuesta);
+        } finally {
+            SugarRestApiCall::$sinRespuesta = false;
+            ini_set('error_log', (string) $log);
+        }
+        $caido = sticpa_ext_page_html(null, array('caido' => true, 'pagado' => true));
+        $this->assertStringContainsString('Prueba otra vez en unos minutos', $caido);
+        $this->assertStringContainsString('no vuelvas a hacerlo', $caido);
+        $this->assertStringNotContainsString('cerrada', $caido);
+        $this->assertStringNotContainsString('no está abierta', $caido);
+        $this->assertStringContainsString('no está abierta', sticpa_ext_page_html(null, array()));
+    }
 }
