@@ -271,6 +271,31 @@ class ExternosPagoTest extends TestCase
         }
     }
 
+    /** Recién apuntado, el CRM tiene un solo pago con todo: hasta que Comunica Tools lo parte no se cobra, ni desde otra pestaña. */
+    public function test_recien_apuntado_no_se_ofrece_el_total_de_golpe(): void
+    {
+        $crm = $this->aPlazos();
+        $todos = $crm->commitments;
+        $camino = array('id' => '00000c78-f748-7c25-a121-6b34e17819fc') + $this->camino();
+        $pago = array('id' => '00000abc-1111-2222-3333-4444444444b1', 'status' => 'pending', 'amount' => '320.00', 'payment_date' => '2027-01-02');
+        $crm->commitments[0]['plazos'] = array($pago);
+        foreach (array(sticpa_pago_ver_html($crm, $camino, self::REG, array('recien' => '1')), sticpa_pago_cobra($crm, $camino, self::REG, $pago['id'])) as $h) {
+            $this->assertStringContainsString('Estamos preparando tus pagos', $h);
+            $this->assertStringNotContainsString('<button', $h);
+            $this->assertStringNotContainsString('320', $h);
+        }
+        $this->assertStringNotContainsString('<script', sticpa_pago_ver_html($crm, $camino, self::REG, array('recien' => '1', 'intento' => '20')), 'no se queda mirando para siempre');
+
+        $crm->commitments = $todos;
+        $h = sticpa_pago_ver_html($crm, $camino, self::REG, array('recien' => '1'));
+        $this->assertStringContainsString('¡Ya estás apuntado!', $h);
+        $this->assertStringContainsString('Pagar 100 €', $h);
+        $this->assertStringNotContainsString('Sois varios', $h);
+        // En los demás eventos, un pago único se cobra entero.
+        $crm->commitments[0]['plazos'] = array($pago);
+        $this->assertStringContainsString('Pagar 320 €', sticpa_pago_ver_html($crm, $this->camino(), self::REG));
+    }
+
     public function test_el_enlace_de_ver_caduca_y_no_vale_para_pagar_con_los_datos_en_pantalla(): void
     {
         parse_str((string) parse_url(sticpa_pago_ver_url(self::EV, self::REG), PHP_URL_QUERY), $q);

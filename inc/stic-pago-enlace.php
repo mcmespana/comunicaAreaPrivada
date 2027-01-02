@@ -49,6 +49,65 @@ function sticpa_pago_hay($ctx)
     return $ctx && $ctx['estado'] === 'pendiente' && is_email($ctx['aviso']);
 }
 
+/* ---- Los plazos y la lista de espera los pone Comunica Tools ---- */
+
+/**
+ * Cuánto es como mucho cada plazo de un evento que se paga a plazos, o 0. Aquí
+ * nunca se ofrece más que eso de golpe. Tiene que decir lo mismo que los
+ * ajustes del evento en Comunica Tools, que es quien parte el pago.
+ */
+function sticpa_pago_por_plazo($eventId)
+{
+    $todos = (array) apply_filters('sticpa_pago_por_plazo', array(
+        '0000072f-d839-f2ac-0cc9-6b34e1ffd4b4' => 100, // Camino 2027, jóvenes
+        '00000c78-f748-7c25-a121-6b34e17819fc' => 100, // Camino 2027, laicos y familias
+    ));
+    return (float) ($todos[strtolower((string) $eventId)] ?? 0);
+}
+
+/**
+ * ¿Falta que Comunica Tools mire esta inscripción? Un solo pago con todo el
+ * importe en un evento a plazos es una recién hecha: aún no se ha partido ni se
+ * sabe si va a la lista de espera. Hasta entonces no se cobra nada.
+ */
+function sticpa_pago_sin_partir(array $event, $ctx)
+{
+    $max = sticpa_pago_por_plazo($event['id'] ?? '');
+    return $max > 0 && $ctx && $ctx['estado'] === 'pendiente' && empty($ctx['plazo']) && (float) $ctx['importe'] > $max;
+}
+
+/** Le dice a Comunica Tools que hay algo nuevo, sin ningún dato. Lo mismo que hace el formulario del CRM; como mucho, una vez por minuto. */
+function sticpa_pago_avisa_tools()
+{
+    if (get_transient('sticpa_pago_aviso')) {
+        return;
+    }
+    set_transient('sticpa_pago_aviso', 1, MINUTE_IN_SECONDS);
+    wp_remote_post('https://comunicatools.movimientoconsolacion.com/api/events/auto-ping', array('timeout' => 5, 'blocking' => false));
+}
+
+/** «Estamos preparando tus plazos»: se vuelve a mirar sola y, si tarda, no deja a nadie esperando. */
+function sticpa_pago_preparando_html(array $q)
+{
+    $intento = max(0, (int) ($q['intento'] ?? 0));
+    $hecha = !empty($q['recien']) ? '<b>Tu inscripción ya está guardada.</b> ' : '';
+    if ($intento >= 20) {
+        return '<p class="helper-text">' . $hecha . 'Preparar los pagos está tardando más de lo normal. Vuelve dentro de un rato a esta misma página, con tu DNI, y podrás pagar el primero.</p>';
+    }
+    return '<p class="helper-text" role="status">' . $hecha . 'Estamos preparando tus pagos. Tarda menos de un minuto y esta página se actualiza sola.</p>'
+        . '<script>setTimeout(function(){var u=new URL(location.href);u.searchParams.set("intento","' . ($intento + 1) . '");location.replace(u)},6000)</script>';
+}
+
+/** Recién apuntado y el CRM aún no lo enseña: se vuelve a mandar el mismo documento, unas pocas veces. */
+function sticpa_pago_buscando_html(array $event, $doc, $intento)
+{
+    return '<p class="helper-text" role="status">Estamos guardando tu inscripción. Tarda unos segundos y esta página se actualiza sola.</p>'
+        . '<form method="post" id="ext-busca" action="' . esc_url(sticpa_pago_url($event['id']) . '&recien=1') . '">'
+        . '<input type="hidden" name="doc" value="' . esc_attr($doc) . '"><input type="hidden" name="intento" value="' . ((int) $intento + 1) . '">'
+        . '<noscript><button type="submit" class="primary-button full-width">Seguir</button></noscript></form>'
+        . '<script>setTimeout(function(){document.getElementById("ext-busca").submit()},5000)</script>';
+}
+
 /* ---- Quién puede mirar y cuántas veces ---- */
 
 /** ¿Le quedan intentos a esta conexión? Un DNI que no está gasta tres; lo demás, uno. */
@@ -207,6 +266,10 @@ function sticpa_pago_ver_html($objSCP, array $event, $regId, array $q = array(),
     $html = '<p class="ext-pagos__quien"><b>' . esc_html(sticpa_pago_nombre($objSCP, $regId)) . '</b><span>'
         . esc_html(html_entity_decode((string) $event['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8')) . '</span></p>'
         . ($aviso !== '' ? '<div class="status-alert" role="alert">' . esc_html($aviso) . '</div>' : '');
+    if (sticpa_pago_sin_partir($event, $ctx) || ($estado === '' && !empty($q['recien']))) {
+        sticpa_pago_avisa_tools();
+        return $html . sticpa_pago_preparando_html($q);
+    }
     if (in_array($estado, array('', 'cancelada', 'espera'), true)) {
         // Cancelada o en espera, la lista de pagos solo confundiría.
         $html .= $estado === '' ? $p('Todavía no hay ningún pago apuntado en esta inscripción. Si te acabas de apuntar, prueba en un rato.')
@@ -216,6 +279,9 @@ function sticpa_pago_ver_html($objSCP, array $event, $regId, array $q = array(),
             $html .= '<div class="status-alert" role="alert">El pago no ha salido y no se ha cobrado nada. Puedes intentarlo otra vez.</div>';
         } elseif ($vuelta === 'ok' && !$esperando) {
             $html .= $p('<b>¡Gracias! Tu pago ya está apuntado.</b>', 'helper-text ext-pagos__gracias');
+        }
+        if (!empty($q['recien']) && $vuelta === '' && $estado === 'pendiente') {
+            $html .= $p('<b>¡Ya estás apuntado!</b> Solo falta el primer pago.', 'helper-text ext-pagos__gracias');
         }
         $toca = $estado === 'pendiente' ? $ctx['sustituye'] : '';
         $html .= sticpa_pago_lista_html(sticpa_pago_lista($objSCP, $regId), $esperando ? '' : $toca);
@@ -229,7 +295,7 @@ function sticpa_pago_ver_html($objSCP, array $event, $regId, array $q = array(),
                 . '<input type="hidden" name="cobrar" value="' . esc_attr($ctx['sustituye']) . '">'
                 . '<button type="submit" class="primary-button full-width">Pagar ' . esc_html(sticpa_ext_pay_money($ctx['importe'])) . ' con tarjeta</button></form>'
                 . $p('¿Has hecho una transferencia? Tarda unos días en salir aquí: no lo pagues otra vez.')
-                . sticpa_pago_familia_html();
+                . (empty($q['recien']) ? sticpa_pago_familia_html() : '');
         } elseif ($estado === 'sin_datos') {
             $html .= sticpa_ext_pay_html($ctx, $event, $regId, '', '');
         }
@@ -316,7 +382,7 @@ function sticpa_pago_salto_html(array $salto)
 function sticpa_pago_cobra($objSCP, array $event, $regId, $pagoId)
 {
     $ctx = sticpa_ext_pay_context($objSCP, $event, $regId);
-    if (!$ctx || $ctx['estado'] !== 'pendiente' || $ctx['sustituye'] !== $pagoId) {
+    if (!$ctx || $ctx['estado'] !== 'pendiente' || $ctx['sustituye'] !== $pagoId || sticpa_pago_sin_partir($event, $ctx)) {
         // Se pagó en otra pestaña, o ha cambiado: se enseña cómo está ahora.
         return sticpa_pago_ver_html($objSCP, $event, $regId);
     }
@@ -409,7 +475,9 @@ function sticpa_pago_route()
         $in = wp_unslash($_POST);
         $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
         $ver = isset($_GET['ver']) ? sticpa_pago_ver_reg($event['id'], (string) wp_unslash($_GET['ver'])) : '';
-        if ($post && !wp_verify_nonce((string) ($in['_n'] ?? ''), 'sticpa_pago_' . $event['id'])) {
+        // Desde el formulario del CRM, recién apuntado, llega el DNI sin más (`recien=1`): buscar no cambia nada, así que no pide nonce.
+        $recien = !empty($_GET['recien']);
+        if ($post && !($recien && isset($in['doc'])) && !wp_verify_nonce((string) ($in['_n'] ?? ''), 'sticpa_pago_' . $event['id'])) {
             $html = sticpa_pago_form_html($event, 'La página llevaba demasiado rato abierta. Prueba otra vez.');
         } elseif ($post && !sticpa_pago_puede()) {
             $html = sticpa_pago_form_html($event, 'Se han hecho muchos intentos desde aquí. Prueba dentro de una hora.');
@@ -420,13 +488,15 @@ function sticpa_pago_route()
             $html = $post ? sticpa_pago_cobra($objSCP, $event, $ver, (string) ($in['cobrar'] ?? '')) : sticpa_pago_ver_html($objSCP, $event, $ver, wp_unslash($_GET));
         } elseif ($post && isset($in['doc'])) {
             $regId = sticpa_pago_busca($objSCP, $event, (string) $in['doc']);
-            sticpa_pago_gasta($regId === '' ? 3 : 1);
+            $intento = $recien ? max(0, (int) ($in['intento'] ?? 0)) : 99;
+            sticpa_pago_gasta($regId === '' && $intento >= 4 ? 3 : 1);
             if ($regId !== '') {
                 // Con dirección propia: recargar no vuelve a mandar el DNI.
-                wp_safe_redirect(sticpa_pago_ver_url($event['id'], $regId));
+                wp_safe_redirect(sticpa_pago_ver_url($event['id'], $regId) . ($recien ? '&recien=1' : ''));
                 exit;
             }
-            $html = sticpa_pago_form_html($event, 'No encontramos ninguna inscripción con ese documento en esta actividad. Revisa que esté bien escrito o paga por transferencia.');
+            $html = $intento < 4 ? sticpa_pago_buscando_html($event, (string) $in['doc'], $intento)
+                : sticpa_pago_form_html($event, 'No encontramos ninguna inscripción con ese documento en esta actividad. Revisa que esté bien escrito o paga por transferencia.');
         } else {
             $html = sticpa_pago_form_html($event, isset($_GET['ver']) ? 'Ha pasado un rato. Escribe otra vez el DNI.' : '');
         }

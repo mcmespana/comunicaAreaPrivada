@@ -876,7 +876,7 @@ function sticpa_events_pay_level($nvl, $hoy = null)
 
 function sticpa_events_pay_html($grande)
 {
-    $boton = sticpa_record_action_html(array('label' => __('Pagos pendientes', 'sticpa'), 'url' => '?internalpage=list_stic_payments', 'primary' => $grande));
+    $boton = sticpa_record_action_html(array('label' => __('Ver mis pagos pendientes', 'sticpa'), 'url' => '?internalpage=list_stic_payments', 'primary' => $grande));
     return $grande
         ? sticpa_record_note_html(array('tone' => 'info', 'icon' => 'card', 'text' => __('Mira si te queda algo por pagar de lo que te has apuntado.', 'sticpa')))
             . "<p class='stic-events-pay'>" . $boton . '</p>'

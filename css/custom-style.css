@@ -5839,7 +5839,7 @@ html.stic-hero-dismissed .stic-welcome-hero { display: none !important; }
 .stic-rec-note + .stic-rec-list,
 .stic-rec-note + .stic-rec-other { margin-top: 1.1rem; }
 
-/* «Pagos pendientes» en la lista de eventos (sticpa_events_pay_html()). */
+/* «Ver mis pagos pendientes» en la lista de eventos (sticpa_events_pay_html()). */
 .stic-events-pay { margin: 0.9rem 0 1.1rem; }
 .stic-rec-note--info   { background: var(--info-light);   color: var(--info-dark); }
 .stic-rec-note--ok     { background: var(--success-soft); color: var(--success-dark); }

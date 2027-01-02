@@ -493,6 +493,8 @@ function sticpa_payments_list_html($rows, $definition = array(), $commitments = 
             $bloque = 'otro';
         }
         $conceptoPc = (string) ($pc['banking_concept'] ?? '');
+        $pay['compromiso'] = $pcId;
+        $pay['nota'] = (string) ($nvl->description->value ?? '');
         $pay['concepto'] = sticpa_payment_concept($pay['name'],
             (function_exists('sticpa_concept_is_blank') ? !sticpa_concept_is_blank($conceptoPc) : $conceptoPc !== '')
                 ? $conceptoPc : (string) ($nvl->banking_concept->value ?? ''));
@@ -513,6 +515,8 @@ function sticpa_payments_list_html($rows, $definition = array(), $commitments = 
         'pagado'      => __('Pagado', 'sticpa'),
         'otro'        => __('Otros', 'sticpa'),
     );
+    $plazos = sticpa_payment_instalments(array_merge(...array_values($bloques)));
+    $ofrecidos = array();
     $html = '';
     foreach ($bloques as $bloque => $pagos) {
         if (empty($pagos)) {
@@ -525,12 +529,48 @@ function sticpa_payments_list_html($rows, $definition = array(), $commitments = 
         });
         $cards = array();
         foreach ($pagos as $pay) {
+            $pay['plazo'] = $plazos[$pay['id']] ?? null;
+            // A plazos, el botón fuerte es el del que toca; los de después se pueden adelantar, pero sin gritar.
+            $pay['luego'] = $pay['plazo'] && isset($ofrecidos[$pay['compromiso']]);
+            $ofrecidos[$pay['compromiso']] = true;
             $cards[] = sticpa_payment_card($pay, $bloque, $definition);
         }
         $html .= "<h4 class='stic-rec-group-title'>" . esc_html($titulos[$bloque]) . "</h4>";
         $html .= sticpa_record_list_html($cards);
     }
     return $html;
+}
+
+/**
+ * «Plazo 1 de 3»: los pagos vivos de un compromiso partido en plazos, por
+ * fecha. Lo parte Comunica Tools, que deja `[plazo:…]` en la nota de los que
+ * crea (el primero, el de siempre, no la lleva): sin ninguna marca son cuotas
+ * y no se dice nada. Espejo: `withInstalments()` del middleware.
+ *
+ * @param array $pagos Modelos de la lista, con `compromiso`, `nota` y `date_ts`.
+ * @return array id => array('n', 'de').
+ */
+function sticpa_payment_instalments($pagos)
+{
+    $grupos = array();
+    foreach ($pagos as $pay) {
+        if ($pay['compromiso'] !== '') {
+            $grupos[$pay['compromiso']][] = $pay;
+        }
+    }
+    $plazos = array();
+    foreach ($grupos as $grupo) {
+        if (count($grupo) < 2 || strpos(implode(' ', array_column($grupo, 'nota')), '[plazo:') === false) {
+            continue;
+        }
+        usort($grupo, function ($a, $b) {
+            return ($a['date_ts'] ?? PHP_INT_MAX) <=> ($b['date_ts'] ?? PHP_INT_MAX);
+        });
+        foreach ($grupo as $i => $pay) {
+            $plazos[$pay['id']] = array('n' => $i + 1, 'de' => count($grupo));
+        }
+    }
+    return $plazos;
 }
 
 /** La tarjeta de un pago en su bloque. */
@@ -540,6 +580,10 @@ function sticpa_payment_card($pay, $bloque, $definition = array())
     $method = sticpa_record_enum_label($definition, 'payment_method', $pay['method']);
 
     $lines = array();
+    if (!empty($pay['plazo'])) {
+        /* translators: 1 = qué plazo es, 2 = cuántos hay */
+        $lines[] = array('icon' => 'calendar', 'text' => sprintf(__('Plazo %1$d de %2$d', 'sticpa'), $pay['plazo']['n'], $pay['plazo']['de']));
+    }
     if ($pay['concepto']['para'] !== '') {
         /* translators: %s = nombre de la persona para quien es el pago */
         $lines[] = array('icon' => 'user', 'text' => sprintf(__('Para %s', 'sticpa'), $pay['concepto']['para']));
@@ -562,7 +606,7 @@ function sticpa_payment_card($pay, $bloque, $definition = array())
 
     $actions = array();
     if ($bloque === 'pendiente' && function_exists('sticpa_pay_url')) {
-        $actions[] = array('label' => __('Pagar con tarjeta', 'sticpa'), 'url' => sticpa_pay_url($pay['id']), 'primary' => true);
+        $actions[] = array('label' => __('Pagar con tarjeta', 'sticpa'), 'url' => sticpa_pay_url($pay['id']), 'primary' => empty($pay['luego']));
     }
 
     return array(
