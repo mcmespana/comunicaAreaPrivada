@@ -98,5 +98,9 @@
     {
         "in": "<h1>El precio</h1><h2>No incluye</h2><ul><li>Nada</li></ul>",
         "out": "<h2>El precio</h2>\n<h3>No incluye</h3>\n<ul>\n<li>Nada</li>\n</ul>\n"
+    },
+    {
+        "in": "<h1>Plan de pagos</h1><h2>Hasta el 31 de enero</h2><p><strong>100 €</strong> por persona</p>",
+        "out": "<h2>Plan de pagos</h2>\n<div class=\"evento-seccion evento-seccion--plan\">\n<h3>Hasta el 31 de enero</h3>\n<p><strong>100 €</strong> por persona</p>\n</div>\n"
     }
 ]

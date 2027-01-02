@@ -687,7 +687,7 @@ imagen = cartel, imágenes seguidas = galería. Todo estilo se ignora.
 
 Cuatro secciones tienen formato propio según su Título 1: **Preguntas
 frecuentes** (cada Título 2, una pregunta que se despliega), **Qué llevar**,
-**Qué incluye** (con «No incluye» de Título 2) y **Plan de viaje** (cada
+**Qué incluye** (con «No incluye» de Título 2) y **Plan de viaje** o **Plan de pagos** (cada
 Título 2, una parada). Acaban en el siguiente Título 1 o en una línea
 horizontal; las reconoce `mcm_cuerpo_seccion()`.
 

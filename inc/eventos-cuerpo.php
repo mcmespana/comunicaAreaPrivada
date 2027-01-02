@@ -49,7 +49,7 @@
  *
  * Y CUATRO SECCIONES CON FORMATO PROPIO, que se reconocen por su Título 1
  * (mcm_cuerpo_seccion()): «Preguntas frecuentes» (cada Título 2 es una pregunta
- * que se despliega), «Qué llevar», «Qué incluye» y «Plan de viaje». Quien
+ * que se despliega), «Qué llevar», «Qué incluye» y «Plan de viaje» o «Plan de pagos». Quien
  * escribe no aprende nada nuevo: pone el título y añade debajo.
  *
  * Todo lo demás —colores, tamaños, fuentes, alineaciones, clases, `style`,
@@ -1020,7 +1020,7 @@ if (!function_exists('mcm_cuerpo_bloques')) {
      *   preguntas → cada Título 2 es una pregunta que se despliega
      *   incluye   → la lista, con marcas de «sí» (y de «no» bajo «No incluye»)
      *   llevar    → la lista, con casillas
-     *   plan      → cada Título 2 es una parada del viaje
+     *   plan      → cada Título 2 es una parada del viaje, o un plazo del pago
      */
     function mcm_cuerpo_seccion($piezas)
     {
@@ -1034,7 +1034,7 @@ if (!function_exists('mcm_cuerpo_bloques')) {
         if (preg_match('/\bque (te )?incluye\b/', $t)) {
             return 'incluye';
         }
-        return preg_match('/\bplan de(l)? viaje\b/', $t) ? 'plan' : '';
+        return preg_match('/\bplan (del? viaje|de pagos?)\b/', $t) ? 'plan' : '';
     }
 
     /** La opción `url` como función: la de quien llama, o la identidad. */
