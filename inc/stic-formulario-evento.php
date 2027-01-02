@@ -390,12 +390,13 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
         }
     }
 
-    // Autorizaciones
-    foreach (sticpa_fev_autorizaciones() as $k => $d) {
+    // Autorizaciones. Si es menor y la familia firma después (Samuel), no se le preguntan ni se dan por dadas.
+    $despues = $menor && !empty($data['autoriza_despues']);
+    foreach ($despues ? array() : sticpa_fev_autorizaciones() as $k => $d) {
         $v = $elige($k, 'x_' . $k, array('1' => 'Sí', '0' => 'No'), 'Elige sí o no.');
         $pon($d[0], $d[2], $v, $v === '1' ? 'Sí' : 'No');
     }
-    if ($menor) {
+    if ($menor && !$despues) {
         $c['ajmcm_aut_participar_c'] = '1';
     }
     $c['ajmcm_acepta_lopd_c'] = '1';
@@ -636,7 +637,11 @@ function sticpa_fev_html($bloque, array $cfg, array $ui)
         if ($hay('genero')) {
             $h .= $lista('p_gender', 'Género' . $marca('genero'), array('female' => 'Mujer', 'male' => 'Hombre', 'other' => 'Otro'));
         }
-        if ($hay('talla')) {
+        if ($hay('talla') && sticpa_samuel_es($cfg)) {
+            // De 4.º de la ESO en adelante: solo las de adulto, a un toque.
+            $adulto = array('XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL');
+            $h .= $tarjetas('x_talla', 'Talla de camiseta' . $marca('talla'), array_combine($adulto, $adulto), 'ext-tallas');
+        } elseif ($hay('talla')) {
             $h .= $lista('x_talla', 'Talla de camiseta' . $marca('talla'), sticpa_fev_tallas());
         }
         return $h;
@@ -716,13 +721,18 @@ function sticpa_fev_html($bloque, array $cfg, array $ui)
     // Autorizaciones
     $cuerpo = '';
     foreach (sticpa_fev_autorizaciones() as $k => $d) {
+        if ($hay($k) && $k === 'imagenes' && sticpa_samuel_es($cfg)) {
+            $d[1] = '¿Podemos publicar fotos y vídeos donde salgas?';
+        }
         if ($hay($k)) {
             $mas = $k === 'imagenes' ? '<p class="helper-text ext-nota"><a href="' . esc_url(home_url('/legal-imagenes')) . '" target="_blank" rel="noopener">Ver para qué usamos las fotos</a></p>' : '';
             $cuerpo .= $tarjetas('x_' . $k, $d[1] . $marca($k), array('1' => 'Sí', '0' => 'No'), 'ext-dos', $mas);
         }
     }
     if ($cuerpo !== '') {
-        $h .= $seccion('autoriza', 'Autorizaciones', '<div class="form-grid">' . $cuerpo . '</div>');
+        $bloqueAut = $seccion('autoriza', 'Autorizaciones', '<div class="form-grid">' . $cuerpo . '</div>');
+        // En el Samuel un menor no las ve: las firma su familia (`data-adulto`, lo esconde el script).
+        $h .= sticpa_samuel_es($cfg) ? str_replace('<section class="section"', '<section data-adulto class="section"', $bloqueAut) : $bloqueAut;
     }
 
     // Las preguntas del evento

@@ -542,6 +542,10 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
     $owner = $event['owner'];
     // La ficha nueva (y su tutor y su relación) va al MCM que ha elegido; la inscripción, a quien organiza.
     list($deleg, $origin) = sticpa_ext_mcm_owner(isset($data['mcm']) ? (string) $data['mcm'] : '', $owner);
+    // En un festival abierto a todos, quien viene «de otro sitio» cuelga de quien organiza y no de ECE.
+    if (!empty($data['fuera_a_quien_organiza']) && ($data['mcm'] ?? '') === 'otros') {
+        $deleg = $owner;
+    }
 
     // 1) ¿Ya está? Si el CRM no contesta bien, no se crea nada.
     $found = sticpa_ext_find($objSCP, $p['doc'], $p['firstName'], $p['lastName'], $p['birthdate']);
@@ -764,11 +768,33 @@ function sticpa_ext_route()
     // Con un formulario completo publicado desde Comunica Tools, se piden más cosas.
     $cfg = $event ? sticpa_fev_config($event, $today) : null;
     if ($cfg && !sticpa_fev_en_plazo($event, $today) && !isset($_GET['ok'])) {
+        // El Samuel anuncia el día de apertura en vez de decir que no está abierta.
+        $campo = sticpa_event_registration_fields()[0];
+        $desde = substr(sticpa_ext_nvl((object) array('name_value_list' => $event['nvl']), $campo), 0, 10);
+        if (sticpa_samuel_es($cfg) && $desde > $today) {
+            sticpa_samuel_cabeceras();
+            header('Content-Type: text/html; charset=utf-8');
+            echo sticpa_samuel_pronto_html(sticpa_ext_event_view($event), $desde);
+            exit;
+        }
         $event = $cfg = null;
     }
 
     $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => isset($_GET['ok']),
         'inside' => isset($_GET['ok']) && $_GET['ok'] === '2', 'cfg' => $cfg);
+    // El mismo formulario con el aspecto del festival (inc/stic-formulario-samuel.php).
+    $samuel = sticpa_samuel_es($cfg);
+    if ($samuel) {
+        sticpa_samuel_cabeceras();
+        // Un grupo entero puede apuntarse desde la misma wifi.
+        add_filter('sticpa_ext_ip_max', function () {
+            return 40;
+        });
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion']) && $_POST['accion'] === 'buscar') {
+            sticpa_samuel_responde($objSCP, $event, wp_unslash($_POST));
+            exit;
+        }
+    }
     if ($event && $_SERVER['REQUEST_METHOD'] === 'POST' && !$state['done']) {
         $in = wp_unslash($_POST);
         $state['values'] = $in;
@@ -782,9 +808,20 @@ function sticpa_ext_route()
         } elseif (!sticpa_ext_allowed()) {
             $state['msg'] = 'Se han enviado muchas inscripciones desde aquí. Prueba dentro de una hora.';
         } else {
-            list($data, $errors) = sticpa_ext_parse($in, $today);
+            // Quien ya está no ha escrito sus datos: se ponen desde su ficha, sin devolverlos a la página.
+            $datos = $in;
+            if ($samuel && !empty($in['p_conocido'])) {
+                list($datos, $state['conocido']) = sticpa_samuel_completar($objSCP, $in);
+            }
+            list($data, $errors) = sticpa_ext_parse($datos, $today);
+            $data['fuera_a_quien_organiza'] = $samuel;
+            // En el Samuel se apunta cada cual: la autorización de un menor la firma después su familia.
+            $data['autoriza_despues'] = $samuel && !empty($data['minor']);
+            if ($data['autoriza_despues']) {
+                unset($errors['authorize']);
+            }
             if ($cfg) {
-                list($data['completo'], $more) = sticpa_fev_parse($in, $cfg, $data, $today);
+                list($data['completo'], $more) = sticpa_fev_parse($datos, $cfg, $data, $today);
                 $errors += $more;
             }
             $state['errors'] = $errors;
@@ -807,7 +844,7 @@ function sticpa_ext_route()
 
     status_header($event ? 200 : 404);
     header('Content-Type: text/html; charset=utf-8');
-    echo sticpa_ext_page_html($event, $state);
+    echo $samuel ? sticpa_samuel_page_html($event, sticpa_ext_event_view($event), $state) : sticpa_ext_page_html($event, $state);
     exit;
 }
 
@@ -1046,13 +1083,15 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
                 . (!empty($vals['x_sin_doc']) ? ' checked' : '') . '><span>Todavía no tiene documento</span></label>' : ''))
         . $mas('quien');
     // ¿Con qué MCM vienes? Por defecto, el de quien organiza; «Otro» queda de ECE (propietario, 20/12/2026).
-    $mcmCur = isset($vals['p_mcm']) ? (string) $vals['p_mcm'] : sticpa_ext_mcm_of($event['owner']);
-    $mcmOpts = '';
+    // En el Samuel lo organiza alguien que no es un MCM Local: hay que elegir.
+    $samuel = sticpa_samuel_es($cfg);
+    $mcmCur = isset($vals['p_mcm']) ? (string) $vals['p_mcm'] : ($samuel ? '' : sticpa_ext_mcm_of($event['owner']));
+    $mcmOpts = $samuel ? '<option value="">Elige</option>' : '';
     foreach (sticpa_ext_mcms() as $k => $m) {
         $mcmOpts .= '<option value="' . esc_attr($k) . '"' . ($mcmCur === $k ? ' selected' : '') . '>' . esc_html($m[0]) . '</option>';
     }
-    $mcmOpts .= '<option value="otros"' . ($mcmCur === 'otros' ? ' selected' : '') . '>Otro</option>';
-    $h .= '<div class="field span-2"><label for="p_mcm">¿Con qué MCM vienes?</label><select id="p_mcm" name="p_mcm">' . $mcmOpts . '</select></div>';
+    $mcmOpts .= '<option value="otros"' . ($mcmCur === 'otros' ? ' selected' : '') . '>' . ($samuel ? 'De otro sitio' : 'Otro') . '</option>';
+    $h .= '<div class="field span-2"><label for="p_mcm">' . ($samuel ? '¿De qué MCM Local vienes?' . $req : '¿Con qué MCM vienes?') . '</label><select id="p_mcm" name="p_mcm">' . $mcmOpts . '</select></div>';
     if (!$cfg && sticpa_ext_ask_gender()) {
         $cur = isset($vals['p_gender']) ? (string) $vals['p_gender'] : '';
         $o = '<option value="">Elige</option>';
@@ -1063,8 +1102,8 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
     }
     list($telTag, $telQuien) = $propio('movil');
     list($mailTag, $mailQuien) = $propio('correo');
-    $h .= str_replace('<div class="field">', '<div class="field"' . $telQuien . '>', $field('tel', 'p_phone', ($cfg ? 'Su teléfono' : 'Teléfono') . $telTag, 'autocomplete="tel" inputmode="tel" enterkeyhint="next"'))
-        . str_replace('<div class="field">', '<div class="field"' . $mailQuien . '>', $field('email', 'p_email', ($cfg ? 'Su correo' : 'Correo') . $mailTag, 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next"'))
+    $h .= str_replace('<div class="field">', '<div class="field"' . $telQuien . '>', $field('tel', 'p_phone', ($samuel ? 'Tu móvil' : ($cfg ? 'Su teléfono' : 'Teléfono')) . $telTag, 'autocomplete="tel" inputmode="tel" enterkeyhint="next"'))
+        . str_replace('<div class="field">', '<div class="field"' . $mailQuien . '>', $field('email', 'p_email', ($samuel ? 'Tu correo' : ($cfg ? 'Su correo' : 'Correo')) . $mailTag, 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next"'))
         . '</div></div></section>'
         . $mas('antes_tutor');
 
@@ -1076,8 +1115,10 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
             . '<span class="option-title">' . $t . '</span></label>';
     }
     $h .= '<section class="section" id="ext-tutor" aria-labelledby="ext-s2"><div class="section-header" id="ext-s2"><span class="section-number">2</span> Su madre, padre o tutor/a</div>'
-        . '<div class="section-body"><p class="helper-text ext-solo-sin-js">Solo si es menor de edad.</p><div class="form-grid">'
-        . '<div class="field span-2"><span class="ext-label" id="t_rel_l">Es su…' . $req . '</span>'
+        . '<div class="section-body"><p class="helper-text ext-solo-sin-js">Solo si es menor de edad.</p>'
+        . ($samuel ? '<p class="helper-text">Eres menor: dinos quién es tu madre, tu padre o quien tenga tu tutela. La autorización, también la de las fotos, la firmará tu familia.</p>' : '')
+        . '<div class="form-grid">'
+        . '<div class="field span-2"><span class="ext-label" id="t_rel_l">' . ($samuel ? '¿Quién es?' : 'Es su…') . $req . '</span>'
         . '<div class="option-grid ext-rel' . (isset($errs['t_rel']) ? ' is-invalid' : '') . '" role="radiogroup" aria-labelledby="t_rel_l">' . $cards . '</div>' . $err('t_rel') . '</div>'
         . $field('text', 't_first', 'Nombre' . $req, 'autocomplete="off" autocapitalize="words" enterkeyhint="next"')
         . $field('text', 't_last', 'Apellidos' . $req, 'autocomplete="off" autocapitalize="words" enterkeyhint="next"')
@@ -1086,7 +1127,7 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
         . $field('email', 't_email', 'Correo' . ($cfg ? $req : ' ' . $opt), 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next"')
         . '</div>'
         . $mas('tutor2')
-        . $toggle('authorize', 'Soy su madre, padre o tutor/a legal y le <b>autorizo</b> a participar en esta actividad.')
+        . ($samuel ? '' : $toggle('authorize', 'Soy su madre, padre o tutor/a legal y le <b>autorizo</b> a participar en esta actividad.'))
         . '</div></section>'
         . $mas('despues_tutor');
 
@@ -1196,7 +1237,7 @@ f.addEventListener('change',function(e){var c=e.target;cuando();if(c.id==='x_t2'
 var s=f.querySelector('[data-si="'+c.name+'"]');if(s){abre(s,c.value==='1');if(c.value==='1')s.querySelector('textarea').focus()}});
 var ib=$('x_iban');if(ib)ib.addEventListener('blur',function(){ib.value=ib.value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1 ')});
 bd.forEach(function(inp,i){
-inp.addEventListener('input',function(){var v=inp.value.replace(/\D/g,'');if(v!==inp.value)inp.value=v;if(v.length>=inp.maxLength){(bd[i+1]||$('p_doc')).focus()}pinta()});
+inp.addEventListener('input',function(){var v=inp.value.replace(/\D/g,'');if(v!==inp.value)inp.value=v;if(v.length>=inp.maxLength){var sig=bd[i+1]||(d.body.classList.contains('samuel')?null:$('p_doc'));if(sig)sig.focus()}pinta()});
 inp.addEventListener('keydown',function(e){if(e.key==='Backspace'&&inp.value===''&&i>0){bd[i-1].focus()}});
 inp.addEventListener('blur',function(){if(i<2&&inp.value.length===1)inp.value='0'+inp.value;pinta()});
 });

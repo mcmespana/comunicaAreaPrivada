@@ -742,6 +742,18 @@
    },
    {
     "cambia": {
+     "aspecto": "samuel"
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "aspecto": "otro"
+    },
+    "errores": ["aspecto"]
+   },
+   {
+    "cambia": {
      "formas_pago": []
     },
     "errores": []

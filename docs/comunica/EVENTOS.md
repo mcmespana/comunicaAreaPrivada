@@ -1137,3 +1137,18 @@ misma, `/inscripcion-ext/?e=<id>`: **con ese fichero sale el formulario completo
 - **Pago**: con precio en el evento y forma de pago en el formulario se crea **un** compromiso (recibo o transferencia) con
   `sticpa_registration_ensure_commitment()`. El IBAN **no** se manda en la inscripción: dispararía el automatismo del CRM y cobraría dos veces.
 - ⚠️ **Sin probar con el CRM real** (24/12/2026): hacer una inscripción de prueba antes del primer campamento.
+
+### El aspecto del Festival Samuel (2/1/2027)
+
+Con `"aspecto": "samuel"` en la configuración publicada (Comunica Tools → Formularios → Textos y pago), el mismo formulario sale con el estilo del
+festival, paso a paso y pensado para ir en un iframe de su web. Preguntas, comprobaciones y guardado son los de siempre; el lema, las fechas y el lugar
+salen del evento. Código: `inc/stic-formulario-samuel.php`; fuentes y logo en `assets/samuel/`; para verlo, `tests/manual/render-formulario-samuel.php`.
+
+- Antes del día de apertura del evento anuncia cuándo abre, en vez de «no está abierta».
+- **Quien ya está en Comunica** pone DNI y nacimiento y ve sus datos tapados, sin escribirlos. Hacen falta las dos cosas, los fallos tienen tope (8
+  por documento y 40 por IP cada hora) y los datos enteros no vuelven nunca a la página.
+- **Un menor se apunta solo**: dice quién es su madre, padre o tutor/a, pero no queda como autorizado ni se le preguntan las autorizaciones. La
+  autorización la firma después su familia.
+- Quien viene «de otro sitio» cuelga de la delegación que organiza, no de ECE. El tope de envíos por IP sube a 40 (un grupo desde la misma wifi).
+- Solo `festivalsamuel.com` y nuestra web pueden enmarcarlo (filtro `sticpa_samuel_marcos`).
+- ⚠️ **Sin probar con el CRM real ni dentro de su web.**
