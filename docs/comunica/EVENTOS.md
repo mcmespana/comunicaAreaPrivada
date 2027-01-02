@@ -1183,6 +1183,15 @@ desde el área, la app o el enlace público.
 - **`/pagar-inscripcion/?e=<evento>`** (`inc/stic-pago-enlace.php`): un enlace igual para todos, para el correo y la página del evento. Con el DNI
   salen los pagos de esa inscripción y el botón del que toca. Vale para cualquier evento, aunque no esté abierto a gente de fuera. Sin compromiso
   de pago, o en lista de espera, no cobra.
+  - **Se lee de una vez por el middleware** (`POST /plugin/v1/pagos-evento`, sin persona; `inc/stic-pago-familia.php`), esté en el modo que esté
+    salvo apagado. Por la API eran unas veinte llamadas y veinte segundos; sigue detrás por si no contesta. `SticpaPagoLector` da esos datos con la
+    forma de la API, para que las reglas de qué se debe no se repitan. Colocar un cobro en su sitio se hace con la página ya enviada
+    (`sticpa_pago_despues()`).
+  - **En familia** (el mismo envío del formulario o el mismo compromiso) sale lo pendiente de todos, sumado, y **cómo pagarlo por transferencia o
+    Bizum; con tarjeta, no** (propietario, 02/01/2027). De los demás, solo nombre de pila e importe. El número de cuenta se lee del correo de la
+    inscripción (`parseTransferInfo()` del middleware): si cambia allí, cambia aquí, y si no cuadra no se enseña. A quienes solo une el CRM (un menor
+    y su familiar apuntados por separado) se les dice el total, pero cada uno paga lo suyo con tarjeta.
+  - Solo sale la caja de los pagos, sin la información del evento (pedido por el propietario).
   - **No pasa por el correo** (decisión del propietario, 02/01/2027). De la persona solo sale el nombre y la inicial; un tope por IP frena a quien
     prueba DNI (el que no está gasta tres de treinta por hora); la dirección `ver=` caduca en un día.
   - El formulario de tarjeta del CRM lleva nombre, correo y documento de quien paga: aquí se lo manda el servidor y al navegador solo le llega el
@@ -1196,7 +1205,7 @@ desde el área, la app o el enlace público.
   `withInstalments()` del middleware.
 - **«Ver mis pagos pendientes»** en la lista de Eventos del área (`sticpa_events_pay_level()`): discreto, y arriba desde seis días antes del cierre de la
   inscripción. En la página pública está en `comunicaFormularios:actividades.php` (`eventosPagos()`).
-- **Familias**: cada persona tiene su compromiso, así que con tarjeta se paga una a una. Un cobro del banco no se reparte entre varios.
+- **Familias, en el área y en la app**: cada persona tiene su compromiso, así que con tarjeta se paga una a una. Un cobro del banco no se reparte entre varios.
 - El formulario avanzado del CRM, con «Tarjeta», cobra el total de golpe: en un evento a plazos esa opción se esconde.
 - ⚠️ Sin probar con un cobro real: que el salto al banco se reconozca (`sticpa_pago_lee_salto()`) y que el CRM mueva el pago de un compromiso al otro. Si no lo hace, el cobro no se pierde: la marca sigue viva y
   se reintenta cada noche.

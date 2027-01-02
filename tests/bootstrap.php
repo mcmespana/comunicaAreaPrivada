@@ -263,6 +263,7 @@ require_once __DIR__ . '/../inc/stic-formulario-evento.php';
 require_once __DIR__ . '/../inc/stic-formulario-samuel.php';
 require_once __DIR__ . '/../inc/stic-externos-pago.php';
 require_once __DIR__ . '/../inc/stic-pago-enlace.php';
+require_once __DIR__ . '/../inc/stic-pago-familia.php';
 // stic-pasar-lista.php es la lógica de Pasar Lista SIN CRM: qué sesión se
 // ofrece, el denominador del porcentaje, las ausencias seguidas y el nombre del
 // grupo. Solo define funciones, así que se carga tal cual. La parte que habla

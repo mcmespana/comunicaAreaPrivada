@@ -346,6 +346,138 @@ class ExternosPagoTest extends TestCase
         $this->assertSame(array(), $GLOBALS['__stic_posts']);
     }
 
+    /* ---- Leído de una vez por el middleware (inc/stic-pago-familia.php) ---- */
+
+    /** Marta, con el primer plazo pagado, y Leo, que no tiene documento. Lo que contesta `/plugin/v1/pagos-evento`. */
+    private function familia(array $cambios = array())
+    {
+        $pago = function ($id, $pc, $importe, $dia, $status = 'pending') {
+            return array('id' => $id, 'compromiso' => $pc, 'status' => $status, 'amount' => $importe . '.000000', 'payment_date' => $dia,
+                'payment_method' => 'transfer_issued', 'payment_type' => 'services', 'banking_concept' => '', 'assigned_user_id' => 'ece', 'description' => '');
+        };
+        $pc = function ($id, $reg) {
+            return array('id' => $id, 'inscripciones' => array($reg), 'end_date' => '', 'payment_method' => 'transfer_issued', 'payment_type' => 'services', 'banking_concept' => '', 'assigned_user_id' => 'ece');
+        };
+        return $cambios + array(
+            'encontrada' => true, 'inscripcion' => self::REG, 'via' => array('form'),
+            'miembros' => array(array('id' => self::REG, 'nombre' => 'Marta', 'estado' => 'confirmed'), array('id' => 'r-leo', 'nombre' => 'Leo', 'estado' => 'confirmed')),
+            'paga' => array('id' => self::REG, 'status' => 'confirmed', 'contact_id' => 'c-1', 'first_name' => 'Marta', 'last_name' => 'Ruiz', 'email1' => 'marta@example.org',
+                'stic_identification_number_c' => '12345678Z', 'event_name' => 'Camino'),
+            'compromisos' => array($pc('pc-1', self::REG), $pc('pc-2', 'r-leo')),
+            'pagos' => array($pago('00000abc-1111-2222-3333-4444444444b1', 'pc-1', 100, '2027-01-31', 'paid'), $pago('00000abc-1111-2222-3333-4444444444b2', 'pc-1', 100, '2027-04-30'),
+                $pago('00000abc-1111-2222-3333-4444444444b3', 'pc-1', 120, '2027-06-30'), $pago('p-leo-1', 'pc-2', 100, '2027-01-31'),
+                $pago('p-leo-2', 'pc-2', 100, '2027-04-30'), $pago('p-leo-3', 'pc-2', 20, '2027-06-30')),
+            'cobrados' => array(),
+            'transferencia' => array('titular' => 'Asociación Inventada', 'banco' => 'Prueba', 'iban' => 'ES91 2100 0418 4502 0005 1332', 'concepto' => 'CAMINO - Nombre', 'bizum' => '01234'),
+        );
+    }
+
+    public function test_con_el_dni_de_uno_sale_lo_de_toda_la_familia_y_como_pagarlo_sin_tarjeta(): void
+    {
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($this->familia()), $this->camino(), self::REG);
+        $this->assertStringContainsString('<b>Marta y Leo</b>', $h);
+        $this->assertStringContainsString('Os queda por pagar</span><b>440 €</b>', $h);
+        $this->assertStringContainsString('Ya habéis pagado 100 € de 540 €', $h);
+        $this->assertStringContainsString('Ahora toca pagar 100 €', $h, 'a Leo le falta el de enero');
+        $this->assertMatchesRegularExpression('/April<\/span><b>200 €/', $h);
+        $this->assertMatchesRegularExpression('/June<\/span><b>140 €/', $h);
+        $this->assertStringContainsString('ES91 2100 0418 4502 0005 1332', $h);
+        $this->assertStringContainsString('01234', $h);
+        foreach (array('tarjeta', 'name="cobrar"', 'Ruiz', 'marta@example.org', '12345678Z') as $no) {
+            $this->assertStringNotContainsString($no, $h);
+        }
+        // Ni aunque alguien mande el formulario a mano.
+        $GLOBALS['__stic_posts'] = array();
+        sticpa_pago_cobra(new SticpaPagoLector($this->familia()), $this->camino(), self::REG, '00000abc-1111-2222-3333-4444444444b2');
+        $this->assertSame(array(), $GLOBALS['__stic_posts']);
+    }
+
+    public function test_la_familia_espera_si_falta_partir_un_pago_o_si_no_tiene_plaza(): void
+    {
+        $camino = array('id' => '00000c78-f748-7c25-a121-6b34e17819fc') + $this->camino();
+        $d = $this->familia();
+        $d['pagos'] = array_slice($d['pagos'], 0, 4);
+        $d['pagos'][3]['amount'] = '220.000000';
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($d), $camino, self::REG);
+        $this->assertStringContainsString('Estamos preparando', $h);
+        $this->assertStringNotContainsString('ES91', $h);
+
+        $d = $this->familia();
+        $d['miembros'][0]['estado'] = $d['miembros'][1]['estado'] = 'waiting_list';
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($d), $camino, self::REG);
+        $this->assertStringContainsString('No paguéis nada', $h);
+        $this->assertStringNotContainsString('ES91', $h);
+    }
+
+    public function test_un_compromiso_de_los_dos_cuenta_una_vez(): void
+    {
+        $d = $this->familia(array('via' => array('pay')));
+        $d['compromisos'] = array(array('inscripciones' => array(self::REG, 'r-leo')) + $d['compromisos'][0]);
+        $this->assertSame(220.0, sticpa_pago_familia(new SticpaPagoLector($d), $this->camino())['queda']);
+    }
+
+    public function test_quien_va_solo_paga_con_tarjeta_igual_que_leyendo_por_la_api(): void
+    {
+        $d = $this->familia(array('via' => array()));
+        $d['miembros'] = array($d['miembros'][0]);
+        $lector = new SticpaPagoLector($d);
+        $h = sticpa_pago_ver_html($lector, $this->camino(), self::REG);
+        $this->assertStringContainsString('<b>Marta R.</b>', $h);
+        $this->assertStringContainsString('<b>220 €</b> de 320 €', $h);
+        $this->assertStringContainsString('Pagar 100 € con tarjeta', $h);
+        $this->assertStringContainsString('<details', $h);
+        $this->assertStringNotContainsString('marta@example.org', $h);
+        $ctx = sticpa_ext_pay_context($lector, $this->camino(), self::REG);
+        $this->assertSame('00000abc-1111-2222-3333-4444444444b2', $ctx['sustituye']);
+        $this->assertSame(array('nombre' => 'Marta', 'apellidos' => 'Ruiz', 'correo' => 'marta@example.org', 'doc' => '12345678Z', 'para' => ''), $ctx['paga']);
+        $this->assertSame('Camino', $ctx['concepto']);
+        $this->assertSame('ece', $ctx['dueno']);
+
+        // Cobrado en el banco y aún sin colocar en el CRM: ya no se ofrece.
+        $d['cobrados'] = array('00000abc-1111-2222-3333-4444444444b2');
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($d), $this->camino(), self::REG, array('vuelta' => 'ok', 'pago' => $d['cobrados'][0]));
+        $this->assertStringContainsString('ya está apuntado', $h);
+        $this->assertStringContainsString('Pagar 120 €', $h);
+    }
+
+    /** Hermanos que se apuntaron cada uno por su cuenta: la tarjeta sigue, y se dice lo de todos. */
+    public function test_si_solo_los_une_el_crm_cada_uno_paga_lo_suyo(): void
+    {
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($this->familia(array('via' => array('crm')))), $this->camino(), self::REG);
+        $this->assertStringContainsString('con tarjeta', $h);
+        $this->assertStringContainsString('<b>440 €</b>', $h);
+    }
+
+    public function test_se_pregunta_al_middleware_y_si_falla_se_lee_por_la_api(): void
+    {
+        $GLOBALS['__stic_filters']['sticpa_mw_url'] = 'https://mw.test';
+        $GLOBALS['__stic_filters']['sticpa_mw_secret'] = str_repeat('s', 40);
+        $vistas = array();
+        $responde = array('status' => 200, 'body' => json_encode($this->familia()), 'error' => '');
+        $GLOBALS['sticpa_mw_http'] = function ($url, $raw) use (&$vistas, &$responde) {
+            $vistas[] = array($url, json_decode($raw, true));
+            return $responde;
+        };
+        $this->assertInstanceOf(SticpaPagoLector::class, sticpa_pago_lee(self::EV, array('doc' => '12.345.678-z')));
+        $this->assertStringEndsWith('/plugin/v1/pagos-evento', $vistas[0][0]);
+        $this->assertSame(array('evento' => self::EV, 'doc' => '12345678Z'), $vistas[0][1]);
+        $this->assertFalse(sticpa_pago_lee(self::EV, array('doc' => '12')));
+        $this->assertCount(1, $vistas);
+        $responde['body'] = '{"encontrada":false}';
+        $this->assertFalse(sticpa_pago_lee(self::EV, array('doc' => '12345678Z')));
+        $responde = array('status' => 503, 'body' => '{}', 'error' => '');
+        $this->assertNull(sticpa_pago_lee(self::EV, array('doc' => '12345678Z')));
+        unset($GLOBALS['sticpa_mw_http'], $GLOBALS['__stic_filters']['sticpa_mw_url'], $GLOBALS['__stic_filters']['sticpa_mw_secret']);
+    }
+
+    public function test_los_botones_dicen_que_estan_trabajando(): void
+    {
+        foreach (array(sticpa_pago_form_html($this->camino()), sticpa_pago_ver_html($this->aPlazos(), $this->camino(), self::REG)) as $h) {
+            $this->assertStringContainsString('is-loading', $h);
+            $this->assertStringContainsString('button-spinner', $h);
+        }
+    }
+
     public function test_los_dni_que_no_estan_gastan_antes_los_intentos(): void
     {
         $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
