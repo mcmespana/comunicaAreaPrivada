@@ -1187,10 +1187,17 @@ desde el área, la app o el enlace público.
     salvo apagado. Por la API eran unas veinte llamadas y veinte segundos; sigue detrás por si no contesta. `SticpaPagoLector` da esos datos con la
     forma de la API, para que las reglas de qué se debe no se repitan. Colocar un cobro en su sitio se hace con la página ya enviada
     (`sticpa_pago_despues()`).
-  - **En familia** (el mismo envío del formulario o el mismo compromiso) sale lo pendiente de todos, sumado, y **cómo pagarlo por transferencia o
-    Bizum; con tarjeta, no** (propietario, 02/01/2027). De los demás, solo nombre de pila e importe. El número de cuenta se lee del correo de la
-    inscripción (`parseTransferInfo()` del middleware): si cambia allí, cambia aquí, y si no cuadra no se enseña. A quienes solo une el CRM (un menor
-    y su familiar apuntados por separado) se les dice el total, pero cada uno paga lo suyo con tarjeta.
+  - **En familia** (el mismo envío del formulario o el mismo compromiso) sale lo pendiente de todos, sumado. **Primero, la tarjeta: un botón por
+    persona** (propietario, 02/01/2027), porque un cobro del banco no se reparte entre varios. Debajo, cómo pagarlo todo junto por transferencia o
+    Bizum. Un menor sin documento ni correo se cobra con los datos de quien ha abierto la página, y solo se cobra a quien es de esa familia. De los
+    demás, solo nombre de pila e importe. El número de cuenta se lee del correo de la inscripción (`parseTransferInfo()` del middleware): coge desde
+    el primer «por transferencia» hasta «por Bizum», así que **en el correo ninguna de esas dos expresiones puede ir antes de la sección de la
+    transferencia**, y si cambia la cuenta allí, cambia aquí. A quienes solo une el CRM (un menor y su familiar apuntados por separado) se les dice
+    el total, pero cada uno paga lo suyo.
+  - **Enlace personal: `&c=<id del contacto>`** abre los pagos de esa persona sin teclear el DNI. En las plantillas de correo del CRM se escribe
+    `c=$contact_id`, y el CRM lo rellena al enviar. Va el id y no el DNI para que el documento no quede en direcciones, historiales ni registros.
+    Quien reciba el correo reenviado ve lo mismo que sabiendo el DNI (nombre de pila e importes) y puede pagar. Cuenta para el tope por IP, y la
+    dirección se cambia por la firmada (`ver=`) nada más entrar. Si la variable llega vacía, sale la pantalla del DNI.
   - Solo sale la caja de los pagos, sin la información del evento (pedido por el propietario).
   - **No pasa por el correo** (decisión del propietario, 02/01/2027). De la persona solo sale el nombre y la inicial; un tope por IP frena a quien
     prueba DNI (el que no está gasta tres de treinta por hora); la dirección `ver=` caduca en un día.
@@ -1205,7 +1212,7 @@ desde el área, la app o el enlace público.
   `withInstalments()` del middleware.
 - **«Ver mis pagos pendientes»** en la lista de Eventos del área (`sticpa_events_pay_level()`): discreto, y arriba desde seis días antes del cierre de la
   inscripción. En la página pública está en `comunicaFormularios:actividades.php` (`eventosPagos()`).
-- **Familias, en el área y en la app**: cada persona tiene su compromiso, así que con tarjeta se paga una a una. Un cobro del banco no se reparte entre varios.
+- **Familias**: cada persona tiene su compromiso, así que con tarjeta se paga una a una (en el área, en la app y en el enlace público).
 - El formulario avanzado del CRM, con «Tarjeta», cobra el total de golpe: en un evento a plazos esa opción se esconde.
 - ⚠️ Sin probar con un cobro real: que el salto al banco se reconozca (`sticpa_pago_lee_salto()`) y que el CRM mueva el pago de un compromiso al otro. Si no lo hace, el cobro no se pierde: la marca sigue viva y
   se reintenta cada noche.

@@ -265,7 +265,7 @@ class ExternosPagoTest extends TestCase
         $this->assertSame(3, substr_count($h, 'ext-pagos__fila'), 'lo anulado no sale');
         $this->assertSame(1, substr_count($h, 'is-pagado'));
         $this->assertStringContainsString('Pagar 100 € con tarjeta', $h, 'toca el de abril, no el de junio');
-        $this->assertStringContainsString('persona a persona', $h);
+        $this->assertStringContainsString('una persona cada vez', $h);
         foreach (array('Ruiz', 'ana@example.org', '12345678Z', 'Contacts___') as $dato) {
             $this->assertStringNotContainsString($dato, $h);
         }
@@ -372,24 +372,74 @@ class ExternosPagoTest extends TestCase
         );
     }
 
-    public function test_con_el_dni_de_uno_sale_lo_de_toda_la_familia_y_como_pagarlo_sin_tarjeta(): void
+    public function test_con_el_dni_de_uno_sale_lo_de_toda_la_familia_primero_con_tarjeta(): void
     {
         $h = sticpa_pago_ver_html(new SticpaPagoLector($this->familia()), $this->camino(), self::REG);
         $this->assertStringContainsString('<b>Marta y Leo</b>', $h);
         $this->assertStringContainsString('Os queda por pagar</span><b>440 €</b>', $h);
         $this->assertStringContainsString('Ya habéis pagado 100 € de 540 €', $h);
-        $this->assertStringContainsString('Ahora toca pagar 100 €', $h, 'a Leo le falta el de enero');
+        $this->assertStringContainsString('ahora 100 €', $h, 'a Leo le falta el de enero');
+        $this->assertStringContainsString('Pagar 100 € de Marta', $h);
+        $this->assertStringContainsString('Pagar 100 € de Leo', $h);
+        $this->assertLessThan(strpos($h, 'ES91'), strpos($h, 'Pagar 100 € de Marta'), 'la tarjeta, lo primero');
         $this->assertMatchesRegularExpression('/April<\/span><b>200 €/', $h);
         $this->assertMatchesRegularExpression('/June<\/span><b>140 €/', $h);
         $this->assertStringContainsString('ES91 2100 0418 4502 0005 1332', $h);
         $this->assertStringContainsString('01234', $h);
-        foreach (array('tarjeta', 'name="cobrar"', 'Ruiz', 'marta@example.org', '12345678Z') as $no) {
+        foreach (array('Ruiz', 'marta@example.org', '12345678Z') as $no) {
             $this->assertStringNotContainsString($no, $h);
         }
-        // Ni aunque alguien mande el formulario a mano.
+    }
+
+    public function test_en_familia_se_paga_lo_de_un_nino_con_los_datos_de_quien_mira(): void
+    {
+        // Leo no tiene documento: la lectura de su inscripción lo trae sin datos para el banco.
+        $d = $this->familia();
+        $leo = array('paga' => array('id' => 'r-leo', 'status' => 'confirmed', 'contact_id' => 'c-2', 'first_name' => 'Leo', 'last_name' => 'Ruiz', 'email1' => '',
+            'stic_identification_number_c' => '', 'event_name' => 'Camino'), 'inscripcion' => 'r-leo') + $d;
+        $lee = function ($id) use ($leo) {
+            return $id === 'r-leo' ? new SticpaPagoLector($leo) : null;
+        };
+        $vistas = array();
         $GLOBALS['__stic_posts'] = array();
-        sticpa_pago_cobra(new SticpaPagoLector($this->familia()), $this->camino(), self::REG, '00000abc-1111-2222-3333-4444444444b2');
+        sticpa_pago_cobra(new SticpaPagoLector($this->familia()), $this->camino(), self::REG, 'p-leo-1', 'r-leo', $lee);
+        $cuerpo = $GLOBALS['__stic_posts'][0]['args']['body'];
+        $this->assertStringContainsString('12345678Z', json_encode($cuerpo), 'paga Marta');
+        $this->assertStringContainsString('p-leo-1', json_encode($cuerpo));
+        $this->assertStringContainsString('c-2', json_encode($cuerpo), 'y es por Leo');
+
+        // Alguien que no es de la familia, no.
+        $GLOBALS['__stic_posts'] = array();
+        sticpa_pago_cobra(new SticpaPagoLector($this->familia()), $this->camino(), self::REG, 'p-leo-1', 'r-otro', $lee);
         $this->assertSame(array(), $GLOBALS['__stic_posts']);
+    }
+
+    public function test_al_volver_del_banco_no_se_ofrece_otra_vez_lo_que_falta_por_confirmar(): void
+    {
+        $h = sticpa_pago_ver_html(new SticpaPagoLector($this->familia()), $this->camino(), self::REG, array('vuelta' => 'ok', 'pago' => 'p-leo-1'));
+        $this->assertStringContainsString('esperando a que el banco', $h);
+        $this->assertStringNotContainsString('de Leo</span>', $h);
+        $this->assertStringContainsString('Pagar 100 € de Marta', $h);
+        $this->assertStringContainsString('location.replace', $h);
+    }
+
+    public function test_el_enlace_personal_encuentra_la_inscripcion_de_esa_persona(): void
+    {
+        $crm = new class {
+            public $session_id = 's';
+            public $url = 'u';
+            public function call($m, $p, $url)
+            {
+                $id = $p['module_name'] === 'Contacts' ? ($p['module_id'] === 'c-1' ? 'r-1' : '') : ExternosPagoTest::EV;
+                return (object) array('entry_list' => $id === '' ? array() : array((object) array('id' => $id, 'name_value_list' => (object) array('id' => (object) array('value' => $id)))));
+            }
+            public function getRecordDetail($id, $module, $fields)
+            {
+                return (object) array('entry_list' => array());
+            }
+        };
+        $this->assertSame('r-1', sticpa_pago_de_persona($crm, $this->camino(), 'c-1'));
+        $this->assertSame('', sticpa_pago_de_persona($crm, $this->camino(), 'c-9'));
     }
 
     public function test_la_familia_espera_si_falta_partir_un_pago_o_si_no_tiene_plaza(): void
