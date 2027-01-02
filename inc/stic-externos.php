@@ -966,6 +966,11 @@ function sticpa_ext_page_html($event, array $state)
             . $foot;
     }
 
+    // Pagar con el DNI: solo la caja de los pagos. Quien llega ya sabe de qué actividad es.
+    if (!empty($state['solo_caja'])) {
+        return $head . '<div class="ext-grid ext-grid--caja"><div class="ext-form-col">' . sticpa_ext_form_html($event, $view, $state) . '</div></div>' . $foot;
+    }
+
     // Hecho: el aviso va lo primero también en el móvil (si no, quedaba debajo de toda la información).
     return $head . '<div class="ext-grid' . ($state['done'] ? ' ext-grid--hecho' : '') . '">' . sticpa_ext_info_html($view)
         . '<div class="ext-form-col" id="apuntarse">' . sticpa_ext_form_html($event, $view, $state) . '</div></div>'
@@ -1047,7 +1052,7 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
     $h = '<div class="crm-profile-app ext-app"><div class="form-body">';
 
     if (!empty($state['solo_pago'])) {
-        return $h . '<div class="lookup-panel ext-hecho"><div class="lookup-title">El pago de tu inscripción</div>'
+        return $h . '<div class="lookup-panel ext-hecho"><div class="lookup-title"' . (empty($state['solo_caja']) ? '>El pago de tu inscripción' : ' role="heading" aria-level="1">Mis pagos') . '</div>'
             . $state['pagar'] . '</div></div></div>';
     }
     if ($state['done']) {
@@ -1257,6 +1262,25 @@ function sticpa_ext_page_css()
 .mcm-ext .ext-pagos__fila.is-pagado .ext-pagos__punto{border-color:transparent;background:var(--mcm-success-bg);color:var(--mcm-success)}
 .mcm-ext .ext-pagos__fila.is-toca{color:var(--mcm-heading);font-weight:700}
 .mcm-ext .ext-pagos__fila.is-toca .ext-pagos__punto{border-color:var(--form-accent)}
+.mcm-ext .ext-total{display:grid;gap:2px;width:100%;padding:16px 18px;border-radius:var(--radius-md,16px);background:var(--mcm-surface-alt);color:var(--mcm-label);font-size:.95rem;line-height:1.4}
+.mcm-ext .ext-total b{font-size:2rem;line-height:1.15;color:var(--mcm-heading);font-variant-numeric:tabular-nums}
+.mcm-ext .ext-total p{margin:6px 0 0;font-size:.9rem;color:var(--mcm-helper)}
+.mcm-ext .ext-pagos--personas .ext-pagos__fila{grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}
+.mcm-ext .ext-pagos--personas .ext-pagos__fila:first-child{border-top:0}
+.mcm-ext .ext-pagos__fila small{display:block;font-size:.82rem;color:var(--mcm-helper)}
+.mcm-ext .ext-sub{margin:10px 0 0;font-size:1.05rem;font-weight:700;line-height:1.3;color:var(--mcm-heading)}
+.mcm-ext .ext-como{width:100%;padding:14px 16px;border:1px solid var(--mcm-card-border);border-radius:var(--radius-md,16px)}
+.mcm-ext .ext-como h2{margin:0 0 6px;font-size:.98rem;font-weight:700;line-height:1.3;color:var(--mcm-heading)}
+.mcm-ext .ext-como p{margin:0 0 6px;font-size:.9rem;line-height:1.45;color:var(--mcm-helper)}
+.mcm-ext .ext-como p:last-child{margin:8px 0 0}
+.mcm-ext .ext-como dl{display:grid;gap:8px;margin:0}
+.mcm-ext .ext-como dl>div{display:grid;gap:0}
+.mcm-ext .ext-como dt{font-size:.82rem;color:var(--mcm-helper)}
+.mcm-ext .ext-como dd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;font-weight:600;color:var(--mcm-heading);font-variant-numeric:tabular-nums}
+.mcm-ext .ext-copiar{flex:none;min-height:40px;min-width:84px;margin:-8px 0;padding:0 12px;border:1px solid var(--mcm-card-border);border-radius:var(--radius-full);background:transparent;color:var(--form-accent);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.mcm-ext .ext-otra{width:100%}
+.mcm-ext .ext-otra summary{min-height:44px;display:flex;align-items:center;color:var(--form-accent);font-weight:700;cursor:pointer}
+.mcm-ext .ext-otra .ext-como+.ext-como{margin-top:10px}
 .mcm-ext .ext-hecho .ext-pagos__gracias{color:var(--mcm-success)}
 .mcm-ext .ext-hecho .status-alert{width:100%;margin:0}
 .mcm-ext .ext-pagar .field{margin-bottom:12px}
@@ -1277,6 +1301,7 @@ html.ext-js .mcm-ext .ext-solo-sin-js{display:none}
 .mcm-ext .evento-hero__cartel{max-height:380px}
 .mcm-ext .ext-cta{display:none}
 }
+.mcm-ext .ext-grid.ext-grid--caja{grid-template-columns:minmax(0,1fr);max-width:540px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){.mcm-ext .ext-cta{transition:none}}
 CSS;
 }
