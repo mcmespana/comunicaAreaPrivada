@@ -1169,3 +1169,19 @@ Con «Tarjeta» entre las formas de pago del formulario publicado (`inc/stic-ext
 
 Sin probar con el CRM ni el banco reales.
 
+## Pagar con tarjeta un evento a plazos (2/1/2027)
+
+Comunica Tools parte el pago en varios del mismo compromiso (`comunicaTools:docs/EVENTOS.md` §Plazos). Con tarjeta se paga **un plazo cada vez**,
+desde el área, la app o el enlace público.
+
+- **Un plazo no sustituye al compromiso entero**: cerrarlo anularía los que faltan. El pago cobrado pasa al compromiso de siempre, hereda la
+  marca `[plazo:…]`, el plazo se anula y se cierra el compromiso de la tarjeta (`sticpa_pay_substitute_instalment()`). La misma regla está en
+  el middleware (`settleInstalment`, `src/app/card-claim.ts`): si cambia una, cambia la otra.
+- Se ofrece el plazo que vence antes. En un plazo no sale «Pagar otra cantidad».
+- **`/pagar-inscripcion/?e=<evento>`** (`inc/stic-pago-enlace.php`): un enlace igual para todos, para el correo del evento. Se escribe el DNI y el
+  enlace firmado llega al correo de la inscripción (al del familiar, si lo hay). La pantalla no dice si el DNI existe. Vale para cualquier
+  evento, aunque no esté abierto a gente de fuera. Sin compromiso de pago, o en lista de espera, no cobra.
+- **Familias**: cada persona tiene su compromiso, así que con tarjeta se paga una a una. Un cobro del banco no se reparte entre varios.
+- El formulario avanzado del CRM, con «Tarjeta», cobra el total de golpe: en un evento a plazos esa opción se esconde.
+- ⚠️ Sin probar con un cobro real: que el CRM mueva el pago de un compromiso al otro. Si no lo hace, el cobro no se pierde: la marca sigue viva y
+  se reintenta cada noche.

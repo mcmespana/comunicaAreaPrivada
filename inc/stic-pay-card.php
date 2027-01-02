@@ -21,6 +21,13 @@
  *      plan): un intento abandonado no es una deuda, y dejarlo era ruido en las
  *      listas de la delegación y en «Pagos».
  *
+ * UN PAGO A PLAZOS NO SE SUSTITUYE ENTERO (02/01/2027). Si del mismo compromiso
+ * cuelgan otros pagos vivos (Comunica Tools, «Partir en plazos»), cerrar el
+ * viejo anularía los plazos que faltan. Ahí es al revés: el pago cobrado PASA al
+ * compromiso de siempre, en el sitio de su plazo, y se cierra el del formulario
+ * de tarjeta (sticpa_pay_substitute_instalment()). Misma regla en el
+ * middleware: src/app/card-claim.ts.
+ *
  * Nada se borra si hay dinero cobrado. Lo único que puede borrarse es el pago
  * SIN COBRAR de un compromiso sustituido, y solo si el CRM no tiene un estado
  * de «anulado» al que pasarlo (sticpa_pay_cancel_status()).
@@ -335,6 +342,87 @@ function sticpa_pay_claim($objSCP, $paymentId)
 }
 
 /**
+ * ¿Es $paymentId un plazo? Lo es si en su compromiso hay otro pago vivo:
+ * pendiente o ya cobrado. Lo anulado, devuelto o rechazado no cuenta.
+ *
+ * @param array $pagos sticpa_commitment_payments() de su compromiso.
+ */
+function sticpa_pay_is_instalment($pagos, $paymentId)
+{
+    foreach ((array) $pagos as $row) {
+        $id = strtolower((string) ($row->id ?? ($row->name_value_list->id->value ?? '')));
+        $status = (string) ($row->name_value_list->status->value ?? '');
+        if ($id !== '' && $id !== strtolower((string) $paymentId) && $status !== ''
+            && sticpa_record_status_tone($status) !== 'danger') {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * UN PLAZO PAGADO CON TARJETA: lo cobrado pasa al compromiso de siempre, en el
+ * sitio del plazo $paymentId, y los demás plazos no se tocan.
+ *
+ * El orden importa, porque el CRM puede cortarse a medias: primero se anula el
+ * plazo (así no se ofrece pagarlo dos veces), luego se mueve el pago cobrado y,
+ * solo cuando se ve en su sitio, se cierra el compromiso de la tarjeta y se
+ * reescribe la marca. Si algo falla antes, la marca sigue viva y se termina en
+ * la siguiente vuelta o por la noche.
+ */
+function sticpa_pay_substitute_instalment($objSCP, $cid, $nvl, $pagos, $paymentId, $marca, $ctx, $delViejo)
+{
+    $viejo = (string) $ctx['commitment_id'];
+    $tipo = (string) ($ctx['type'] ?? '');
+    sticpa_card_commitment_as_service($objSCP, $cid, (string) ($nvl->name->value ?? ''),
+        (string) ($nvl->payment_type->value ?? ''), $pagos, $tipo !== '' && $tipo !== 'donation' ? $tipo : null);
+
+    // Comunica Tools reconoce cada plazo por su marca: el pago la hereda.
+    $plazo = '';
+    foreach ($delViejo as $row) {
+        if (strtolower((string) ($row->id ?? ($row->name_value_list->id->value ?? ''))) === strtolower((string) $paymentId)
+            && preg_match('/\[plazo:[^\]\s]+\]/', (string) ($row->name_value_list->description->value ?? ''), $m)) {
+            $plazo = ' ' . $m[0];
+        }
+    }
+    // Aquí el plazo nunca se borra: si falta la clave en el desplegable, la que usa Comunica Tools.
+    $objSCP->set_entry('stic_Payments', array('id' => (string) $paymentId,
+        'status' => sticpa_pay_cancel_status($objSCP) ?: 'cancelled'));
+
+    $concepto = (string) ($ctx['concept'] ?? '');
+    $pagado = 0.0;
+    $mover = array();
+    foreach ($pagos as $p) {
+        $n = $p->name_value_list ?? null;
+        $pid = (string) ($p->id ?? ($n->id->value ?? ''));
+        if ($pid === '' || (string) ($n->status->value ?? '') !== 'paid') {
+            continue;
+        }
+        $pagado += (float) ($n->amount->value ?? 0);
+        $mover[] = $pid;
+        $datos = array('id' => $pid, 'description' => sprintf('Plazo pagado con tarjeta (compromiso %s). En el sitio del pago %s.%s', $cid, $paymentId, $plazo));
+        if (!sticpa_concept_is_blank($concepto)) {
+            $datos['banking_concept'] = $concepto;
+        }
+        $objSCP->set_entry('stic_Payments', $datos);
+        $objSCP->set_relationship('stic_Payments', $pid, 'stic_payments_stic_payment_commitments', array($viejo));
+    }
+    $ahora = array();
+    foreach (sticpa_commitment_payments($objSCP, $viejo) as $row) {
+        $ahora[] = (string) ($row->id ?? ($row->name_value_list->id->value ?? ''));
+    }
+    if (empty($mover) || array_diff($mover, $ahora)) {
+        return;
+    }
+    $debia = (float) ($ctx['amount'] ?? 0);
+    $otra = $debia > 0 && abs($pagado - $debia) >= 0.005
+        ? sprintf(' Ojo: se pagaron %s en vez de %s.', number_format($pagado, 2, ',', '.'), number_format($debia, 2, ',', '.')) : '';
+    sticpa_pay_close_commitment($objSCP, $cid,
+        sprintf('Plazo pagado con tarjeta el %s: el cobro está en el compromiso %s.', date('d/m/Y'), $viejo) . $otra,
+        $marca, '[sustituido:' . strtolower((string) $paymentId) . ']');
+}
+
+/**
  * LA SUSTITUCIÓN: el compromiso con tarjeta $cid, ya cobrado, ocupa el sitio
  * del pago $paymentId. Hereda sus inscripciones, su tipo y su concepto; el
  * viejo se cierra y su pago sin cobrar se anula; y la marca $marca pasa a
@@ -347,6 +435,12 @@ function sticpa_pay_claim($objSCP, $paymentId)
 function sticpa_pay_substitute($objSCP, $cid, $nvl, $pagos, $paymentId, $marca)
 {
     $ctx = sticpa_pay_context($objSCP, $paymentId);
+    if (!empty($ctx['commitment_id']) && $ctx['commitment_id'] !== $cid) {
+        $delViejo = sticpa_commitment_payments($objSCP, $ctx['commitment_id']);
+        if (sticpa_pay_is_instalment($delViejo, $paymentId)) {
+            return sticpa_pay_substitute_instalment($objSCP, $cid, $nvl, $pagos, $paymentId, $marca, $ctx, $delViejo);
+        }
+    }
     foreach ((array) ($ctx['registrations'] ?? array()) as $regId) {
         $objSCP->set_relationship('stic_Payment_Commitments', $cid,
             'stic_payment_commitments_stic_registrations', array($regId));
@@ -414,11 +508,14 @@ function sticpa_pay_substitute($objSCP, $cid, $nvl, $pagos, $paymentId, $marca)
  * pendiente (sticpa_pay_claim()). Los compromisos ya cerrados (sustituidos,
  * cancelados) no cuentan, salvo por lo que se cobró en ellos.
  *
- * @return array estado, importe, metodo, fecha (Y-m-d), pago_id.
+ * A PLAZOS, el que se enseña es el primero por fecha de los que faltan, y
+ * `plazo` dice cuál es: array('n' => 2, 'de' => 3).
+ *
+ * @return array estado, importe, metodo, fecha (Y-m-d), pago_id, plazo (o null).
  */
 function sticpa_registration_payment_state($objSCP, $regId, $precio, $reclamar = true)
 {
-    $vacio = array('estado' => '', 'importe' => '', 'metodo' => '', 'fecha' => '', 'pago_id' => '');
+    $vacio = array('estado' => '', 'importe' => '', 'metodo' => '', 'fecha' => '', 'pago_id' => '', 'plazo' => null);
     if ($objSCP === null || trim((string) $regId) === '') {
         return $vacio;
     }
@@ -433,6 +530,7 @@ function sticpa_registration_payment_state($objSCP, $regId, $precio, $reclamar =
     }
 
     $porEstado = array();
+    $vivos = array();
     foreach ((array) $pcs as $pc) {
         $pcId = (string) ($pc->id ?? ($pc->name_value_list->id->value ?? ''));
         $cerrado = trim((string) ($pc->name_value_list->end_date->value ?? '')) !== '';
@@ -462,12 +560,23 @@ function sticpa_registration_payment_state($objSCP, $regId, $precio, $reclamar =
             } else {
                 continue;
             }
-            $porEstado[$estado] = $porEstado[$estado] ?? array(
+            $pagoId = (string) ($row->id ?? ($n->id->value ?? ''));
+            $fecha = (string) ($n->payment_date->value ?? '');
+            if ($estado !== 'devuelto') {
+                $vivos[$pcId][$pagoId] = $fecha;
+            }
+            // De los pendientes, el que vence antes: el CRM no los da en orden.
+            if (isset($porEstado[$estado]) && !($estado === 'pendiente' && $fecha !== '' && $fecha < $porEstado[$estado]['fecha'])) {
+                continue;
+            }
+            $porEstado[$estado] = array(
+                'pc_id'   => $pcId,
                 'estado'  => $estado,
                 'importe' => (string) ($n->amount->value ?? ''),
                 'metodo'  => $method,
-                'fecha'   => (string) ($n->payment_date->value ?? ''),
-                'pago_id' => (string) ($row->id ?? ($n->id->value ?? '')),
+                'fecha'   => $fecha,
+                'pago_id' => $pagoId,
+                'plazo'   => null,
             );
         }
     }
@@ -478,6 +587,12 @@ function sticpa_registration_payment_state($objSCP, $regId, $precio, $reclamar =
             continue;
         }
         $hay = $porEstado[$estado];
+        $plazos = $vivos[$hay['pc_id']] ?? array();
+        unset($hay['pc_id']);
+        if (count($plazos) > 1 && isset($plazos[$hay['pago_id']])) {
+            asort($plazos);
+            $hay['plazo'] = array('n' => array_search($hay['pago_id'], array_keys($plazos), true) + 1, 'de' => count($plazos));
+        }
         if ($reclamar && in_array($estado, array('devuelto', 'pendiente'), true)
             && sticpa_pay_claim($objSCP, $hay['pago_id']) === 'pagado') {
             return sticpa_registration_payment_state($objSCP, $regId, $precio, false);
@@ -536,7 +651,10 @@ function sticpa_payment_state_ui($pago, $metodos = array(), $esperando = false)
             break;
         case 'pendiente':
         case 'sin_compromiso':
-            $texto = implode(' · ', array_filter(array($importeTxt, __('Pendiente de pagar', 'sticpa'), $estado === 'pendiente' && ($pago['metodo'] ?? '') !== 'card' ? $metodo : '')));
+            $plazoTxt = !empty($pago['plazo'])
+                /* translators: 1 = número de plazo, 2 = cuántos hay, 3 = fecha */
+                ? sprintf($fecha !== '' ? __('Plazo %1$d de %2$d, hasta el %3$s', 'sticpa') : __('Plazo %1$d de %2$d', 'sticpa'), $pago['plazo']['n'], $pago['plazo']['de'], $fecha) : '';
+            $texto = implode(' · ', array_filter(array($importeTxt, $plazoTxt !== '' ? $plazoTxt : __('Pendiente de pagar', 'sticpa'), $estado === 'pendiente' && ($pago['metodo'] ?? '') !== 'card' ? $metodo : '')));
             $out['fact'] = array('icon' => 'card', 'label' => __('Pago', 'sticpa'), 'text' => $texto);
             if ($esperando) {
                 $out['note'] = array('tone' => 'info', 'icon' => 'info', 'text' => __('Estamos esperando la confirmación del banco. En unos minutos lo verás como pagado.', 'sticpa'));

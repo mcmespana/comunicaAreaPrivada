@@ -102,6 +102,7 @@ $paymentDescription = '';
 $suggestedAmount = '';
 $assignedUserId = '';
 $redirectOk = '';
+$esPlazo = false;
 
 if ($paymentId !== '') {
     // PAGAR LO QUE SE DEBE: el pago tiene que ser tuyo (el id viaja por la
@@ -117,9 +118,11 @@ if ($paymentId !== '') {
         $noPagable();
         return;
     }
+    $suCompromiso = $ctx['commitment_id'] !== '' ? sticpa_commitment_payments($objSCP, $ctx['commitment_id']) : array();
+    // De un plazo no se paga «otra cantidad»: los demás plazos no se ajustan solos.
+    $esPlazo = sticpa_pay_is_instalment($suCompromiso, $paymentId);
     // Un devuelto que ya tiene su recibo nuevo (Comunica Tools) no se paga con tarjeta: se cobraría dos veces.
-    if ($ctx['commitment_id'] !== ''
-        && isset(sticpa_pay_replaced_ids(sticpa_commitment_payments($objSCP, $ctx['commitment_id']))[strtolower((string) $paymentId)])) {
+    if (isset(sticpa_pay_replaced_ids($suCompromiso)[strtolower((string) $paymentId)])) {
         $noPagable();
         return;
     }
@@ -228,7 +231,7 @@ $html .= '
       </div>
       <p class="stic-pay-otro-nota" id="stic-pay-otro-nota">' . esc_html__('Solo si te han dicho que pagues otra cantidad: un descuento, una beca, un arreglo con tu delegación. Lo que pagues es lo que quedará como pagado.', 'sticpa') . '</p>
     </div>
-    <button type="button" class="stic-pay-otro-toggle" id="stic-pay-otro-toggle" aria-expanded="false" aria-controls="stic-pay-otro"
+    <button type="button" class="stic-pay-otro-toggle" id="stic-pay-otro-toggle"' . ($esPlazo ? ' hidden' : '') . ' aria-expanded="false" aria-controls="stic-pay-otro"
       data-abrir="' . esc_attr__('Pagar otra cantidad', 'sticpa') . '"
       data-cerrar="' . esc_attr(sprintf(__('Pagar lo indicado (%s)', 'sticpa'), $importeTxt)) . '">' . esc_html__('Pagar otra cantidad', 'sticpa') . '</button>
   </div>

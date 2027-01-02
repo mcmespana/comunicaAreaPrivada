@@ -941,6 +941,66 @@ class RegistrationManageTest extends TestCase
             'el pendiente viejo, anulado');
     }
 
+    /** Los tres plazos de PAGO, como los deja «Partir en plazos» de Comunica Tools. El CRM no los da en orden. */
+    private function aPlazos(array $pagado = array())
+    {
+        $this->pagoPendiente(array('amount' => '100.00'));
+        $fila = function ($id, $importe, $fecha, $nota = '') {
+            return array('id' => $id, 'status' => 'pending', 'amount' => $importe, 'payment_date' => $fecha, 'payment_method' => 'transfer_received', 'description' => $nota);
+        };
+        $this->crm->commitmentsOfReg['reg-1'] = array(array('id' => 'pc-orig', 'amount' => '320.00', 'end_date' => ''));
+        $this->crm->paymentsOfCommitment['pc-orig'] = array_merge(array($fila('p-3', '120.00', '2027-06-30'),
+            $fila(self::PAGO, '100.00', '2027-01-31', 'Plazo. [plazo:p-0:1/3]'), $fila('p-2', '100.00', '2027-04-30')), $pagado);
+    }
+
+    public function test_a_plazos_el_pago_con_tarjeta_ocupa_su_plazo_y_no_anula_los_demas()
+    {
+        $this->aPlazos(array(array('id' => 'pay-card', 'status' => 'paid', 'amount' => '100.00')));
+        $marca = sticpa_pay_marker(self::PAGO);
+        $this->crm->commitmentsByDescription['pc-card'] = 'Pago con tarjeta… ' . $marca;
+        $this->crm->paymentsOfCommitment['pc-card'] = array(array('id' => 'pay-card', 'status' => 'paid', 'amount' => '100.00'));
+
+        $this->assertSame('pagado', sticpa_pay_claim($this->crm, self::PAGO));
+        $this->assertSame(array(array('stic_Payments', 'pay-card', 'stic_payments_stic_payment_commitments', array('pc-orig'))), $this->crm->relations,
+            'el cobro pasa al compromiso de siempre, y el de la tarjeta no se ata a la inscripción');
+        $porId = array();
+        foreach ($this->crm->writes as $w) {
+            $porId[$w['id']][] = $w['data'];
+        }
+        $this->assertSame('cancelled', $porId[self::PAGO][0]['status']);
+        $this->assertArrayNotHasKey('p-2', $porId);
+        $this->assertArrayNotHasKey('p-3', $porId);
+        $this->assertArrayNotHasKey('pc-orig', $porId, 'el compromiso sigue abierto');
+        $this->assertStringContainsString('[plazo:p-0:1/3]', implode(' ', array_column($porId['pay-card'], 'description')));
+        $cierre = end($porId['pc-card']);
+        $this->assertSame(date('Y-m-d'), $cierre['end_date']);
+        $this->assertStringContainsString('[sustituido:' . self::PAGO . ']', $cierre['description']);
+        $this->assertStringNotContainsString($marca, $cierre['description']);
+    }
+
+    public function test_a_plazos_si_el_cobro_no_se_mueve_la_marca_sigue_viva()
+    {
+        $this->aPlazos();
+        $this->crm->commitmentsByDescription['pc-card'] = 'Pago… ' . sticpa_pay_marker(self::PAGO);
+        $this->crm->paymentsOfCommitment['pc-card'] = array(array('id' => 'pay-card', 'status' => 'paid', 'amount' => '100.00'));
+        sticpa_pay_claim($this->crm, self::PAGO);
+        $this->assertContains(array('id' => self::PAGO, 'status' => 'cancelled'), array_column($this->crm->writesTo('stic_Payments'), 'data'), 'no se ofrece pagarlo dos veces');
+        foreach ($this->crm->writesTo('stic_Payment_Commitments') as $w) {
+            $this->assertArrayNotHasKey('end_date', $w['data']);
+            $this->assertArrayNotHasKey('description', $w['data']);
+        }
+    }
+
+    public function test_a_plazos_se_ofrece_el_que_vence_antes_y_sin_otra_cantidad()
+    {
+        $this->aPlazos();
+        $e = sticpa_registration_payment_state($this->crm, 'reg-1', 320.0);
+        $this->assertSame(array('pendiente', self::PAGO, array('n' => 1, 'de' => 3)), array($e['estado'], $e['pago_id'], $e['plazo']));
+        $this->assertStringContainsString('Plazo 1 de 3', sticpa_payment_state_ui($e)['fact']['text']);
+        $html = $this->formularioDePago(array('paymentId' => self::PAGO));
+        $this->assertMatchesRegularExpression('/id="stic-pay-otro-toggle" hidden/', $html);
+    }
+
     /** Las sustituciones que se quedaron a medias (`[pagado:…]`) se terminan al entrar en Pagos. */
     public function test_pagos_termina_una_sustitucion_a_medias()
     {

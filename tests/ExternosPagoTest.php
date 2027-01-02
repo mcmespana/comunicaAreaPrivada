@@ -173,6 +173,58 @@ class ExternosPagoTest extends TestCase
         $this->assertStringContainsString('autorización', $GLOBALS['__stic_mails'][1]['body']);
     }
 
+    /* ---- /pagar-inscripcion/ (inc/stic-pago-enlace.php) ---- */
+
+    private function camino()
+    {
+        return array('pago_url' => sticpa_pago_url(self::EV), 'solo_compromiso' => true) + $this->event();
+    }
+
+    public function test_en_lista_de_espera_no_se_paga(): void
+    {
+        $crm = new FakePagoCrm();
+        $crm->reg['status'] = 'waiting_list';
+        $crm->commitments = array(array('id' => '00000abc-1111-2222-3333-4444444444aa', 'status' => 'pending', 'method' => 'transfer_received'));
+        $h = sticpa_ext_pay_html(sticpa_ext_pay_context($crm, $this->camino(), self::REG), $this->camino(), self::REG, '', 'x');
+        $this->assertStringContainsString('No pagues nada', $h);
+        $this->assertStringNotContainsString('<form', $h);
+    }
+
+    public function test_sin_compromiso_no_se_cobra_el_precio_del_evento(): void
+    {
+        $this->assertNull(sticpa_ext_pay_context(new FakePagoCrm(), $this->camino(), self::REG));
+    }
+
+    public function test_el_enlace_va_al_familiar_si_lo_dejo_y_vuelve_a_su_pagina(): void
+    {
+        $crm = new FakePagoCrm();
+        $crm->commitments = array(array('id' => '00000abc-1111-2222-3333-4444444444aa', 'status' => 'pending', 'method' => 'transfer_received'));
+        $crm->reg['ajmcm_tutor1_email_c'] = 'marta@example.org';
+        $ctx = sticpa_ext_pay_context($crm, $this->camino(), self::REG);
+        $this->assertTrue(sticpa_pago_hay($ctx));
+        $this->assertTrue(sticpa_pago_mail($this->camino(), self::REG, $ctx));
+        $m = end($GLOBALS['__stic_mails']);
+        $this->assertSame('marta@example.org', $m['to']);
+        $this->assertStringContainsString('/pagar-inscripcion/?e=' . self::EV, $m['body']);
+        $this->assertStringNotContainsString('Ruiz', $m['body']);
+        $this->assertSame('ana@example.org', $ctx['paga']['correo'], 'el correo del familiar no va a la ficha de quien se apunta');
+    }
+
+    public function test_a_la_vuelta_solo_se_espera_por_el_plazo_que_se_pago(): void
+    {
+        $ctx = array('estado' => 'pendiente', 'sustituye' => 'p-2');
+        $this->assertTrue(sticpa_ext_pay_esperando($ctx, 'ok', 'p-2'));
+        $this->assertTrue(sticpa_ext_pay_esperando($ctx, 'ok'));
+        $this->assertFalse(sticpa_ext_pay_esperando($ctx, 'ok', 'p-1'), 'el 1 ya está cobrado');
+        $this->assertSame('Plazo 2 de 3: 100 €, hasta el', substr(sticpa_ext_pay_que(array('importe' => '100.00', 'plazo' => array('n' => 2, 'de' => 3), 'fecha' => '2027-04-30')), 0, 31));
+    }
+
+    public function test_pedir_el_enlace_no_dice_si_el_dni_existe(): void
+    {
+        $h = sticpa_pago_form_html($this->camino(), true);
+        $this->assertStringContainsString('Si esa inscripción tiene algo pendiente', $h);
+    }
+
     public function test_quien_ya_estaba_paga_desde_su_correo_y_no_en_pantalla(): void
     {
         $h = sticpa_ext_pay_done_html(new FakePagoCrm(), $this->event(), array('textos' => array('pago' => '')), array('pago' => 'tarjeta', 'correo' => '1'), 'x');
