@@ -44,7 +44,7 @@ if ($modo === 'errores') {
 if ($modo === 'conocido') {
     $state['values'] = array('p_conocido' => '1', 'p_doc' => '00000000T', 'p_bd' => '10', 'p_bm' => '03', 'p_by' => '2005');
     $state['errors'] = array('x_talla' => 'Elige la talla.');
-    $state['conocido'] = sticpa_samuel_mascara(array('first_name' => 'Lucía', 'last_name' => 'García Pérez', 'email1' => 'lucia.garcia@gmail.com',
+    $state['conocido'] = sticpa_samuel_mascara(array('first_name' => 'Lucía', 'last_name' => 'García Pérez', 'birthdate' => '2005-03-10', 'email1' => 'lucia.garcia@gmail.com',
         'phone_mobile' => '600000127', 'assigned_user_id' => '00000cd2-159a-eef9-3639-68cd21b90b6a'));
 }
 // El pago con tarjeta, con una inscripción inventada.

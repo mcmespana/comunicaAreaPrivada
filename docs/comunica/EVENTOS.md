@@ -1145,8 +1145,9 @@ festival, paso a paso y pensado para ir en un iframe de su web. Preguntas, compr
 salen del evento. Código: `inc/stic-formulario-samuel.php`; fuentes y logo en `assets/samuel/`; para verlo, `tests/manual/render-formulario-samuel.php`.
 
 - Antes del día de apertura del evento anuncia cuándo abre, en vez de «no está abierta».
-- **Quien ya está en Comunica** pone DNI y nacimiento y ve sus datos tapados, sin escribirlos. Hacen falta las dos cosas, los fallos tienen tope (8
-  por documento y 40 por IP cada hora) y los datos enteros no vuelven nunca a la página.
+- **Quien ya está en Comunica** pone su DNI y ve lo justo, tapado, sin escribir nada (propietario, 2/1/2027). Solo si pulsa «Comprobar o cambiar mis
+  datos» se le pide la fecha de nacimiento y, si acierta, ve su correo y su móvil enteros y puede cambiarlos; lo distinto queda apuntado en la inscripción,
+  la ficha no se toca. Topes cada hora: 100 búsquedas por IP y 8 fechas falladas por documento.
 - **Un menor se apunta solo**: dice quién es su madre, padre o tutor/a, pero no queda como autorizado ni se le preguntan las autorizaciones. La
   autorización la firma después su familia.
 - Quien viene «de otro sitio» cuelga de la delegación que organiza, no de ECE. El tope de envíos por IP sube a 40 (un grupo desde la misma wifi).

@@ -813,7 +813,7 @@ function sticpa_ext_route()
         add_filter('sticpa_ext_ip_max', function () {
             return 40;
         });
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion']) && $_POST['accion'] === 'buscar') {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion']) && in_array($_POST['accion'], array('buscar', 'ver'), true)) {
             sticpa_samuel_responde($objSCP, $event, wp_unslash($_POST));
             exit;
         }
@@ -1278,7 +1278,7 @@ var aviso=d.querySelector('.ext-app .status-alert');if(aviso)aviso.scrollIntoVie
 function $(id){return d.getElementById(id)}
 var bd=[$('p_bd'),$('p_bm'),$('p_by')],tutor=$('ext-tutor'),docReq=$('p_doc_req'),docHint=$('p_doc_hint');
 function edad(){var dd=+bd[0].value,mm=+bd[1].value,yy=bd[2].value;if(!dd||!mm||yy.length!==4)return -1;yy=+yy;var b=new Date(yy,mm-1,dd);if(b.getMonth()!==mm-1||b.getDate()!==dd)return -1;var n=new Date(),a=n.getFullYear()-yy;if(n.getMonth()<mm-1||(n.getMonth()===mm-1&&n.getDate()<dd))a--;return a}
-function pinta(){var a=edad(),menor=a>=0&&a<18;tutor.hidden=!menor;var i=0;Array.prototype.forEach.call(f.querySelectorAll('.section'),function(s){if(!s.hidden)s.querySelector('.section-number').textContent=++i});
+function pinta(){var a=f.hasAttribute('data-edad')?+f.getAttribute('data-edad'):edad(),menor=a>=0&&a<18;tutor.hidden=!menor;var i=0;Array.prototype.forEach.call(f.querySelectorAll('.section'),function(s){if(!s.hidden)s.querySelector('.section-number').textContent=++i});
 Array.prototype.forEach.call(f.querySelectorAll('[data-adulto]'),function(x){x.hidden=menor||a<0});Array.prototype.forEach.call(f.querySelectorAll('[data-solo]'),function(x){x.classList.toggle('span-2',menor)});Array.prototype.forEach.call(f.querySelectorAll('[data-menor]'),function(x){x.hidden=!menor&&a>=0});
 var sin=$('ext-sin-doc'),obl=a>=14||(!!sin&&!$('x_sin_doc').checked);docReq.hidden=!obl;docHint.hidden=obl||!!sin;if(sin)sin.hidden=a>=14}
 /* Lo del formulario completo: cuadros que se abren con su «sí», el segundo tutor y el IBAN. */
@@ -1299,6 +1299,7 @@ f.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var c=e.targe
 ['p_first','p_last','t_first','t_last','x_t2_first','x_t2_last'].forEach(function(id){var c=$(id);if(c)c.addEventListener('blur',function(){if(c.value)c.value=c.value.replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s\-.'’])(\p{Ll})/gu,function(m,a,l){return a+l.toUpperCase()})})});
 f.addEventListener('input',function(e){var c=e.target;if(c.classList.contains('is-invalid')){c.classList.remove('is-invalid');c.removeAttribute('aria-invalid')}var g=c.closest('.ext-rel');if(g)g.classList.remove('is-invalid')});
 f.addEventListener('submit',function(){var b=$('ext-send');if(b.disabled)return;setTimeout(function(){b.disabled=true;b.classList.add('is-loading')},0)});
+f.addEventListener('ext-edad',pinta);
 pinta();cuando();
 })();
 JS;

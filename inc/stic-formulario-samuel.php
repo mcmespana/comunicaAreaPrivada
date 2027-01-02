@@ -11,10 +11,12 @@
  * Los pasos los monta el script sobre el mismo HTML: sin JavaScript sale el
  * formulario entero, de una vez.
  *
- * DNI + NACIMIENTO: a quien ya está en Comunica se le enseñan sus datos tapados
- * y no tiene que escribirlos. La página es pública, así que hacen falta las DOS
- * cosas, los fallos tienen tope y «no existe» y «la fecha no es esa» contestan
- * igual. La ficha no se toca: se usa para apuntarle.
+ * CON EL DNI BASTA (propietario, 2/1/2027): a quien ya está en Comunica se le
+ * enseña lo justo, tapado, y no tiene que escribir nada. Solo si quiere
+ * comprobar o cambiar sus datos se le pide además la fecha de nacimiento. La
+ * página es pública: las búsquedas y las fechas falladas tienen tope, y «no
+ * existe» y «la fecha no es esa» contestan igual. La ficha no se toca: se usa
+ * para apuntarle, y lo que cambie queda apuntado en su inscripción.
  */
 
 if (!defined('ABSPATH')) {
@@ -43,17 +45,27 @@ function sticpa_samuel_asset($fichero)
  *  Quien ya está en Comunica
  * ========================================================================== */
 
-/** La ficha con ese documento Y esa fecha de nacimiento, o null. Solo los fallos gastan intentos. */
-function sticpa_samuel_buscar($objSCP, $doc, $birth)
+/**
+ * La ficha con ese documento, o null. Con `$birth` (para comprobar o cambiar sus
+ * datos) tiene que ser además la de esa fecha de nacimiento. Cada IP tiene un
+ * tope de búsquedas y cada documento, de fechas falladas.
+ */
+function sticpa_samuel_buscar($objSCP, $doc, $birth = null)
 {
     if ($doc === '' || $birth === '' || !sticpa_dni_es_plausible($doc)) {
         return null;
     }
     $porDoc = 'sticpa_sam_doc_' . md5($doc);
-    $ip = sticpa_ext_ip_key();
-    $porIp = $ip === '' ? '' : $ip . '_sam';
-    if ((int) get_transient($porDoc) >= 8 || ($porIp !== '' && (int) get_transient($porIp) >= 40)) {
+    if ($birth !== null && (int) get_transient($porDoc) >= 8) {
         return null;
+    }
+    $ip = sticpa_ext_ip_key();
+    if ($ip !== '') {
+        $van = (int) get_transient($ip . '_sam');
+        if ($van >= 100) {
+            return null;
+        }
+        set_transient($ip . '_sam', $van + 1, HOUR_IN_SECONDS);
     }
     $found = sticpa_ext_find($objSCP, $doc);
     if ($found === null) {
@@ -64,15 +76,29 @@ function sticpa_samuel_buscar($objSCP, $doc, $birth)
     });
     foreach ($found as $m) {
         $f = sticpa_fev_ficha($objSCP, $m['id'], array('first_name', 'last_name', 'birthdate', 'email1', 'phone_mobile', 'assigned_user_id'));
-        if ($f !== null && substr($f['birthdate'], 0, 10) === $birth) {
+        if ($f !== null && ($birth === null || substr($f['birthdate'], 0, 10) === $birth)) {
             return $f;
         }
     }
-    set_transient($porDoc, (int) get_transient($porDoc) + 1, HOUR_IN_SECONDS);
-    if ($porIp !== '') {
-        set_transient($porIp, (int) get_transient($porIp) + 1, HOUR_IN_SECONDS);
+    if ($birth !== null) {
+        set_transient($porDoc, (int) get_transient($porDoc) + 1, HOUR_IN_SECONDS);
     }
     return null;
+}
+
+/** 'menor', 'adulto' o '' (su ficha no tiene fecha de nacimiento): lo único que se dice de su edad. */
+function sticpa_samuel_edad(array $f)
+{
+    $b = substr((string) ($f['birthdate'] ?? ''), 0, 10);
+    $a = preg_match('/^\d{4}-\d{2}-\d{2}$/', $b) ? sticpa_ext_age($b, sticpa_ext_madrid_now()[0]) : -1;
+    return $a < 0 || $a > 110 ? '' : ($a < 18 ? 'menor' : 'adulto');
+}
+
+/** Lo entero, solo tras acertar su fecha de nacimiento: para comprobarlo o cambiarlo. */
+function sticpa_samuel_datos(array $f)
+{
+    return array('nombre' => trim($f['first_name'] . ' ' . $f['last_name']),
+        'p_email' => is_email($f['email1']) ? $f['email1'] : '', 'p_phone' => sticpa_ext_phone($f['phone_mobile']));
 }
 
 /** Lo que se enseña de una ficha: lo justo para reconocerse. */
@@ -100,7 +126,8 @@ function sticpa_samuel_mascara(array $f)
             $filas[] = array($et, $v);
         }
     }
-    return array('nombre' => $f['first_name'], 'filas' => $filas, 'correo' => $correo !== '', 'movil' => $movil !== '');
+    return array('nombre' => $f['first_name'], 'filas' => $filas, 'correo' => $correo !== '', 'movil' => $movil !== '',
+        'edad' => sticpa_samuel_edad($f));
 }
 
 /**
@@ -112,13 +139,18 @@ function sticpa_samuel_completar($objSCP, array $in)
     $g = function ($k) use ($in) {
         return isset($in[$k]) && !is_array($in[$k]) ? trim((string) $in[$k]) : '';
     };
-    $f = sticpa_samuel_buscar($objSCP, sticpa_dni_normalize($g('p_doc')), sticpa_ext_birth_from($g('p_bd'), $g('p_bm'), $g('p_by')));
+    $f = sticpa_samuel_buscar($objSCP, sticpa_dni_normalize($g('p_doc')));
     if ($f === null) {
         return array($in, null);
     }
     $in['p_first'] = $f['first_name'];
     $in['p_last'] = $f['last_name'];
     $in['p_mcm'] = sticpa_ext_mcm_of($f['assigned_user_id']);
+    // La fecha de su ficha manda. Si no la tiene, vale la que haya escrito.
+    if (sticpa_samuel_edad($f) !== '') {
+        list($in['p_by'], $in['p_bm'], $in['p_bd']) = explode('-', substr($f['birthdate'], 0, 10));
+        unset($in['p_birth']);
+    }
     // Si ha escrito un correo o un móvil nuevos, mandan: saldrán como «distinto de su ficha».
     foreach (array('p_email' => is_email($f['email1']) ? $f['email1'] : '', 'p_phone' => sticpa_ext_phone($f['phone_mobile'])) as $k => $v) {
         if ($g($k) === '') {
@@ -128,18 +160,23 @@ function sticpa_samuel_completar($objSCP, array $in)
     return array($in, sticpa_samuel_mascara($f));
 }
 
-/** La pregunta del script: «¿está este DNI, nacido este día?». */
+/** Las preguntas del script: «¿está este DNI?» (`buscar`) y «¿es este su nacimiento?» (`ver`). */
 function sticpa_samuel_responde($objSCP, array $event, array $in)
 {
     header('Content-Type: application/json; charset=utf-8');
-    $f = null;
+    header('Cache-Control: no-store');
     $g = function ($k) use ($in) {
         return isset($in[$k]) && !is_array($in[$k]) ? trim((string) $in[$k]) : '';
     };
+    $ver = $g('accion') === 'ver';
+    $f = null;
     if (wp_verify_nonce($g('_n'), 'sticpa_ext_' . $event['id'])) {
-        $f = sticpa_samuel_buscar($objSCP, sticpa_dni_normalize($g('p_doc')), sticpa_ext_birth_from($g('p_bd'), $g('p_bm'), $g('p_by')));
+        $nacio = $ver ? sticpa_ext_birth_from($g('p_bd'), $g('p_bm'), $g('p_by')) : null;
+        $f = sticpa_samuel_buscar($objSCP, sticpa_dni_normalize($g('p_doc')), $nacio);
     }
-    echo wp_json_encode(array('conocido' => $f === null ? null : sticpa_samuel_mascara($f)));
+    echo wp_json_encode($ver
+        ? array('datos' => $f === null ? null : sticpa_samuel_datos($f))
+        : array('conocido' => $f === null ? null : sticpa_samuel_mascara($f)));
 }
 
 /* ============================================================================
@@ -335,6 +372,7 @@ textarea{resize:vertical;min-height:92px;font-size:16px}
 .checkbox-field input{width:24px;height:24px;flex:none;accent-color:var(--verde)}
 .required{color:var(--verde);margin-left:2px}
 .s-opcional .required{display:none}
+.s-tapado{display:none!important}
 .optional-tag{margin-left:6px;font-weight:400;font-size:12px;color:var(--suave)}
 .helper-text,.ext-err{margin-top:8px;font-size:13px;color:var(--suave)}
 .ext-err{color:#ffd0d0;font-size:14px}
@@ -411,7 +449,7 @@ function sticpa_samuel_js()
 var d=document,b=d.body,f=d.getElementById('ext-form');
 if(!f)return;
 var main=d.querySelector('.s-main'),portada=d.querySelector('.paso-portada'),atras=d.querySelector('.s-atras'),agua=d.querySelector('.s-agua');
-var pasos=[],actual=null,conocido=null,buscado='',volver=false;
+var pasos=[],actual=null,conocido=null,buscado='',volver=false,comprueba=null,puestos=[];
 function $(id){return d.getElementById(id)}
 function el(t,c,txt){var e=d.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
 function todos(sel,en){return Array.prototype.slice.call((en||f).querySelectorAll(sel))}
@@ -441,10 +479,11 @@ function pintaPez(){var v=limpio(doc.value),r=letraBien(v);
 doc.addEventListener('input',pintaPez);
 
 var s1=d.querySelector('[aria-labelledby="ext-s1"]'),s3=d.querySelector('[aria-labelledby="ext-s3"]');
-paso('dni','¿Cuál es tu DNI?',[campo('p_doc'),campo('p_bd')]);
+var nacio=campo('p_bd'),nota=el('p','helper-text','¿Formas parte del Movimiento Consolación para el Mundo y estás en Comunica? Entonces ya tenemos tus datos.');
+paso('dni','¿Cuál es tu DNI?',[campo('p_doc'),nota]);
 var filas=el('div');
 paso('hola','¡Hola!',[filas]);
-paso('quien','¿Quién eres?',[campo('p_first'),campo('p_last')]);
+paso('quien','¿Quién eres?',[campo('p_first'),campo('p_last'),nacio]);
 var movil=campo('p_phone'),correo=campo('p_email');
 paso('contacto','¿Cómo te avisamos?',[movil,correo,campo('p_mcm')]);
 paso('cole','En el cole',[seccion('cole')]);
@@ -474,36 +513,71 @@ var envia=$('ext-send');if(envia)envia.querySelector('.button-text').textContent
 var marca=el('input');marca.type='hidden';marca.name='p_conocido';f.appendChild(marca);
 
 /* Quien ya está en Comunica no escribe sus datos */
+function elPaso(n){return pasos.filter(function(p){return p.getAttribute('data-paso')===n})[0]}
+function esconde(n){return n.hasAttribute('data-adulto')&&!(edad()>=18)}
+function pide(datos){
+  var fd=new FormData();
+  Object.keys(datos).forEach(function(k){fd.append(k,datos[k])});
+  fd.append('_n',f.querySelector('[name="_n"]').value);
+  return fetch(f.getAttribute('action'),{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json()});
+}
 function pon(c){
-  conocido=c||null;marca.value=conocido?'1':'';
-  var hola=pasos.filter(function(p){return p.getAttribute('data-paso')==='hola'})[0],contacto=movil&&movil.closest('.paso');
-  var enContacto=pasos.filter(function(p){return p.getAttribute('data-paso')==='contacto'})[0];
-  [movil,correo].forEach(function(n,i){if(!n)return;n.hidden=n.hasAttribute('data-adulto')&&!(edad()>=18);n.classList.remove('s-opcional');if(contacto!==enContacto){var g=enContacto.querySelector('.paso-campos');g.insertBefore(n,g.children[i]||null)}});
+  /* Lo que se trajo de la ficha de otro DNI no puede quedarse en el formulario */
+  puestos.forEach(function(i){i.value=''});puestos=[];
+  conocido=c||null;marca.value=conocido?'1':'';comprueba=null;
+  if(conocido&&conocido.edad)f.setAttribute('data-edad',conocido.edad==='menor'?'17':'18');else f.removeAttribute('data-edad');
+  f.dispatchEvent(new Event('ext-edad'));
+  var hola=elPaso('hola'),enContacto=elPaso('contacto'),contacto=movil&&movil.closest('.paso');
+  [movil,correo].forEach(function(n,i){if(!n)return;n.hidden=esconde(n);n.classList.remove('s-opcional','s-tapado');if(contacto!==enContacto){var g=enContacto.querySelector('.paso-campos');g.insertBefore(n,g.children[i]||null)}});
+  nacio.hidden=false;elPaso('quien').querySelector('.paso-campos').appendChild(nacio);
   filas.innerHTML='';
   if(!conocido){return}
   hola.querySelector('.paso-titulo').textContent='¡Hola, '+conocido.nombre+'!';
-  var lista=el('div','s-filas');conocido.filas.forEach(function(r){var x=el('div','s-fila');x.appendChild(el('span',null,r[0]));x.appendChild(el('span',null,r[1]));lista.appendChild(x)});
-  filas.appendChild(lista);
+  var lista=el('div','s-filas');
+  function pinta(){lista.innerHTML='';conocido.filas.forEach(function(r){var x=el('div','s-fila');x.appendChild(el('span',null,r[0]));x.appendChild(el('span',null,r[1]));lista.appendChild(x)})}
+  pinta();filas.appendChild(lista);
+  filas.appendChild(el('p','helper-text','Formas parte del Movimiento Consolación para el Mundo y estás en Comunica, por eso tenemos tus datos.'));
   var nuevos=el('div','form-grid');filas.appendChild(nuevos);
-  var cambia=el('button','s-enlace','Algo ha cambiado');cambia.type='button';
-  [[movil,conocido.movil],[correo,conocido.correo]].forEach(function(x){if(!x[0])return;nuevos.appendChild(x[0]);if(x[1]){x[0].classList.add('s-opcional');x[0].hidden=!x[0].querySelector('input').value}});
-  cambia.addEventListener('click',function(){[movil,correo].forEach(function(n){if(n)n.hidden=n.hasAttribute('data-adulto')&&!(edad()>=18)});cambia.hidden=true});
+  /* Sin fecha en su ficha, se pide aquí; con ella, solo para comprobar o cambiar */
+  nuevos.appendChild(nacio);nacio.hidden=!!conocido.edad;
+  [[movil,conocido.movil],[correo,conocido.correo]].forEach(function(x){if(!x[0])return;nuevos.appendChild(x[0]);if(x[1]){x[0].classList.add('s-opcional');x[0].classList.toggle('s-tapado',!x[0].querySelector('input').value)}});
+  var acciones=el('div','s-cambios');
+  if(conocido.edad){
+    var abre=el('button','s-enlace','Comprobar o cambiar mis datos'),ver=el('button','s-boton s-boton--hueco','Ver mis datos');
+    abre.type=ver.type='button';ver.hidden=true;
+    abre.addEventListener('click',function(){abre.hidden=true;ver.hidden=nacio.hidden=false;nuevos.appendChild(ver);
+      comprueba=function(){comprobar(ver,function(datos){
+        conocido.filas=[['Nombre',datos.nombre]].concat(conocido.filas.filter(function(r){return r[0]==='MCM Local'}));pinta();
+        [movil,correo].forEach(function(n){if(!n)return;var i=n.querySelector('input');if(!i.value&&datos[i.name]){i.value=datos[i.name];puestos.push(i)}n.classList.remove('s-opcional','s-tapado');n.hidden=esconde(n)});
+        nacio.hidden=ver.hidden=true;comprueba=null;
+      })};
+      nacio.querySelector('input').focus();
+    });
+    ver.addEventListener('click',function(){if(comprueba)comprueba()});
+    acciones.appendChild(abre);
+  }
   var noSoy=el('button','s-enlace','No soy yo');noSoy.type='button';
-  noSoy.addEventListener('click',function(){pon(null);ir(pasos.filter(function(p){return p.getAttribute('data-paso')==='quien'})[0])});
-  var acciones=el('div','s-cambios');acciones.appendChild(cambia);acciones.appendChild(noSoy);filas.appendChild(acciones);
+  noSoy.addEventListener('click',function(){pon(null);buscado='';doc.value='';todos('input',nacio).forEach(function(i){i.value=''});pintaPez();ir(elPaso('dni'))});
+  acciones.appendChild(noSoy);filas.appendChild(acciones);
 }
-function clave(){return [limpio(val('p_doc')),val('p_bd'),val('p_bm'),val('p_by')].join('|')}
+function comprobar(boton,bien){
+  limpiaErrores(nacio.parentNode);
+  function mal(msg){var e=el('p','ext-err',msg);e.setAttribute('role','alert');nacio.appendChild(e)}
+  if(tecleada()<0)return mal('Pon el día, el mes y el año.');
+  boton.disabled=true;
+  pide({accion:'ver',p_doc:val('p_doc'),p_bd:val('p_bd'),p_bm:val('p_bm'),p_by:val('p_by')})
+    .then(function(j){boton.disabled=false;if(j&&j.datos)bien(j.datos);else mal('Esa fecha no coincide con tu ficha.')})
+    .catch(function(){boton.disabled=false;mal('No se ha podido comprobar. Prueba otra vez.')});
+}
+function clave(){return limpio(val('p_doc'))}
 function buscar(hecho){
   var k=clave();
-  if(!val('p_doc')){pon(null);return hecho()}
+  if(!k){pon(null);return hecho()}
   if(k===buscado)return hecho();
-  var datos=new FormData();datos.append('accion','buscar');
-  ['_n','p_doc','p_bd','p_bm','p_by'].forEach(function(n){datos.append(n,f.querySelector('[name="'+n+'"]').value)});
   b.classList.add('buscando');
   var desde=Date.now();
   function sigue(c){setTimeout(function(){b.classList.remove('buscando');pon(c);hecho()},Math.max(0,900-(Date.now()-desde)))}
-  fetch(f.getAttribute('action'),{method:'POST',body:datos,credentials:'same-origin'}).then(function(r){return r.json()})
-    .then(function(j){buscado=k;sigue(j&&j.conocido)}).catch(function(){sigue(null)});
+  pide({accion:'buscar',p_doc:val('p_doc')}).then(function(j){buscado=k;sigue(j&&j.conocido)}).catch(function(){sigue(null)});
 }
 
 /* Por qué paso vas */
@@ -527,7 +601,8 @@ function ir(p){
 
 /* Lo que falta en un paso, mirando las mismas marcas de obligatorio que ve la persona. El servidor vuelve a comprobarlo todo. */
 function oculto(n,p){for(;n&&n!==p;n=n.parentNode){if(n.hidden)return true;if(n.classList.contains('ext-sub')&&!n.classList.contains('is-abierto'))return true}return false}
-function edad(){var dd=+val('p_bd'),mm=+val('p_bm'),yy=val('p_by');if(!dd||!mm||yy.length!==4)return -1;var x=new Date(+yy,mm-1,dd);if(x.getMonth()!==mm-1||x.getDate()!==dd||x>new Date())return -1;return new Date().getFullYear()-yy}
+function edad(){if(conocido&&conocido.edad)return conocido.edad==='menor'?17:18;return tecleada()}
+function tecleada(){var dd=+val('p_bd'),mm=+val('p_bm'),yy=val('p_by');if(!dd||!mm||yy.length!==4)return -1;var x=new Date(+yy,mm-1,dd);if(x.getMonth()!==mm-1||x.getDate()!==dd||x>new Date())return -1;return new Date().getFullYear()-yy}
 function etiqueta(c){return c.querySelector(':scope>label,:scope>.ext-label')}
 function control(c){return c.querySelector(':scope>input,:scope>select,:scope>textarea,:scope>.s-pez>input')}
 function limpiaErrores(p){todos('.ext-err',p).forEach(function(x){x.remove()});todos('.is-invalid',p).forEach(function(x){x.classList.remove('is-invalid')})}
@@ -554,8 +629,7 @@ function falta(p){
     else if(v&&/^(p_doc|t_doc|x_t2_doc)$/.test(i.id)&&letraBien(limpio(v))===false)mal(c,i,'Revisa el documento: la letra no cuadra.');
   });
   var sinDoc=$('x_sin_doc');
-  if(p.contains(doc)&&!doc.value.trim()&&edad()>=14&&!p.querySelector('.ext-err'))mal(campo('p_doc'),doc,'Pon tu DNI, NIE o pasaporte.');
-  else if(p.contains(doc)&&sinDoc&&!doc.value.trim()&&!sinDoc.checked&&!p.querySelector('.ext-err'))mal(campo('p_doc'),doc,'Pon el documento o marca que no lo tiene.');
+  if(p.contains(doc)&&!doc.value.trim()&&!(sinDoc&&sinDoc.checked)&&!p.querySelector('.ext-err'))mal(campo('p_doc'),doc,sinDoc?'Pon el documento o marca que no lo tiene.':'Pon tu DNI, NIE o pasaporte.');
   ['privacy','authorize'].forEach(function(id){var c=$(id);if(c&&p.contains(c)&&!oculto(c,p)&&!c.checked)mal(c.closest('label').parentNode,c,'Hace falta marcarlo.')});
   var ok=$('x_salud_ok');
   if(ok&&p.contains(ok)&&!ok.checked&&todos('textarea',p).some(function(t){return t.value.trim()&&!oculto(t,p)}))mal(ok.closest('label').parentNode,ok,'Para guardar los datos de salud hace falta que lo aceptes.');
@@ -578,7 +652,7 @@ function sigue(){
 
 /* El repaso */
 function lee(c){
-  if(c.querySelector('.birthdate-grid'))return val('p_bd')+'/'+val('p_bm')+'/'+val('p_by');
+  if(c.querySelector('.birthdate-grid'))return conocido&&conocido.edad?'':val('p_bd')+'/'+val('p_bm')+'/'+val('p_by');
   var r=c.querySelector(':scope>.option-grid input:checked');
   if(r){var t=r.parentNode.querySelector('.option-title').textContent,x=c.querySelector(':scope>.ext-sub textarea');return x&&r.value==='1'&&x.value.trim()?x.value.trim():t}
   var i=control(c);if(!i||!i.value.trim())return '';
@@ -604,7 +678,7 @@ f.addEventListener('input',corrige);f.addEventListener('change',corrige);
 d.querySelector('[data-empezar]').addEventListener('click',function(e){e.preventDefault();ir(activos()[0])});
 atras.addEventListener('click',function(){if(b.classList.contains('buscando'))return;var l=activos();if(volver){volver=false;return ir(l[l.length-1])}ir(l[l.indexOf(actual)-1])});
 f.addEventListener('click',function(e){if(e.target.closest('[data-sigue]'))sigue()});
-f.addEventListener('keydown',function(e){var t=e.target;if(e.key!=='Enter'||t.tagName==='TEXTAREA'||t.tagName==='BUTTON'||t.tagName==='A')return;e.preventDefault();e.stopPropagation();sigue()},true);
+f.addEventListener('keydown',function(e){var t=e.target;if(e.key!=='Enter'||t.tagName==='TEXTAREA'||t.tagName==='BUTTON'||t.tagName==='A')return;e.preventDefault();e.stopPropagation();if(comprueba&&nacio.contains(t))comprueba();else sigue()},true);
 f.addEventListener('submit',function(e){
   var pend=activos().filter(function(x){return falta(x)})[0];
   if(pend){e.preventDefault();e.stopImmediatePropagation();volver=pend!==actual;ir(pend)}

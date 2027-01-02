@@ -6,9 +6,9 @@ require_once __DIR__ . '/FormularioEventoTest.php';
 
 /**
  * EL FORMULARIO DEL FESTIVAL SAMUEL (inc/stic-formulario-samuel.php). Lo que no
- * se puede aflojar: sin DNI Y nacimiento no se enseña nada, lo que se enseña va
- * tapado, los fallos tienen tope y un menor que se apunta solo no queda como
- * autorizado.
+ * se puede aflojar: con el DNI solo se enseña lo justo y tapado, lo entero pide
+ * además la fecha de nacimiento, hay topes y un menor que se apunta solo no
+ * queda como autorizado.
  */
 class FormularioSamuelTest extends TestCase
 {
@@ -28,13 +28,15 @@ class FormularioSamuelTest extends TestCase
         return $crm;
     }
 
-    public function test_hacen_falta_el_documento_y_el_nacimiento(): void
+    public function test_para_ver_lo_entero_hace_falta_ademas_el_nacimiento(): void
     {
         $crm = $this->crm();
+        $this->assertSame('Lucía', sticpa_samuel_buscar($crm, self::DOC)['first_name']);
+        $this->assertNull(sticpa_samuel_buscar($crm, '12345678Z'));
         $this->assertNull(sticpa_samuel_buscar($crm, self::DOC, '2005-03-11'));
         $this->assertNull(sticpa_samuel_buscar($crm, self::DOC, ''));
-        $this->assertNull(sticpa_samuel_buscar($crm, '12345678Z', '2005-03-10'));
-        $this->assertSame('Lucía', sticpa_samuel_buscar($crm, self::DOC, '2005-03-10')['first_name']);
+        $datos = sticpa_samuel_datos(sticpa_samuel_buscar($crm, self::DOC, '2005-03-10'));
+        $this->assertSame(array('Lucía García Pérez', 'lucia.garcia@example.com', '600000127'), array_values($datos));
     }
 
     public function test_probar_fechas_tiene_tope(): void
@@ -44,6 +46,18 @@ class FormularioSamuelTest extends TestCase
             sticpa_samuel_buscar($crm, self::DOC, '2004-01-0' . $i);
         }
         $this->assertNull(sticpa_samuel_buscar($crm, self::DOC, '2005-03-10'), 'agotados los intentos, ni la buena');
+        $this->assertNotNull(sticpa_samuel_buscar($crm, self::DOC), 'apuntarse sigue funcionando');
+    }
+
+    public function test_probar_documentos_tiene_tope(): void
+    {
+        $crm = $this->crm();
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.7';
+        for ($i = 0; $i < 100; $i++) {
+            sticpa_samuel_buscar($crm, self::DOC);
+        }
+        $this->assertNull(sticpa_samuel_buscar($crm, self::DOC));
+        unset($_SERVER['REMOTE_ADDR']);
     }
 
     public function test_lo_que_se_ensena_va_tapado(): void
@@ -67,10 +81,24 @@ class FormularioSamuelTest extends TestCase
         $this->assertSame('600000127', $datos['p_phone']);
         $this->assertSame('Lucía', $tapado['nombre']);
 
-        $in['p_bd'] = '11';
+        $in['p_doc'] = '12345678Z';
         list($datos, $tapado) = sticpa_samuel_completar($this->crm(), $in);
         $this->assertSame($in, $datos);
         $this->assertNull($tapado);
+    }
+
+    public function test_con_el_dni_basta_y_la_edad_sale_de_la_ficha(): void
+    {
+        list($datos, $tapado) = sticpa_samuel_completar($this->crm(), array('p_conocido' => '1', 'p_doc' => self::DOC));
+        $this->assertSame(array('10', '03', '2005'), array($datos['p_bd'], $datos['p_bm'], $datos['p_by']));
+        $this->assertSame('adulto', $tapado['edad']);
+        $this->assertStringNotContainsString('2005', json_encode($tapado), 'la fecha no vuelve a la página');
+
+        $crm = $this->crm();
+        $crm->fichas['ana']['birthdate'] = '';
+        list($datos, $tapado) = sticpa_samuel_completar($crm, array('p_doc' => self::DOC, 'p_bd' => '10', 'p_bm' => '03', 'p_by' => '2005'));
+        $this->assertSame('2005', $datos['p_by'], 'sin fecha en la ficha vale la que escribe');
+        $this->assertSame('', $tapado['edad']);
     }
 
     public function test_un_menor_que_se_apunta_solo_no_queda_autorizado(): void
