@@ -265,7 +265,7 @@ class ExternosPagoTest extends TestCase
         $this->assertSame(3, substr_count($h, 'ext-pagos__fila'), 'lo anulado no sale');
         $this->assertSame(1, substr_count($h, 'is-pagado'));
         $this->assertStringContainsString('Pagar 100 € con tarjeta', $h, 'toca el de abril, no el de junio');
-        $this->assertStringContainsString('persona a persona', $h);
+        $this->assertStringContainsString('una persona cada vez', $h);
         foreach (array('Ruiz', 'ana@example.org', '12345678Z', 'Contacts___') as $dato) {
             $this->assertStringNotContainsString($dato, $h);
         }
