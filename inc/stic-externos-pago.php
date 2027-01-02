@@ -134,6 +134,7 @@ function sticpa_ext_pay_context($objSCP, array $event, $regId)
         'paga' => $paga,
         'plazo' => $pago['plazo'] ?? null,
         'fecha' => $pago['fecha'],
+        'persona' => $persona,
         // A dónde se manda el enlace: si dejó el correo de un familiar, a ese, aunque pague la ficha de la persona.
         'aviso' => $val($reg, 'ajmcm_tutor1_email_c') !== '' ? $val($reg, 'ajmcm_tutor1_email_c') : $paga['correo'],
     ) + $cobro;

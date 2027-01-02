@@ -9,9 +9,10 @@
  * sitio (inc/stic-pay-card.php). Si el middleware no contesta, se lee por la API
  * como antes, persona a persona.
  *
- * La familia paga junta y por transferencia o Bizum, sin tarjeta (propietario,
- * 02/01/2027). Como solo se pide un DNI, de los demás sale el nombre de pila y
- * el importe, nada más. El número de cuenta no está en este repositorio, que es
+ * La familia paga con tarjeta, lo primero, persona a persona (un cobro del banco
+ * no se reparte entre varios), o todo junto por transferencia o Bizum
+ * (propietario, 02/01/2027). Como solo se pide un DNI, de los demás sale el
+ * nombre de pila y el importe, nada más. El número de cuenta no está en este repositorio, que es
  * público: lo lee el middleware del correo de la inscripción.
  */
 
@@ -125,7 +126,7 @@ class SticpaPagoLector
         return '';
     }
 
-    /** ¿Se apuntaron o pagan juntos? Entonces no se paga con tarjeta. Si solo los une el CRM, cada uno se apuntó por su cuenta. */
+    /** ¿Se apuntaron o pagan juntos? Entonces se ve lo de todos. Si solo los une el CRM, cada uno se apuntó por su cuenta. */
     public function juntos()
     {
         return count((array) $this->d['miembros']) > 1 && array_intersect(array('form', 'pay'), (array) $this->d['via']);
@@ -250,6 +251,9 @@ function sticpa_pago_familia(SticpaPagoLector $lector, array $event)
         });
         $pendientes = array_filter($lista, function ($x) { return $x['estado'] === 'pendiente'; });
         $uno = reset($pendientes);
+        // El plazo que le toca, el que se ofrece con tarjeta.
+        $p['reg'] = $m['id'];
+        $p['toca'] = $uno ?: null;
         $f['sin_partir'] = $f['sin_partir'] || ($max > 0 && count($lista) === 1 && $uno && $uno['importe'] > $max);
         foreach ($lista as $x) {
             $p[$x['estado'] === 'pagado' ? 'pagado' : 'queda'] += $x['importe'];
@@ -265,8 +269,41 @@ function sticpa_pago_familia(SticpaPagoLector $lector, array $event)
     return $f;
 }
 
+/** ¿Se vuelve del banco y ese pago aún sale pendiente? */
+function sticpa_pago_familia_esperando(SticpaPagoLector $lector, array $q)
+{
+    $pago = (string) ($q['pago'] ?? '');
+    foreach (($q['vuelta'] ?? '') === 'ok' && $pago !== '' ? (array) $lector->dato('pagos') : array() as $p) {
+        if ($p['id'] === $pago) {
+            return $p['status'] !== 'paid';
+        }
+    }
+    return false;
+}
+
+/** Un botón de tarjeta por persona con algo pendiente. `$regId`: la inscripción de la página. */
+function sticpa_pago_familia_tarjeta_html(array $event, array $personas, $regId, $esperado = '')
+{
+    $botones = '';
+    foreach ($personas as $p) {
+        $toca = $p['toca'] ?? null;
+        if (!$toca || $p['espera'] || $toca['id'] === $esperado) {
+            continue;
+        }
+        $botones .= '<form method="post" class="ext-pagar" action="' . esc_url(sticpa_pago_ver_url($event['id'], $regId)) . '"'
+            . sticpa_pago_cargando_js('Abriendo el banco…') . '>'
+            . '<input type="hidden" name="_n" value="' . esc_attr(wp_create_nonce('sticpa_pago_' . $event['id'])) . '">'
+            . '<input type="hidden" name="cobrar" value="' . esc_attr($toca['id']) . '">'
+            . '<input type="hidden" name="quien" value="' . esc_attr($p['reg']) . '">'
+            . '<button type="submit" class="primary-button full-width"><span class="button-spinner" aria-hidden="true"></span><span>Pagar '
+            . esc_html(sticpa_ext_pay_money($toca['importe'])) . ' de ' . esc_html($p['nombre']) . '</span></button></form>';
+    }
+    return $botones === '' ? '' : '<h2 class="ext-sub">Con tarjeta</h2>'
+        . '<p class="helper-text">Se paga una persona cada vez.</p>' . $botones;
+}
+
 /** El resumen de la familia, para cuándo es cada pago y cómo se paga. */
-function sticpa_pago_familia_ver_html(SticpaPagoLector $lector, array $event, array $q = array())
+function sticpa_pago_familia_ver_html(SticpaPagoLector $lector, array $event, $regId, array $q = array(), $aviso = '')
 {
     $f = sticpa_pago_familia($lector, $event);
     $dinero = function ($n) {
@@ -274,7 +311,10 @@ function sticpa_pago_familia_ver_html(SticpaPagoLector $lector, array $event, ar
     };
     $nombres = array_column($f['personas'], 'nombre');
     $html = '<p class="ext-pagos__quien"><b>' . esc_html(sticpa_pago_nombres($nombres)) . '</b><span>'
-        . esc_html(sticpa_pago_titulo($event)) . '</span></p>';
+        . esc_html(sticpa_pago_titulo($event)) . '</span></p>'
+        . ($aviso !== '' ? '<div class="status-alert" role="alert">' . esc_html($aviso) . '</div>' : '');
+    $vuelta = (string) ($q['vuelta'] ?? '');
+    $esperando = sticpa_pago_familia_esperando($lector, $q);
     if ($f['sin_partir']) {
         sticpa_pago_avisa_tools();
         return $html . sticpa_pago_preparando_html($q);
@@ -288,7 +328,15 @@ function sticpa_pago_familia_ver_html(SticpaPagoLector $lector, array $event, ar
     }
     $html .= '<div class="ext-total"><span>' . ($f['queda'] > 0 ? 'Os queda por pagar' : 'Está todo pagado') . '</span><b>' . $dinero($f['queda'] > 0 ? $f['queda'] : $f['pagado']) . '</b>'
         . ($f['queda'] > 0 && $f['pagado'] > 0 ? '<span>Ya habéis pagado ' . $dinero($f['pagado']) . ' de ' . $dinero($f['queda'] + $f['pagado']) . '</span>' : '')
-        . ($lector->juntos() ? '<p>Os apuntasteis como familia, así que se paga todo junto.</p>' : '') . '</div><ul class="ext-pagos ext-pagos--personas">';
+        . '</div>';
+    if ($esperando) {
+        $html .= '<p class="helper-text"><b>Gracias.</b> Estamos esperando a que el banco lo confirme. Esta página se actualiza sola; no volváis a pagar ese pago.</p>';
+    } elseif ($vuelta === 'ko' && $aviso === '') {
+        $html .= '<div class="status-alert" role="alert">El pago no ha salido y no se ha cobrado nada. Puedes intentarlo otra vez.</div>';
+    } elseif ($vuelta === 'ok') {
+        $html .= '<p class="helper-text ext-pagos__gracias"><b>¡Gracias! Tu pago ya está apuntado.</b></p>';
+    }
+    $html .= '<ul class="ext-pagos ext-pagos--personas">';
     foreach ($f['personas'] as $p) {
         $html .= '<li class="ext-pagos__fila"><span>' . esc_html($p['nombre'])
             . ($p['queda'] > 0 && $p['pagado'] > 0 ? '<small>Pagado ' . $dinero($p['pagado']) . '</small>' : '') . '</span><b>'
@@ -298,6 +346,8 @@ function sticpa_pago_familia_ver_html(SticpaPagoLector $lector, array $event, ar
     if ($f['queda'] <= 0) {
         return $html;
     }
+    // La tarjeta, lo primero.
+    $html .= sticpa_pago_familia_tarjeta_html($event, $f['personas'], $regId, $esperando ? (string) $q['pago'] : '');
     $toca = array_key_first($f['fechas']);
     if (count($f['fechas']) > 1 || $toca !== '') {
         $html .= '<h2 class="ext-sub">Cuándo se paga</h2><ul class="ext-pagos">';
@@ -309,7 +359,7 @@ function sticpa_pago_familia_ver_html(SticpaPagoLector $lector, array $event, ar
         $html .= '</ul>';
     }
     $como = sticpa_pago_transferencia_html($lector->dato('transferencia'));
-    return $html . '<h2 class="ext-sub">' . (count($f['fechas']) > 1 ? 'Ahora toca pagar ' . $dinero($f['fechas'][$toca]) : 'Cómo se paga') . '</h2>'
+    return $html . '<h2 class="ext-sub">O todo junto, sin tarjeta' . (count($f['fechas']) > 1 ? ': ahora ' . $dinero($f['fechas'][$toca]) : '') . '</h2>'
         . ($como !== '' ? $como : '<p class="helper-text">Por transferencia: los datos están en el correo de la inscripción.</p>')
         . '<p class="helper-text">¿Ya lo habéis pagado? Tarda unos días en salir aquí: no lo paguéis otra vez.</p>';
 }
