@@ -51,7 +51,7 @@ if (!function_exists('wp_mail')) {
     /** Los correos «enviados» se apuntan, para mirar a quién se mandó y qué llevaban. */
     function wp_mail($to, $subject, $body, $headers = '')
     {
-        $GLOBALS['__stic_mails'][] = array('to' => $to, 'subject' => $subject, 'body' => $body);
+        $GLOBALS['__stic_mails'][] = array('to' => $to, 'subject' => $subject, 'body' => $body, 'headers' => $headers);
         return true;
     }
 }

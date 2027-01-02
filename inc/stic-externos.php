@@ -573,6 +573,8 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
         $tutorId = isset($known[0]) ? $known[0]['id'] : '';
     }
     $fullName = $p['firstName'] . ' ' . $p['lastName'];
+    // ¿Se le crea la ficha ahora? Entonces lo que hay en ella es lo que acaba de escribir.
+    $nueva = $personId === '';
     // El formulario completo (inc/stic-formulario-evento.php): null en el corto.
     $full = isset($data['completo']) ? $data['completo'] : null;
     $distinto = array();
@@ -701,7 +703,7 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
     if ($regId === '') {
         // Un timeout no es un fallo: si ya está, vale.
         if (sticpa_ext_registered($objSCP, $personId, $event['id'])) {
-            return array('ok' => true, 'inside' => $inside !== false);
+            return array('ok' => true, 'inside' => $inside !== false, 'id' => '', 'nueva' => $nueva);
         }
         return array('ok' => false, 'code' => 'crm');
     }
@@ -711,7 +713,7 @@ function sticpa_ext_register($objSCP, array $event, array $data, $today, $time)
     if ($full && sticpa_fev_pago($objSCP, $regId, $event, $data, $personId, $tutorId) === 'error') {
         error_log('[MCM] Formulario de evento: sin compromiso de pago para la inscripción ' . $regId);
     }
-    return array('ok' => true, 'inside' => $inside !== false);
+    return array('ok' => true, 'inside' => $inside !== false, 'id' => $regId, 'nueva' => $nueva);
 }
 
 /* ============================================================================
@@ -767,6 +769,27 @@ function sticpa_ext_route()
     $event = $objSCP ? sticpa_ext_event($objSCP, $eventId, $today) : null;
     // Con un formulario completo publicado desde Comunica Tools, se piden más cosas.
     $cfg = $event ? sticpa_fev_config($event, $today) : null;
+    // El enlace para pagar después (inc/stic-externos-pago.php): vale aunque la inscripción ya esté cerrada.
+    if ($event && isset($_GET['pagar']) && !isset($_GET['ok'])) {
+        $regId = sticpa_ext_pay_reg($event['id'], (string) wp_unslash($_GET['pagar']));
+        $samuel = sticpa_samuel_es($cfg);
+        $boton = $samuel ? 's-boton' : 'primary-button full-width';
+        $vuelta = isset($_GET['vuelta']) && in_array($_GET['vuelta'], array('ok', 'ko'), true) ? $_GET['vuelta'] : '';
+        $pagar = $regId === ''
+            ? '<p class="helper-text">Este enlace de pago no vale. Ábrelo desde el correo, entero.</p>'
+            : sticpa_ext_pay_html(sticpa_ext_pay_context($objSCP, $event, $regId), $event, $regId, $vuelta, $boton);
+        status_header($regId === '' ? 404 : 200);
+        header('Content-Type: text/html; charset=utf-8');
+        $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => true, 'inside' => false,
+            'cfg' => $cfg, 'pagar' => $pagar, 'solo_pago' => true);
+        if ($samuel) {
+            sticpa_samuel_cabeceras();
+            echo sticpa_samuel_page_html($event, sticpa_ext_event_view($event), $state);
+        } else {
+            echo sticpa_ext_page_html($event, $state);
+        }
+        exit;
+    }
     if ($cfg && !sticpa_fev_en_plazo($event, $today) && !isset($_GET['ok'])) {
         // El Samuel anuncia el día de apertura en vez de decir que no está abierta.
         $campo = sticpa_event_registration_fields()[0];
@@ -830,7 +853,20 @@ function sticpa_ext_route()
                 sticpa_ext_note_try();
                 $res = sticpa_ext_register($objSCP, $event, $data, $today, $time);
                 if ($res['ok']) {
-                    wp_safe_redirect(add_query_arg('ok', empty($res['inside']) ? '1' : '2', sticpa_ext_url($event['id'])));
+                    $q = array('ok' => empty($res['inside']) ? '1' : '2');
+                    $metodo = (string) ($data['completo']['pago']['metodo'] ?? '');
+                    if ($cfg && $res['id'] !== '' && ($metodo === 'card' || $metodo === 'transfer_received')) {
+                        $q['pago'] = $metodo === 'card' ? 'tarjeta' : 'transferencia';
+                        // El botón, solo si los datos de quien paga se acaban de escribir; si salen de una ficha, van a su correo.
+                        if ($metodo === 'card' && (!empty($res['nueva']) || !empty($data['tutor']))) {
+                            $q['pagar'] = sticpa_ext_pay_token($event['id'], $res['id']);
+                        }
+                        if (($metodo === 'card' || $samuel)
+                            && sticpa_ext_pay_mail($objSCP, $event, $res['id'], array('metodo' => $metodo) + $cfg, $samuel)) {
+                            $q['correo'] = '1';
+                        }
+                    }
+                    wp_safe_redirect(add_query_arg($q, sticpa_ext_url($event['id'])));
                     exit;
                 }
                 $msgs = array(
@@ -842,6 +878,9 @@ function sticpa_ext_route()
         }
     }
 
+    if ($event && $state['done'] && $cfg) {
+        $state['pagar'] = sticpa_ext_pay_done_html($objSCP, $event, $cfg, wp_unslash($_GET), $samuel ? 's-boton' : 'primary-button full-width');
+    }
     status_header($event ? 200 : 404);
     header('Content-Type: text/html; charset=utf-8');
     echo $samuel ? sticpa_samuel_page_html($event, sticpa_ext_event_view($event), $state) : sticpa_ext_page_html($event, $state);
@@ -994,16 +1033,24 @@ function sticpa_ext_form_html(array $event, array $view, array $state)
     $cfg = isset($state['cfg']) ? $state['cfg'] : null;
     $h = '<div class="crm-profile-app ext-app"><div class="form-body">';
 
+    if (!empty($state['solo_pago'])) {
+        return $h . '<div class="lookup-panel ext-hecho"><div class="lookup-title">El pago de tu inscripción</div>'
+            . $state['pagar'] . '</div></div></div>';
+    }
     if ($state['done']) {
+        $pagar = isset($state['pagar']) ? (string) $state['pagar'] : '';
         return $h . '<div class="lookup-panel ext-hecho" role="status">'
             . '<span class="ext-hecho__icono">' . sticpa_ext_icon('check') . '</span>'
             . '<div class="lookup-title">¡Inscripción hecha!</div>'
             . '<p class="helper-text">' . (empty($state['inside'])
                 ? 'Ya tenemos tus datos para <b>' . esc_html($view['titulo']) . '</b>.'
                 : 'Ya estabas en Comunica: te hemos apuntado a <b>' . esc_html($view['titulo']) . '</b> con tu ficha de siempre.')
-            . ($cfg && $cfg['textos']['final'] !== '' ? '</p><p class="helper-text ext-intro">' . esc_html($cfg['textos']['final']) . '</p><p class="helper-text">' : '')
-            . ' Si quieres apuntar a alguien más, rellena otra vez el formulario.</p>'
-            . '<a class="primary-button full-width" href="' . esc_url($url) . '">Apuntar a otra persona</a>'
+            . ($cfg && $cfg['textos']['final'] !== '' ? '</p><p class="helper-text ext-intro">' . esc_html($cfg['textos']['final']) : '') . '</p>'
+            // Con algo que pagar, manda el pago y apuntar a otra persona queda en un enlace.
+            . ($pagar !== ''
+                ? $pagar . '<p class="helper-text"><a href="' . esc_url($url) . '">Apuntar a otra persona</a></p>'
+                : '<p class="helper-text">Si quieres apuntar a alguien más, rellena otra vez el formulario.</p>'
+                    . '<a class="primary-button full-width" href="' . esc_url($url) . '">Apuntar a otra persona</a>')
             . '</div></div></div>';
     }
 
@@ -1183,6 +1230,9 @@ function sticpa_ext_page_css()
 .mcm-ext .ext-hecho__icono .evento-icono{width:26px;height:26px;color:currentColor}
 .mcm-ext .ext-hecho .helper-text{margin:0;font-size:.95rem}
 .mcm-ext .ext-hecho .primary-button{margin-top:8px}
+.mcm-ext .ext-hecho .ext-pagar{width:100%}
+.mcm-ext .ext-pagar .primary-button{width:100%}
+.mcm-ext .ext-hecho a:not(.primary-button){color:var(--form-accent);font-weight:700}
 .mcm-ext .ext-cta{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));justify-content:center;border-top:1px solid var(--mcm-card-border);background:var(--mcm-card-bg);transition:transform .22s cubic-bezier(.23,1,.32,1)}
 @media (max-width:1023px){.mcm-ext .ext-grid--hecho .ext-form-col{order:-1}}
 .mcm-ext .ext-cta.is-fuera{transform:translateY(110%);pointer-events:none}

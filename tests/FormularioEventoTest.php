@@ -127,6 +127,13 @@ class FormularioEventoTest extends TestCase
         $this->assertNull($this->lee());
     }
 
+    public function test_con_tarjeta_el_documento_se_pregunta_y_va_como_tarjeta(): void
+    {
+        $cfg = $this->cfg(array('formas_pago' => array('tarjeta'), 'preguntas' => array('doc' => 'no')));
+        list(, $err) = $this->parse($this->in(array('p_doc' => '', 'x_pago' => 'tarjeta', 'p_birth' => '1990-05-01', 'p_by' => '')), $cfg);
+        $this->assertSame('Para pagar con tarjeta hace falta el DNI o NIE de quien paga.', $err['x_pago'] ?? '');
+    }
+
     public function test_manda_la_version_del_dia_y_el_precio_del_evento(): void
     {
         $this->guarda(array(

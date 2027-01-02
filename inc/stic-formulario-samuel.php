@@ -192,6 +192,11 @@ function sticpa_samuel_page_html(array $event, array $view, array $state)
     $datos = implode('<br>', array_map('esc_html', array_filter(array(ucfirst($view['fechas']), $view['lugar']))));
     $cfg = $state['cfg'];
 
+    if (!empty($state['solo_pago'])) {
+        return sticpa_samuel_documento($titulo, '<main class="s-main"><div class="s-fin">'
+            . '<div class="s-sube">' . sticpa_samuel_pez('', 8) . '</div><h2>Tu pago</h2>'
+            . '<p class="s-sub">' . esc_html($view['titulo']) . '</p>' . $state['pagar'] . '</div></main>');
+    }
     if ($state['done']) {
         $filas = '';
         foreach (array('Cuándo' => ucfirst($view['fechas']), 'Dónde' => $view['lugar'], 'Precio' => $view['precio']) as $k => $v) {
@@ -206,6 +211,7 @@ function sticpa_samuel_page_html(array $event, array $view, array $state)
             . ' Si eres menor, tu familia tendrá que firmar la autorización.</p>'
             . '<div class="s-entrada"><div class="s-entrada-cabeza"><b>' . esc_html($lema) . '</b><span>' . esc_html($view['titulo']) . '</span></div>'
             . ($filas !== '' ? '<div class="s-entrada-datos">' . $filas . '</div>' : '') . '</div>'
+            . (isset($state['pagar']) ? $state['pagar'] : '')
             . ($cfg['textos']['final'] !== '' ? '<p class="s-nota">' . nl2br(esc_html($cfg['textos']['final'])) . '</p>' : '')
             . '<a class="s-boton s-boton--hueco" href="' . esc_url(sticpa_ext_url($event['id'])) . '">Apuntar a otra persona</a>'
             . '</div></main>');
@@ -292,6 +298,9 @@ a{color:var(--verde)}
 .s-entrada-datos span:nth-child(odd){color:#52677f}
 .s-entrada-datos span:nth-child(even){font-weight:600;text-align:right}
 .s-nota{margin-top:16px;font-size:14px;color:var(--suave);text-wrap:pretty}
+.s-fin .helper-text{margin-top:16px;font-size:14px;color:var(--suave);text-wrap:pretty}
+.s-fin .helper-text b{color:#fff}
+.s-fin .ext-pagar{width:100%}
 
 /* Botones */
 .s-boton,.primary-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:26px;border:0;border-radius:99px;background:#fff;color:var(--tinta);font:600 17px "S Poppins",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.25);transition:transform .15s,opacity .2s}

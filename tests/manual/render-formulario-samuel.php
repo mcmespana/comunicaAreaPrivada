@@ -1,11 +1,11 @@
 <?php
 /**
  * El formulario con aspecto del Samuel, a un fichero HTML para mirarlo.
- *   php tests/manual/render-formulario-samuel.php [conocido|errores|hecho|pronto] > /tmp/samuel.html
+ *   php tests/manual/render-formulario-samuel.php [conocido|errores|hecho|pronto|tarjeta|pagar|tarjeta-comunica] > /tmp/samuel.html
  * Las fuentes y el logo se piden en `assets/samuel/…`, relativo a la página.
  */
 require_once __DIR__ . '/../bootstrap.php';
-foreach (array('stic-formatter', 'stic-record-view', 'stic-events', 'stic-event-audience', 'eventos-cuerpo', 'stic-event-web', 'stic-registrations') as $f) {
+foreach (array('stic-formatter', 'stic-record-view', 'stic-events', 'stic-event-audience', 'eventos-cuerpo', 'stic-event-web', 'stic-registrations', 'stic-pay-card') as $f) {
     require_once __DIR__ . '/../../inc/' . $f . '.php';
 }
 if (!function_exists('wpautop')) {
@@ -46,5 +46,19 @@ if ($modo === 'conocido') {
     $state['errors'] = array('x_talla' => 'Elige la talla.');
     $state['conocido'] = sticpa_samuel_mascara(array('first_name' => 'Lucía', 'last_name' => 'García Pérez', 'email1' => 'lucia.garcia@gmail.com',
         'phone_mobile' => '600000127', 'assigned_user_id' => '00000cd2-159a-eef9-3639-68cd21b90b6a'));
+}
+// El pago con tarjeta, con una inscripción inventada.
+if (in_array($modo, array('tarjeta', 'pagar', 'tarjeta-comunica'), true)) {
+    $ctx = array('estado' => 'pendiente', 'importe' => '25.00', 'marca' => '[insc:demo]', 'sustituye' => '', 'tipo' => 'services', 'dueno' => 'deleg-samuel',
+        'concepto' => 'Festival Samuel 2027', 'paga' => array('nombre' => 'Lucía', 'apellidos' => 'García', 'correo' => 'lucia@example.org', 'doc' => '00000000T', 'para' => ''));
+    $boton = $modo === 'tarjeta-comunica' ? 'primary-button full-width' : 's-boton';
+    $state['done'] = true;
+    $state['solo_pago'] = $modo === 'pagar';
+    $state['pagar'] = sticpa_ext_pay_html($ctx, $event, 'aaaaaaaa-1111-2222-3333-444444444400', '', $boton)
+        . ($modo === 'pagar' ? '' : '<p class="helper-text">¿Prefieres pagar luego? Te hemos mandado el enlace al correo.</p>');
+    if ($modo === 'tarjeta-comunica') {
+        echo sticpa_ext_page_html($event, $state);
+        exit;
+    }
 }
 echo sticpa_samuel_page_html($event, $view, $state);

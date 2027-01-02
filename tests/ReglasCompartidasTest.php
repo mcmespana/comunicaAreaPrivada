@@ -168,7 +168,7 @@ class ReglasCompartidasTest extends TestCase
     public function testElFormularioDeUnEventoConoceTodasLasPreguntas(): void
     {
         $r = self::lee('formularios');
-        $this->assertSame($r['formas_pago'], array_keys(sticpa_fev_formas_pago()));
+        $this->assertSame($r['formas_pago_evento'], array_keys(sticpa_fev_formas_pago()));
         $this->assertSame(array_values($r['provincias']), array_values(sticpa_fev_provincias()));
         $this->assertSame(self::claves($r['provincias']), array_map(function ($k) { return sprintf('%02d', $k); }, self::claves(sticpa_fev_provincias())));
         $aqui = array_merge(array_keys(sticpa_fev_salud()), array_keys(sticpa_fev_autorizaciones()));

@@ -10,6 +10,7 @@
   "cargo_cuenta",
   "transferencia"
  ],
+ "formas_pago_evento": ["cargo_cuenta", "transferencia", "tarjeta"],
  "preguntas": [
   "doc",
   "genero",
@@ -751,6 +752,12 @@
      "aspecto": "otro"
     },
     "errores": ["aspecto"]
+   },
+   {
+    "cambia": {
+     "formas_pago": ["tarjeta", "transferencia"]
+    },
+    "errores": []
    },
    {
     "cambia": {

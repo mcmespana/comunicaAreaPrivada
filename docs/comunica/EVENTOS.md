@@ -1152,3 +1152,19 @@ salen del evento. Código: `inc/stic-formulario-samuel.php`; fuentes y logo en `
 - Quien viene «de otro sitio» cuelga de la delegación que organiza, no de ECE. El tope de envíos por IP sube a 40 (un grupo desde la misma wifi).
 - Solo `festivalsamuel.com` y nuestra web pueden enmarcarlo (filtro `sticpa_samuel_marcos`).
 - ⚠️ **Sin probar con el CRM real ni dentro de su web.**
+
+## Pagar desde el enlace público (2/1/2027)
+
+Con «Tarjeta» entre las formas de pago del formulario publicado (`inc/stic-externos-pago.php`):
+
+- Al apuntarse se crea el compromiso con medio `card` y su pago pendiente, como desde el área. Quien organiza lo ve pendiente.
+- **Enlace de pago**: `/inscripcion-ext/?e=<evento>&pagar=<inscripción>.<firma>`. Vale también con la inscripción ya cerrada, hasta que acaba el evento.
+- El botón manda al formulario de tarjeta del CRM con la marca de siempre (`[pago:…]`, o `[insc:…]` si no hay compromiso). Lo atan la vuelta a la
+  página o la tarea nocturna del middleware.
+- Paga la familia si se ha dado (datos de la inscripción); si no, la persona (datos de su ficha). Hace falta su documento y su correo.
+- **El botón solo sale en pantalla cuando los datos de quien paga se acaban de escribir.** Si salen de una ficha que ya existía, el enlace va por correo:
+  la pantalla de pago lleva esos datos en campos ocultos.
+- El correo lleva el enlace y ningún nombre. Con el aspecto del Samuel también se manda con transferencia, con el texto «Cuándo y cómo se paga».
+
+Sin probar con el CRM ni el banco reales.
+

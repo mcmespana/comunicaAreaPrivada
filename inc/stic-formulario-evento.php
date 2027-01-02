@@ -102,6 +102,7 @@ function sticpa_fev_formas_pago()
     return array(
         'cargo_cuenta' => array('direct_debit', 'Recibo bancario', 'Lo pasamos a vuestra cuenta y os avisamos antes.'),
         'transferencia' => array('transfer_received', 'Transferencia', 'Os mandamos el número de cuenta y el concepto.'),
+        'tarjeta' => array('card', 'Tarjeta', 'En la pasarela del banco, ahora o más tarde.'),
     );
 }
 
@@ -147,6 +148,10 @@ function sticpa_fev_config(array $event, $today)
     $cfg['precio'] = isset($event['nvl']) && function_exists('sticpa_event_price') ? sticpa_event_price($event['nvl']) : 0.0;
     $cfg['formas_pago'] = $cfg['precio'] > 0
         ? array_values(array_intersect(array_keys(sticpa_fev_formas_pago()), (array) ($cfg['formas_pago'] ?? array()))) : array();
+    // El cobro con tarjeta pide el documento de quien paga: no se puede dejar sin preguntar.
+    if (in_array('tarjeta', $cfg['formas_pago'], true) && ($cfg['preguntas']['doc'] ?? '') === 'no') {
+        $cfg['preguntas']['doc'] = 'opcional';
+    }
     return $cfg;
 }
 
@@ -439,6 +444,10 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
                 if (!sticpa_iban_is_valid($iban)) {
                     $err['x_iban'] = $iban === '' ? 'Pon el IBAN de la cuenta.' : 'Ese IBAN no es correcto: revísalo.';
                 }
+            }
+            // El formulario de tarjeta del CRM pide el documento de quien paga.
+            if ($forma === 'tarjeta' && ($data['tutor'] ? $data['tutor']['doc'] : $data['person']['doc']) === '') {
+                $err['x_pago'] = 'Para pagar con tarjeta hace falta el DNI o NIE de quien paga.';
             }
             $pago = array('metodo' => sticpa_fev_formas_pago()[$forma][0], 'iban' => $iban);
         }
