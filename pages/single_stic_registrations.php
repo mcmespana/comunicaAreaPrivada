@@ -95,6 +95,10 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
         )
         : null;
 
+    // Recién vuelto del TPV. A plazos, si lo pendiente ya es OTRO plazo, el que se pagó está cobrado: no hay nada que esperar.
+    $pagoVuelto = (string) ($_REQUEST['pago'] ?? '');
+    $esperando = ($_REQUEST['msg'] ?? '') === 'pagado' && ($pagoVuelto === '' || empty($pago['pago_id']) || $pagoVuelto === $pago['pago_id']);
+
     $html .= sticpa_registration_detail_html($registration, $definition, array(
         'asistencia' => $asistencia,
         'aviso'     => sticpa_registration_saved_note($_REQUEST['msg'] ?? ''),
@@ -102,7 +106,7 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
         'metodos'   => $metodos,
         // Recién vuelto del TPV, el aviso del banco puede no haber llegado aún:
         // si el pago sigue pendiente, no se ofrece pagar otra vez.
-        'esperando' => ($_REQUEST['msg'] ?? '') === 'pagado',
+        'esperando' => $esperando,
         'pagar_url' => $precio > 0
             ? '?internalpage=single_stic_payment_form&eventId=' . rawurlencode($registration['event_id']) . '&registrationId=' . rawurlencode($registrationId)
             : '',
@@ -114,7 +118,7 @@ if (($_REQUEST['action'] ?? '') === 'detail') {
     // uno o dos minutos DESPUÉS que la persona. La página se recarga sola cada
     // 15 s (hasta 2 min) y en cada vuelta se reclama otra vez: así se ata en
     // cuanto llega, sin esperar a la pasada de la noche.
-    $html .= sticpa_pay_wait_reload_html(($_REQUEST['msg'] ?? '') === 'pagado', (string) ($pago['estado'] ?? ''), (int) ($_REQUEST['intento'] ?? 0));
+    $html .= sticpa_pay_wait_reload_html($esperando, (string) ($pago['estado'] ?? ''), (int) ($_REQUEST['intento'] ?? 0));
     return;
 }
 

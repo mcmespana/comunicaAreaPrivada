@@ -330,7 +330,7 @@ function sticpa_ext_nvl($entry, $field)
  * El evento, si admite gente de fuera. Por `get_entry` directo (no por el
  * middleware, que no conoce la casilla nueva). null = cerrado.
  */
-function sticpa_ext_event($objSCP, $eventId, $today)
+function sticpa_ext_event($objSCP, $eventId, $today, $soloAbiertos = true)
 {
     if (!preg_match('/^[0-9a-f\-]{36}$/i', (string) $eventId)) {
         return null;
@@ -346,7 +346,7 @@ function sticpa_ext_event($objSCP, $eventId, $today)
         'link_name_to_fields_array' => array(),
     ), $objSCP->url);
     $e = isset($r->entry_list[0]) ? $r->entry_list[0] : null;
-    if (!$e || sticpa_ext_nvl($e, 'id') === '' || sticpa_ext_nvl($e, STICPA_EXT_FIELD) !== '1') {
+    if (!$e || sticpa_ext_nvl($e, 'id') === '' || ($soloAbiertos && sticpa_ext_nvl($e, STICPA_EXT_FIELD) !== '1')) {
         return null;
     }
     $owner = sticpa_ext_nvl($e, 'assigned_user_id');
@@ -490,6 +490,13 @@ function sticpa_ext_find($objSCP, $doc, $first = '', $last = '', $birth = '')
 /** ¿Ya tiene una inscripción viva en ese evento? */
 function sticpa_ext_registered($objSCP, $contactId, $eventId)
 {
+    return (bool) sticpa_ext_registrations($objSCP, $contactId, $eventId, 1);
+}
+
+/** Las inscripciones de una persona en un evento (ids), como mucho `$max`. */
+function sticpa_ext_registrations($objSCP, $contactId, $eventId, $max = 5)
+{
+    $suyas = array();
     $r = $objSCP->call('get_relationships', array(
         'session' => $objSCP->session_id,
         'module_name' => 'Contacts',
@@ -516,10 +523,13 @@ function sticpa_ext_registered($objSCP, $contactId, $eventId)
             'deleted' => 0, 'order_by' => '', 'offset' => 0, 'limit' => 1,
         ), $objSCP->url);
         if (isset($ev->entry_list[0]) && sticpa_ext_nvl($ev->entry_list[0], 'id') === $eventId) {
-            return true;
+            $suyas[] = $regId;
+            if (count($suyas) >= $max) {
+                break;
+            }
         }
     }
-    return false;
+    return $suyas;
 }
 
 /** Hora de Madrid: `[YYYY-MM-DD, HH:MM:SS]`. */
@@ -777,7 +787,7 @@ function sticpa_ext_route()
         $vuelta = isset($_GET['vuelta']) && in_array($_GET['vuelta'], array('ok', 'ko'), true) ? $_GET['vuelta'] : '';
         $pagar = $regId === ''
             ? '<p class="helper-text">Este enlace de pago no vale. Ábrelo desde el correo, entero.</p>'
-            : sticpa_ext_pay_html(sticpa_ext_pay_context($objSCP, $event, $regId), $event, $regId, $vuelta, $boton);
+            : sticpa_ext_pay_html(sticpa_ext_pay_context($objSCP, $event, $regId), $event, $regId, $vuelta, $boton, (string) ($_GET['pago'] ?? ''));
         status_header($regId === '' ? 404 : 200);
         header('Content-Type: text/html; charset=utf-8');
         $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => true, 'inside' => false,

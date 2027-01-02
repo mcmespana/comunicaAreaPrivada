@@ -38,21 +38,41 @@ function sticpa_ext_pay_reg($eventId, $token)
     return hash_equals(sticpa_ext_pay_sign($eventId, $m[1]), $m[2]) ? $m[1] : '';
 }
 
-function sticpa_ext_pay_url($eventId, $regId)
+/** El enlace firmado. `$event['pago_url']`: la página que cobra, si no es la del formulario (inc/stic-pago-enlace.php). */
+function sticpa_ext_pay_url($eventId, $regId, array $event = array())
 {
-    return add_query_arg('pagar', sticpa_ext_pay_token($eventId, $regId), sticpa_ext_url($eventId));
+    return add_query_arg('pagar', sticpa_ext_pay_token($eventId, $regId), !empty($event['pago_url']) ? $event['pago_url'] : sticpa_ext_url($eventId));
+}
+
+/** Recién vuelto del banco, ¿falta que confirme? A plazos, no si lo pendiente ya es otro plazo que el que se pagó. */
+function sticpa_ext_pay_esperando($ctx, $vuelta, $pago = '')
+{
+    return $vuelta === 'ok' && $ctx && $ctx['estado'] === 'pendiente' && ($pago === '' || $pago === ($ctx['sustituye'] ?? ''));
+}
+
+/** Qué se paga, en una frase: «Plazo 2 de 3: 100 €, hasta el 30 de abril de 2027.» */
+function sticpa_ext_pay_que(array $ctx)
+{
+    $dinero = sticpa_ext_pay_money($ctx['importe']);
+    if (empty($ctx['plazo'])) {
+        return 'Falta pagar ' . $dinero . '.';
+    }
+    $ts = strtotime(substr((string) ($ctx['fecha'] ?? ''), 0, 10));
+    return sprintf('Plazo %d de %d: %s', $ctx['plazo']['n'], $ctx['plazo']['de'], $dinero)
+        . ($ts ? ', hasta el ' . date_i18n('j \d\e F \d\e Y', $ts) : '') . '.';
 }
 
 /**
  * Cómo está el pago de esta inscripción y, si se puede pagar, con qué datos.
  *
  * @return array|null `estado`: pendiente (se puede pagar), pagado, domiciliado,
- *                    cancelada o sin_datos. null si no hay nada que enseñar.
+ *                    cancelada, espera (lista de espera) o sin_datos. null si no hay nada que enseñar.
  */
 function sticpa_ext_pay_context($objSCP, array $event, $regId)
 {
     $precio = !empty($event['nvl']) ? sticpa_event_price($event['nvl']) : 0.0;
-    $detail = $precio > 0 ? $objSCP->getRecordDetail($regId, 'stic_Registrations', array('id', 'status',
+    $soloCompromiso = !empty($event['solo_compromiso']);
+    $detail = $precio > 0 || $soloCompromiso ? $objSCP->getRecordDetail($regId, 'stic_Registrations', array('id', 'status',
         'ajmcm_tutor1_firstname_c', 'ajmcm_tutor1_lastname_c', 'ajmcm_tutor1_email_c', 'ajmcm_tutor1_dni_c')) : null;
     $reg = $detail->entry_list[0]->name_value_list ?? null;
     $val = function ($o, $f) {
@@ -64,7 +84,10 @@ function sticpa_ext_pay_context($objSCP, array $event, $regId)
     if ($val($reg, 'status') === sticpa_registration_cancel_status()) {
         return array('estado' => 'cancelada');
     }
-    $pago = sticpa_registration_payment_state($objSCP, $regId, $precio);
+    if ($val($reg, 'status') === 'waiting_list') {
+        return array('estado' => 'espera');
+    }
+    $pago = sticpa_registration_payment_state($objSCP, $regId, $soloCompromiso ? 0.0 : $precio);
     if (!in_array($pago['estado'], array('pendiente', 'devuelto', 'sin_compromiso'), true)) {
         return $pago['estado'] === '' ? null : array('estado' => $pago['estado']);
     }
@@ -109,6 +132,10 @@ function sticpa_ext_pay_context($objSCP, array $event, $regId)
         'importe' => number_format($importe, 2, '.', ''),
         'marca' => $marca,
         'paga' => $paga,
+        'plazo' => $pago['plazo'] ?? null,
+        'fecha' => $pago['fecha'],
+        // A dónde se manda el enlace: si dejó el correo de un familiar, a ese, aunque pague la ficha de la persona.
+        'aviso' => $val($reg, 'ajmcm_tutor1_email_c') !== '' ? $val($reg, 'ajmcm_tutor1_email_c') : $paga['correo'],
     ) + $cobro;
 }
 
@@ -120,9 +147,10 @@ function sticpa_ext_pay_money($importe)
 
 /**
  * El botón de pagar (o en qué estado está). `$vuelta`: '' | 'ok' | 'ko', a la
- * vuelta del banco. `$boton`: la clase del botón según la pantalla.
+ * vuelta del banco. `$boton`: la clase del botón según la pantalla. `$pagoVuelto`:
+ * el pago que se fue a pagar, para distinguirlo del plazo siguiente.
  */
-function sticpa_ext_pay_html($ctx, array $event, $regId, $vuelta, $boton)
+function sticpa_ext_pay_html($ctx, array $event, $regId, $vuelta, $boton, $pagoVuelto = '')
 {
     $p = function ($t, $clase = 'helper-text') {
         return '<p class="' . $clase . '">' . $t . '</p>';
@@ -134,16 +162,20 @@ function sticpa_ext_pay_html($ctx, array $event, $regId, $vuelta, $boton)
         'pagado' => '<b>Pagado.</b> No tienes que hacer nada más.',
         'domiciliado' => 'Se cobrará por recibo. No tienes que hacer nada.',
         'cancelada' => 'Esta inscripción está cancelada. No hay nada que pagar.',
+        'espera' => 'Esta inscripción está en lista de espera. No pagues nada todavía: te escribiremos cuando tengas plaza.',
         'sin_datos' => 'Nos falta algún dato para cobrarla con tarjeta. Escribe a quien organiza y te dicen cómo.',
     );
     if (isset($otros[$ctx['estado']])) {
         return $p($otros[$ctx['estado']]);
     }
-    if ($vuelta === 'ok') {
+    if (sticpa_ext_pay_esperando($ctx, $vuelta, $pagoVuelto)) {
         // El aviso del banco llega a veces después que la persona: no se ofrece pagar otra vez.
         return $p('<b>Gracias.</b> El banco todavía no lo ha confirmado. En cuanto lo haga quedará como pagado; no vuelvas a pagar.');
     }
-    $volver = sticpa_ext_pay_url($event['id'], $regId);
+    $volver = sticpa_ext_pay_url($event['id'], $regId, $event);
+    if ($ctx['sustituye'] !== '') {
+        $volver = add_query_arg('pago', $ctx['sustituye'], $volver);
+    }
     $campos = sticpa_card_form_fields(array(
         'ok' => add_query_arg('vuelta', 'ok', $volver),
         'ko' => add_query_arg('vuelta', 'ko', $volver),
@@ -162,6 +194,8 @@ function sticpa_ext_pay_html($ctx, array $event, $regId, $vuelta, $boton)
     $host = (string) get_option('sticpa_scp_host_url');
     // `target="_top"`: la pasarela del banco no se deja abrir dentro del iframe de otra web.
     return ($vuelta === 'ko' ? $p('El pago no ha salido. Puedes intentarlo otra vez.') : '')
+        . ($vuelta === 'ok' ? $p('<b>Gracias, ese plazo ya está pagado.</b> Si quieres, adelanta el siguiente; si no, vuelve más adelante con este mismo enlace.') : '')
+        . (!empty($ctx['plazo']) ? $p('<b>' . esc_html(sticpa_ext_pay_que($ctx)) . '</b>') : '')
         . '<form class="ext-pagar" method="POST" target="_top" action="' . esc_url($host . '/index.php?entryPoint=stic_Web_Forms_save') . '">'
         . $campos
         . '<button type="submit" class="' . esc_attr($boton) . '">Pagar ' . esc_html(sticpa_ext_pay_money($ctx['importe'])) . ' con tarjeta</button>'
