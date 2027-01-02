@@ -393,4 +393,23 @@ class PaymentsViewTest extends TestCase
         $html = sticpa_payment_detail_html($pay, $this->defPagos());
         $this->assertStringContainsString('Ponte en contacto con tu delegación para volver a intentarlo.', $html);
     }
+
+    /** A plazos, cada pago dice cuál es y solo el que toca lleva el botón fuerte. Dos cuotas del mismo compromiso no son plazos. */
+    public function testLosPlazosDicenCualEsCadaUno()
+    {
+        $filas = function ($marca) {
+            $rows = array();
+            foreach (array('c' => '2027-06-30', 'a' => '2027-01-31', 'b' => '2027-04-30') as $id => $fecha) {
+                $rows[] = $this->row(array('id' => $id, 'name' => 'Ana - LC | Camino - 100', 'amount' => '100.00', 'payment_date' => $fecha, 'status' => 'pending',
+                    'payment_method' => 'transfer_received', 'stic_paymebfe2itments_ida' => 'pc1', 'description' => $id === 'a' ? '' : $marca));
+            }
+            return $rows;
+        };
+        $html = sticpa_payments_list_html($filas('[plazo:a:2/3]'), $this->defPagos());
+        $this->assertLessThan(strpos($html, 'Plazo 2 de 3'), strpos($html, 'Plazo 1 de 3'));
+        $this->assertStringContainsString('Plazo 3 de 3', $html);
+        $this->assertSame(1, substr_count($html, 'stic-rec-btn--primary'));
+        $this->assertSame(3, substr_count($html, 'Pagar con tarjeta'));
+        $this->assertStringNotContainsString('Plazo ', sticpa_payments_list_html($filas(''), $this->defPagos()));
+    }
 }

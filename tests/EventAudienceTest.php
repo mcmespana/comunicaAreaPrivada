@@ -860,7 +860,7 @@ class EventAudienceTest extends TestCase
         $this->assertSame('En curso', sticpa_event_status_label('in_progress', 'En curso'));
     }
 
-    /** «Pagos pendientes»: discreto si queda tiempo, arriba desde seis días antes del cierre, y nada si es gratis. */
+    /** «Ver mis pagos pendientes»: discreto si queda tiempo, arriba desde seis días antes del cierre, y nada si es gratis. */
     public function testPagosPendientesCreceAlAcercarseElPrimerPago()
     {
         $nvl = $this->nvl(array('price' => '320.00', 'ajmcm_end_inscripcion_c' => '2027-01-31'));
@@ -872,7 +872,7 @@ class EventAudienceTest extends TestCase
         $f = new stdClass();
         $f->name_value_list = $this->nvl(array('id' => 'e1', 'name' => 'Camino', 'price' => '320.00', 'start_date' => date('Y-m-d', strtotime('+3 months')),
             'ajmcm_end_inscripcion_c' => date('Y-m-d', strtotime('+2 days'))));
-        $this->assertStringNotContainsString('Pagos pendientes', sticpa_events_list_html(array($f)), 'sin apuntarse, nada');
+        $this->assertStringNotContainsString('Ver mis pagos pendientes', sticpa_events_list_html(array($f)), 'sin apuntarse, nada');
         $html = sticpa_events_list_html(array($f), array(), array('e1' => 'r1'));
         $this->assertStringStartsWith("<p class='stic-rec-note", $html);
         $this->assertStringContainsString('?internalpage=list_stic_payments', $html);

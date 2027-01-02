@@ -1187,7 +1187,14 @@ desde el área, la app o el enlace público.
     prueba DNI (el que no está gasta tres de treinta por hora); la dirección `ver=` caduca en un día.
   - El formulario de tarjeta del CRM lleva nombre, correo y documento de quien paga: aquí se lo manda el servidor y al navegador solo le llega el
     salto firmado al banco (`sticpa_pago_pasarela()`). Si el CRM contesta otra cosa, el enlace de siempre va al correo de la inscripción.
-- **«Pagos pendientes»** en la lista de Eventos del área (`sticpa_events_pay_level()`): discreto, y arriba desde seis días antes del cierre de la
+  - **Desde el formulario del CRM** (`&recien=1`): quien se apunta solo y elige «Tarjeta» llega aquí por POST con su DNI, sin nonce. Al CRM no le
+    llega «tarjeta», que cobraría el total de golpe, sino transferencia.
+  - **Nunca se ofrece el total de un evento a plazos** (`sticpa_pago_por_plazo()`, hoy los dos Caminos, 100 €): un solo pago con todo es una
+    inscripción que Comunica Tools aún no ha mirado, y puede acabar en lista de espera. Se le avisa (`auto-ping`) y la página espera. Si cambia lo
+    de cada plazo en Comunica Tools, hay que cambiarlo aquí.
+- **En Pagos**, cada uno dice «Plazo 1 de 3» y solo el que toca lleva el botón principal (`sticpa_payment_instalments()`). Espejo:
+  `withInstalments()` del middleware.
+- **«Ver mis pagos pendientes»** en la lista de Eventos del área (`sticpa_events_pay_level()`): discreto, y arriba desde seis días antes del cierre de la
   inscripción. En la página pública está en `comunicaFormularios:actividades.php` (`eventosPagos()`).
 - **Familias**: cada persona tiene su compromiso, así que con tarjeta se paga una a una. Un cobro del banco no se reparte entre varios.
 - El formulario avanzado del CRM, con «Tarjeta», cobra el total de golpe: en un evento a plazos esa opción se esconde.
