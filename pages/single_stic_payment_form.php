@@ -198,38 +198,23 @@ foreach ($facts as $f) {
         . "<span class='stic-rec-fact-text'>" . esc_html($f['text']) . "</span></span></li>";
 }
 
-$hidden = function ($name, $value) {
-    return '<input type="hidden" id="' . esc_attr($name) . '" name="' . esc_attr($name) . '" value="' . esc_attr((string) $value) . '" />';
-};
-
 $html .= '
 <form action="' . esc_url($hostUrl . '/index.php?entryPoint=stic_Web_Forms_save') . '" name="WebToLeadForm"
     method="POST" id="WebToLeadForm" class="stic-pay">'
-    . $hidden('campaign_id', sticpa_card_campaign_id())
-    . $hidden('redirect_url', $redirectOk)
-    . $hidden('redirect_ko_url', sticpa_area_absolute_url('internalpage=single_stic_payment_error'))
-    . $hidden('validate_identification_number', '0')
-    . $hidden('allow_card_recurring_payments', '0')
-    . $hidden('allow_paypal_recurring_payments', '0')
-    . $hidden('assigned_user_id', $assignedUserId)
-    . $hidden('req_id', 'Contacts___first_name;Contacts___last_name;Contacts___email1;Contacts___stic_identification_number_c;stic_Payment_Commitments___amount;stic_Payment_Commitments___payment_method;stic_Payment_Commitments___periodicity;')
-    . $hidden('bool_id', '')
-    . $hidden('webFormClass', 'Donation')
-    . $hidden('stic_Payment_Commitments___payment_type', $paymentType)
-    . $hidden('stic_Payment_Commitments___description', $paymentDescription)
-    . $hidden('web_module', 'Contacts')
-    . $hidden('language', 'es_ES')
-    . '<input type="hidden" id="defParams" name="defParams" value="%7B%22version%22%3A%222%22%2C%22email_template_id%22%3A%22%22%2C%22relation_type%22%3A%22%22%7D" />'
-    . $hidden('timeZone', '')
-    . $hidden('stic_Payment_Commitments___periodicity', 'punctual')
-    . $hidden('stic_Payment_Commitments___payment_method', 'card')
-    . $hidden('stic_Payment_Commitments___stic_payment_commitments_contacts_1contacts_ida', $_SESSION['scp_user_adult'] ? '' : $_SESSION['scp_user_id'])
-    . ($bankingConcept !== '' ? $hidden('stic_Payment_Commitments___banking_concept', $bankingConcept) : '')
-    . $hidden('Contacts___first_name', $first_name)
-    . $hidden('Contacts___last_name', $last_name)
-    . $hidden('Contacts___email1', $email)
-    . $hidden('Contacts___stic_identification_number_c', $stic_identification_number_c)
-    . $hidden('stic_Payment_Commitments___amount', $suggestedAmount)
+    . sticpa_card_form_fields(array(
+        'ok' => $redirectOk,
+        'ko' => sticpa_area_absolute_url('internalpage=single_stic_payment_error'),
+        'dueno' => $assignedUserId,
+        'tipo' => $paymentType,
+        'descripcion' => $paymentDescription,
+        'concepto' => $bankingConcept,
+        'nombre' => $first_name,
+        'apellidos' => $last_name,
+        'correo' => $email,
+        'doc' => $stic_identification_number_c,
+        'para' => $_SESSION['scp_user_adult'] ? '' : $_SESSION['scp_user_id'],
+        'importe' => $suggestedAmount,
+    ))
     . '
   <div class="stic-pay-card">
     <p class="stic-pay-concept">' . esc_html($bankingConcept) . '</p>

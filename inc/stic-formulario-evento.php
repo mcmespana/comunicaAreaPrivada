@@ -37,6 +37,8 @@ if (!defined('ABSPATH')) {
 
 /** La línea que separa, en la descripción de la inscripción, lo que no coincide con la ficha (la busca Comunica Tools). */
 const STICPA_FEV_DISTINTO = 'Distinto de su ficha:';
+/** Preguntas propias: las dos primeras tienen campo en el CRM (como en Comunica Tools y en el motor). */
+const STICPA_FEV_MAX_PROPIAS = 12;
 
 /** Cursos: el desplegable `ajmcm_curso_escolar_c_list` (CAMPOS.md), sin «no aplica». */
 function sticpa_fev_cursos()
@@ -100,6 +102,7 @@ function sticpa_fev_formas_pago()
     return array(
         'cargo_cuenta' => array('direct_debit', 'Recibo bancario', 'Lo pasamos a vuestra cuenta y os avisamos antes.'),
         'transferencia' => array('transfer_received', 'Transferencia', 'Os mandamos el número de cuenta y el concepto.'),
+        'tarjeta' => array('card', 'Tarjeta', 'En la pasarela del banco, ahora o más tarde.'),
     );
 }
 
@@ -140,11 +143,15 @@ function sticpa_fev_config(array $event, $today)
         return null;
     }
     $cfg['textos'] = (array) ($cfg['textos'] ?? array()) + array('intro' => '', 'pago' => '', 'final' => '');
-    $cfg['propias'] = array_slice(array_values(array_filter((array) ($cfg['propias'] ?? array()), 'is_array')), 0, 2);
+    $cfg['propias'] = array_slice(array_values(array_filter((array) ($cfg['propias'] ?? array()), 'is_array')), 0, STICPA_FEV_MAX_PROPIAS);
     // El precio manda desde el evento; sin precio no se habla de pagar.
     $cfg['precio'] = isset($event['nvl']) && function_exists('sticpa_event_price') ? sticpa_event_price($event['nvl']) : 0.0;
     $cfg['formas_pago'] = $cfg['precio'] > 0
         ? array_values(array_intersect(array_keys(sticpa_fev_formas_pago()), (array) ($cfg['formas_pago'] ?? array()))) : array();
+    // El cobro con tarjeta pide el documento de quien paga: no se puede dejar sin preguntar.
+    if (in_array('tarjeta', $cfg['formas_pago'], true) && ($cfg['preguntas']['doc'] ?? '') === 'no') {
+        $cfg['preguntas']['doc'] = 'opcional';
+    }
     return $cfg;
 }
 
@@ -388,26 +395,37 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
         }
     }
 
-    // Autorizaciones
-    foreach (sticpa_fev_autorizaciones() as $k => $d) {
+    // Autorizaciones. Si es menor y la familia firma después (Samuel), no se le preguntan ni se dan por dadas.
+    $despues = $menor && !empty($data['autoriza_despues']);
+    foreach ($despues ? array() : sticpa_fev_autorizaciones() as $k => $d) {
         $v = $elige($k, 'x_' . $k, array('1' => 'Sí', '0' => 'No'), 'Elige sí o no.');
         $pon($d[0], $d[2], $v, $v === '1' ? 'Sí' : 'No');
     }
-    if ($menor) {
+    if ($menor && !$despues) {
         $c['ajmcm_aut_participar_c'] = '1';
     }
     $c['ajmcm_acepta_lopd_c'] = '1';
 
-    // Las preguntas propias del evento
+    // Las preguntas propias del evento. Las dos primeras tienen campo en el CRM; las demás van a la descripción.
+    $respuestas = array();
+    $dadas = array();
     foreach ($cfg['propias'] as $i => $q) {
         $k = 'x_propia_' . ($i + 1);
+        // «Solo si en la pregunta N contesta X»: si no toca, ni se pide ni se guarda lo que llegue.
+        $si = $q['solo_si'] ?? null;
+        if (is_array($si) && ($dadas[(int) ($si['pregunta'] ?? 0)] ?? null) !== (string) ($si['es'] ?? '')) {
+            continue;
+        }
         $ops = array_values((array) ($q['opciones'] ?? array()));
         $v = sticpa_fev_texto($g($k), 255);
         if (!empty($ops) && !in_array($v, $ops, true)) {
             $v = '';
         }
-        if ($v !== '') {
+        $dadas[$i + 1] = $v;
+        if ($v !== '' && $i < 2) {
             $r['ajmcm_respuesta_' . ($i + 1) . '_c'] = $v;
+        } elseif ($v !== '') {
+            $respuestas[] = trim(preg_replace('/\s+/u', ' ', (string) ($q['texto'] ?? ''))) . ' → ' . $v;
         } elseif (!empty($q['obligatoria'])) {
             $err[$k] = empty($ops) ? 'Falta esta respuesta.' : 'Elige una opción.';
         }
@@ -427,11 +445,15 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
                     $err['x_iban'] = $iban === '' ? 'Pon el IBAN de la cuenta.' : 'Ese IBAN no es correcto: revísalo.';
                 }
             }
+            // El formulario de tarjeta del CRM pide el documento de quien paga.
+            if ($forma === 'tarjeta' && ($data['tutor'] ? $data['tutor']['doc'] : $data['person']['doc']) === '') {
+                $err['x_pago'] = 'Para pagar con tarjeta hace falta el DNI o NIE de quien paga.';
+            }
             $pago = array('metodo' => sticpa_fev_formas_pago()[$forma][0], 'iban' => $iban);
         }
     }
 
-    return array(array('contacto' => $c, 'nombres' => $nombres, 'sin_salud' => $sinSalud, 'inscripcion' => $r, 'avisos' => $avisos, 'pago' => $pago), $err);
+    return array(array('contacto' => $c, 'nombres' => $nombres, 'sin_salud' => $sinSalud, 'inscripcion' => $r, 'avisos' => $avisos, 'respuestas' => $respuestas, 'pago' => $pago), $err);
 }
 
 /* ============================================================================
@@ -527,6 +549,12 @@ function sticpa_fev_descripcion(array $data, array $distinto, $today)
     foreach ($data['completo']['avisos'] as $a) {
         $l[] = $a;
     }
+    if (!empty($data['completo']['respuestas'])) {
+        $l[] = 'Más respuestas:';
+        foreach ($data['completo']['respuestas'] as $r) {
+            $l[] = '- ' . $r;
+        }
+    }
     if (!empty($distinto)) {
         $l[] = STICPA_FEV_DISTINTO;
         foreach ($distinto as $d) {
@@ -618,7 +646,11 @@ function sticpa_fev_html($bloque, array $cfg, array $ui)
         if ($hay('genero')) {
             $h .= $lista('p_gender', 'Género' . $marca('genero'), array('female' => 'Mujer', 'male' => 'Hombre', 'other' => 'Otro'));
         }
-        if ($hay('talla')) {
+        if ($hay('talla') && sticpa_samuel_es($cfg)) {
+            // De 4.º de la ESO en adelante: solo las de adulto, a un toque.
+            $adulto = array('XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL');
+            $h .= $tarjetas('x_talla', 'Talla de camiseta' . $marca('talla'), array_combine($adulto, $adulto), 'ext-tallas');
+        } elseif ($hay('talla')) {
             $h .= $lista('x_talla', 'Talla de camiseta' . $marca('talla'), sticpa_fev_tallas());
         }
         return $h;
@@ -698,13 +730,18 @@ function sticpa_fev_html($bloque, array $cfg, array $ui)
     // Autorizaciones
     $cuerpo = '';
     foreach (sticpa_fev_autorizaciones() as $k => $d) {
+        if ($hay($k) && $k === 'imagenes' && sticpa_samuel_es($cfg)) {
+            $d[1] = '¿Podemos publicar fotos y vídeos donde salgas?';
+        }
         if ($hay($k)) {
             $mas = $k === 'imagenes' ? '<p class="helper-text ext-nota"><a href="' . esc_url(home_url('/legal-imagenes')) . '" target="_blank" rel="noopener">Ver para qué usamos las fotos</a></p>' : '';
             $cuerpo .= $tarjetas('x_' . $k, $d[1] . $marca($k), array('1' => 'Sí', '0' => 'No'), 'ext-dos', $mas);
         }
     }
     if ($cuerpo !== '') {
-        $h .= $seccion('autoriza', 'Autorizaciones', '<div class="form-grid">' . $cuerpo . '</div>');
+        $bloqueAut = $seccion('autoriza', 'Autorizaciones', '<div class="form-grid">' . $cuerpo . '</div>');
+        // En el Samuel un menor no las ve: las firma su familia (`data-adulto`, lo esconde el script).
+        $h .= sticpa_samuel_es($cfg) ? str_replace('<section class="section"', '<section data-adulto class="section"', $bloqueAut) : $bloqueAut;
     }
 
     // Las preguntas del evento
@@ -713,11 +750,19 @@ function sticpa_fev_html($bloque, array $cfg, array $ui)
         $k = 'x_propia_' . ($i + 1);
         $et = esc_html((string) ($q['texto'] ?? '')) . (!empty($q['obligatoria']) ? $req : ' ' . $opt);
         $ops = array_values((array) ($q['opciones'] ?? array()));
-        $cuerpo .= empty($ops)
+        $una = empty($ops)
             ? $field('text', $k, $et, 'maxlength="255" autocapitalize="sentences" enterkeyhint="next"', true)
             : (count($ops) <= 3 && max(array_map('strlen', $ops)) <= 24
                 ? $tarjetas($k, $et, array_combine($ops, $ops), count($ops) === 3 ? '' : 'ext-dos')
                 : $lista($k, $et, array_combine($ops, $ops), '', true));
+        // La condicional, plegada hasta que se contesta aquello (sin JavaScript se ve siempre).
+        $si = $q['solo_si'] ?? null;
+        if (is_array($si)) {
+            $de = 'x_propia_' . (int) ($si['pregunta'] ?? 0);
+            $es = (string) ($si['es'] ?? '');
+            $una = '<div class="span-2 ext-sub' . ($val($de) === $es ? ' is-abierto' : '') . '" data-cuando="' . $de . '" data-es="' . esc_attr($es) . '">' . $una . '</div>';
+        }
+        $cuerpo .= $una;
     }
     if ($cuerpo !== '') {
         $h .= $seccion('propias', 'Para esta actividad', '<div class="form-grid">' . $cuerpo . '</div>');

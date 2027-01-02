@@ -1125,8 +1125,8 @@ misma, `/inscripcion-ext/?e=<id>`: **con ese fichero sale el formulario completo
 `ajmcm_externos_c` sigue mandando sobre si está abierto. Código: `inc/stic-formulario-evento.php`; para verlo, `tests/manual/render-formulario-evento.php`.
 
 - **Se añade**: documento, género, talla, centro, curso, clase, dirección, móvil y correo, otro teléfono para urgencias
-  (`phone_other`; no vale el del tutor/a), segundo tutor/a, salud, autorizaciones, dos preguntas propias
-  (`ajmcm_respuesta_1_c` y `_2_c`) y el pago. Cada una, obligatoria, opcional o quitada. Fijas: nombre, nacimiento, autorización, protección de datos y
+  (`phone_other`; no vale el del tutor/a), segundo tutor/a, salud, autorizaciones, hasta doce preguntas propias
+  (las dos primeras en `ajmcm_respuesta_1_c` y `_2_c`; las demás, en la descripción de la inscripción bajo «Más respuestas:»; de la tercera en adelante pueden salir solo según una respuesta anterior, `solo_si`) y el pago. Cada una, obligatoria, opcional o quitada. Fijas: nombre, nacimiento, autorización, protección de datos y
   tutor/a con teléfono y correo si es menor (y los de la propia persona si es mayor).
 - **Plazo**: fuera de `ajmcm_start_inscripcion_c` … `ajmcm_end_inscripcion_c` la página se cierra (el último día cuenta). El formulario corto no lo
   mira: se cierra con «Cerrar el enlace».
@@ -1137,3 +1137,35 @@ misma, `/inscripcion-ext/?e=<id>`: **con ese fichero sale el formulario completo
 - **Pago**: con precio en el evento y forma de pago en el formulario se crea **un** compromiso (recibo o transferencia) con
   `sticpa_registration_ensure_commitment()`. El IBAN **no** se manda en la inscripción: dispararía el automatismo del CRM y cobraría dos veces.
 - ⚠️ **Sin probar con el CRM real** (24/12/2026): hacer una inscripción de prueba antes del primer campamento.
+
+### El aspecto del Festival Samuel (2/1/2027)
+
+Con `"aspecto": "samuel"` en la configuración publicada (Comunica Tools → Formularios → Textos y pago), el mismo formulario sale con el estilo del
+festival, paso a paso y pensado para ir en un iframe de su web. Preguntas, comprobaciones y guardado son los de siempre; el lema, las fechas y el lugar
+salen del evento. Código: `inc/stic-formulario-samuel.php`; fuentes y logo en `assets/samuel/`; para verlo, `tests/manual/render-formulario-samuel.php`.
+
+- Antes del día de apertura del evento anuncia cuándo abre, en vez de «no está abierta».
+- **Quien ya está en Comunica** pone su DNI y ve lo justo, tapado, sin escribir nada (propietario, 2/1/2027). Solo si pulsa «Comprobar o cambiar mis
+  datos» se le pide la fecha de nacimiento y, si acierta, ve su correo y su móvil enteros y puede cambiarlos; lo distinto queda apuntado en la inscripción,
+  la ficha no se toca. Topes cada hora: 100 búsquedas por IP y 8 fechas falladas por documento.
+- **Un menor se apunta solo**: dice quién es su madre, padre o tutor/a, pero no queda como autorizado ni se le preguntan las autorizaciones. La
+  autorización la firma después su familia.
+- Quien viene «de otro sitio» cuelga de la delegación que organiza, no de ECE. El tope de envíos por IP sube a 40 (un grupo desde la misma wifi).
+- Solo `festivalsamuel.com` y nuestra web pueden enmarcarlo (filtro `sticpa_samuel_marcos`).
+- ⚠️ **Sin probar con el CRM real ni dentro de su web.**
+
+## Pagar desde el enlace público (2/1/2027)
+
+Con «Tarjeta» entre las formas de pago del formulario publicado (`inc/stic-externos-pago.php`):
+
+- Al apuntarse se crea el compromiso con medio `card` y su pago pendiente, como desde el área. Quien organiza lo ve pendiente.
+- **Enlace de pago**: `/inscripcion-ext/?e=<evento>&pagar=<inscripción>.<firma>`. Vale también con la inscripción ya cerrada, hasta que acaba el evento.
+- El botón manda al formulario de tarjeta del CRM con la marca de siempre (`[pago:…]`, o `[insc:…]` si no hay compromiso). Lo atan la vuelta a la
+  página o la tarea nocturna del middleware.
+- Paga la familia si se ha dado (datos de la inscripción); si no, la persona (datos de su ficha). Hace falta su documento y su correo.
+- **El botón solo sale en pantalla cuando los datos de quien paga se acaban de escribir.** Si salen de una ficha que ya existía, el enlace va por correo:
+  la pantalla de pago lleva esos datos en campos ocultos.
+- El correo lleva el enlace y ningún nombre. Con el aspecto del Samuel también se manda con transferencia, con el texto «Cuándo y cómo se paga».
+
+Sin probar con el CRM ni el banco reales.
+

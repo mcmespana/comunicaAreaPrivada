@@ -157,7 +157,7 @@ class ExternosTest extends TestCase
         $crm->contacts[] = array('id' => 'c1', 'doc' => '12345678Z', 'first' => 'x', 'last' => 'y', 'birth' => '', 'roles' => '^participante_mic_com^');
         list($d) = sticpa_ext_parse($this->adult(), self::TODAY);
         $res = sticpa_ext_register($crm, $this->event, $d, self::TODAY, '20:00:00');
-        $this->assertSame(array('ok' => true, 'inside' => true), $res);
+        $this->assertSame(array('ok' => true, 'inside' => true, 'id' => 'stic_registrations-1', 'nueva' => false), $res);
         // Su ficha no se toca: solo la inscripción, de quien organiza.
         $this->assertCount(1, $crm->writes);
         $this->assertSame('stic_Registrations', $crm->writes[0][0]);

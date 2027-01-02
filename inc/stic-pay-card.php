@@ -584,3 +584,49 @@ function sticpa_pay_wait_reload_html($esperando, $estado, $intento)
     return '<script>setTimeout(function(){var u=new URL(window.location.href);u.searchParams.set("intento","'
         . ($intento + 1) . '");window.location.replace(u.toString());},15000);</script>';
 }
+
+/**
+ * Los campos ocultos del formulario de tarjeta de SinergiaCRM (`stic_Web_Forms_save`, clase `Donation`). Los usan la
+ * pantalla de pago del área y el formulario público de un evento (inc/stic-externos-pago.php).
+ *
+ * @param array $v ok, ko, dueno, tipo, descripcion, concepto, nombre, apellidos, correo, doc, para (a quién es, si paga otro), importe.
+ */
+function sticpa_card_form_fields(array $v)
+{
+    $campos = array(
+        'campaign_id' => sticpa_card_campaign_id(),
+        'redirect_url' => $v['ok'],
+        'redirect_ko_url' => $v['ko'],
+        'validate_identification_number' => '0',
+        'allow_card_recurring_payments' => '0',
+        'allow_paypal_recurring_payments' => '0',
+        'assigned_user_id' => $v['dueno'],
+        'req_id' => 'Contacts___first_name;Contacts___last_name;Contacts___email1;Contacts___stic_identification_number_c;stic_Payment_Commitments___amount;stic_Payment_Commitments___payment_method;stic_Payment_Commitments___periodicity;',
+        'bool_id' => '',
+        'webFormClass' => 'Donation',
+        'stic_Payment_Commitments___payment_type' => $v['tipo'],
+        'stic_Payment_Commitments___description' => $v['descripcion'],
+        'web_module' => 'Contacts',
+        'language' => 'es_ES',
+        'defParams' => '%7B%22version%22%3A%222%22%2C%22email_template_id%22%3A%22%22%2C%22relation_type%22%3A%22%22%7D',
+        'timeZone' => '',
+        'stic_Payment_Commitments___periodicity' => 'punctual',
+        'stic_Payment_Commitments___payment_method' => 'card',
+        'stic_Payment_Commitments___stic_payment_commitments_contacts_1contacts_ida' => $v['para'],
+    );
+    if ($v['concepto'] !== '') {
+        $campos['stic_Payment_Commitments___banking_concept'] = $v['concepto'];
+    }
+    $campos += array(
+        'Contacts___first_name' => $v['nombre'],
+        'Contacts___last_name' => $v['apellidos'],
+        'Contacts___email1' => $v['correo'],
+        'Contacts___stic_identification_number_c' => $v['doc'],
+        'stic_Payment_Commitments___amount' => $v['importe'],
+    );
+    $html = '';
+    foreach ($campos as $nombre => $valor) {
+        $html .= '<input type="hidden" id="' . esc_attr($nombre) . '" name="' . esc_attr($nombre) . '" value="' . esc_attr((string) $valor) . '" />';
+    }
+    return $html;
+}

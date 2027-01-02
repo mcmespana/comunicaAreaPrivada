@@ -10,6 +10,7 @@
   "cargo_cuenta",
   "transferencia"
  ],
+ "formas_pago_evento": ["cargo_cuenta", "transferencia", "tarjeta"],
  "preguntas": [
   "doc",
   "genero",
@@ -590,30 +591,38 @@
    {
     "cambia": {
      "propias": [
-      {
-       "texto": "¿Bus?",
-       "opciones": [
-        "Sí",
-        "No"
-       ],
-       "obligatoria": true
-      },
-      {
-       "texto": "¿Bus?",
-       "opciones": [
-        "Sí",
-        "No"
-       ],
-       "obligatoria": true
-      },
-      {
-       "texto": "¿Bus?",
-       "opciones": [
-        "Sí",
-        "No"
-       ],
-       "obligatoria": true
-      }
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true }
+     ]
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "propias": [
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true },
+      { "texto": "¿Bus?", "opciones": ["Sí", "No"], "obligatoria": true }
      ]
     },
     "errores": [
@@ -681,6 +690,74 @@
     "errores": [
      "propias"
     ]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {"texto": "¿Actúas?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Picnic?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Con qué grupo?", "opciones": [], "obligatoria": true, "solo_si": {"pregunta": 1, "es": "Sí"}}
+     ]
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "propias": [
+      {"texto": "¿Actúas?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Picnic?", "opciones": ["Sí", "No"], "obligatoria": true, "solo_si": {"pregunta": 1, "es": "Sí"}},
+      {"texto": "¿Con qué grupo?", "opciones": [], "obligatoria": true}
+     ]
+    },
+    "errores": ["propias"]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {"texto": "¿Actúas?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Picnic?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Con qué grupo?", "opciones": [], "obligatoria": true, "solo_si": {"pregunta": 3, "es": "Sí"}}
+     ]
+    },
+    "errores": ["propias"]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {"texto": "¿Actúas?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Picnic?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Con qué grupo?", "opciones": [], "obligatoria": true, "solo_si": {"pregunta": 1, "es": "Quizá"}}
+     ]
+    },
+    "errores": ["propias"]
+   },
+   {
+    "cambia": {
+     "propias": [
+      {"texto": "¿Actúas?", "opciones": [], "obligatoria": true},
+      {"texto": "¿Picnic?", "opciones": ["Sí", "No"], "obligatoria": true},
+      {"texto": "¿Con qué grupo?", "opciones": [], "obligatoria": true, "solo_si": {"pregunta": 1, "es": "Sí"}}
+     ]
+    },
+    "errores": ["propias"]
+   },
+   {
+    "cambia": {
+     "aspecto": "samuel"
+    },
+    "errores": []
+   },
+   {
+    "cambia": {
+     "aspecto": "otro"
+    },
+    "errores": ["aspecto"]
+   },
+   {
+    "cambia": {
+     "formas_pago": ["tarjeta", "transferencia"]
+    },
+    "errores": []
    },
    {
     "cambia": {
