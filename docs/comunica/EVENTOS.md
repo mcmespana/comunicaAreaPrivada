@@ -1126,7 +1126,7 @@ misma, `/inscripcion-ext/?e=<id>`: **con ese fichero sale el formulario completo
 
 - **Se añade**: documento, género, talla, centro, curso, clase, dirección, móvil y correo, otro teléfono para urgencias
   (`phone_other`; no vale el del tutor/a), segundo tutor/a, salud, autorizaciones, hasta doce preguntas propias
-  (las dos primeras en `ajmcm_respuesta_1_c` y `_2_c`; las demás, en la descripción de la inscripción bajo «Más respuestas:») y el pago. Cada una, obligatoria, opcional o quitada. Fijas: nombre, nacimiento, autorización, protección de datos y
+  (las dos primeras en `ajmcm_respuesta_1_c` y `_2_c`; las demás, en la descripción de la inscripción bajo «Más respuestas:»; de la tercera en adelante pueden salir solo según una respuesta anterior, `solo_si`) y el pago. Cada una, obligatoria, opcional o quitada. Fijas: nombre, nacimiento, autorización, protección de datos y
   tutor/a con teléfono y correo si es menor (y los de la propia persona si es mayor).
 - **Plazo**: fuera de `ajmcm_start_inscripcion_c` … `ajmcm_end_inscripcion_c` la página se cierra (el último día cuenta). El formulario corto no lo
   mira: se cierra con «Cerrar el enlace».

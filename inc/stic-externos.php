@@ -1189,7 +1189,10 @@ Array.prototype.forEach.call(f.querySelectorAll('[data-adulto]'),function(x){x.h
 var sin=$('ext-sin-doc'),obl=a>=14||(!!sin&&!$('x_sin_doc').checked);docReq.hidden=!obl;docHint.hidden=obl||!!sin;if(sin)sin.hidden=a>=14}
 /* Lo del formulario completo: cuadros que se abren con su «sí», el segundo tutor y el IBAN. */
 function abre(id,si){var c=typeof id==='string'?$(id):id;if(c)c.classList.toggle('is-abierto',si)}
-f.addEventListener('change',function(e){var c=e.target;if(c.id==='x_t2')abre('ext-t2',c.checked);if(c.id==='x_sin_doc'){if(c.checked)$('p_doc').value='';pinta()}if(c.name==='x_pago')abre('ext-iban',c.value==='cargo_cuenta');
+/* Las preguntas que dependen de otra respuesta. En orden: si la de arriba está plegada, la que cuelga de ella también. */
+function cuando(){Array.prototype.forEach.call(f.querySelectorAll('[data-cuando]'),function(b){var n=b.getAttribute('data-cuando'),r=f.querySelector('[name="'+n+'"]:checked')||f.querySelector('select[name="'+n+'"]');
+abre(b,!!r&&!r.closest('[data-cuando]:not(.is-abierto)')&&r.value===b.getAttribute('data-es'))})}
+f.addEventListener('change',function(e){var c=e.target;cuando();if(c.id==='x_t2')abre('ext-t2',c.checked);if(c.id==='x_sin_doc'){if(c.checked)$('p_doc').value='';pinta()}if(c.name==='x_pago')abre('ext-iban',c.value==='cargo_cuenta');
 var s=f.querySelector('[data-si="'+c.name+'"]');if(s){abre(s,c.value==='1');if(c.value==='1')s.querySelector('textarea').focus()}});
 var ib=$('x_iban');if(ib)ib.addEventListener('blur',function(){ib.value=ib.value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1 ')});
 bd.forEach(function(inp,i){
@@ -1202,7 +1205,7 @@ f.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var c=e.targe
 ['p_first','p_last','t_first','t_last','x_t2_first','x_t2_last'].forEach(function(id){var c=$(id);if(c)c.addEventListener('blur',function(){if(c.value)c.value=c.value.replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s\-.'’])(\p{Ll})/gu,function(m,a,l){return a+l.toUpperCase()})})});
 f.addEventListener('input',function(e){var c=e.target;if(c.classList.contains('is-invalid')){c.classList.remove('is-invalid');c.removeAttribute('aria-invalid')}var g=c.closest('.ext-rel');if(g)g.classList.remove('is-invalid')});
 f.addEventListener('submit',function(){var b=$('ext-send');if(b.disabled)return;setTimeout(function(){b.disabled=true;b.classList.add('is-loading')},0)});
-pinta();
+pinta();cuando();
 })();
 JS;
 }

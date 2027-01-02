@@ -402,13 +402,20 @@ function sticpa_fev_parse(array $in, array $cfg, array $data, $today)
 
     // Las preguntas propias del evento. Las dos primeras tienen campo en el CRM; las demás van a la descripción.
     $respuestas = array();
+    $dadas = array();
     foreach ($cfg['propias'] as $i => $q) {
         $k = 'x_propia_' . ($i + 1);
+        // «Solo si en la pregunta N contesta X»: si no toca, ni se pide ni se guarda lo que llegue.
+        $si = $q['solo_si'] ?? null;
+        if (is_array($si) && ($dadas[(int) ($si['pregunta'] ?? 0)] ?? null) !== (string) ($si['es'] ?? '')) {
+            continue;
+        }
         $ops = array_values((array) ($q['opciones'] ?? array()));
         $v = sticpa_fev_texto($g($k), 255);
         if (!empty($ops) && !in_array($v, $ops, true)) {
             $v = '';
         }
+        $dadas[$i + 1] = $v;
         if ($v !== '' && $i < 2) {
             $r['ajmcm_respuesta_' . ($i + 1) . '_c'] = $v;
         } elseif ($v !== '') {
@@ -724,11 +731,19 @@ function sticpa_fev_html($bloque, array $cfg, array $ui)
         $k = 'x_propia_' . ($i + 1);
         $et = esc_html((string) ($q['texto'] ?? '')) . (!empty($q['obligatoria']) ? $req : ' ' . $opt);
         $ops = array_values((array) ($q['opciones'] ?? array()));
-        $cuerpo .= empty($ops)
+        $una = empty($ops)
             ? $field('text', $k, $et, 'maxlength="255" autocapitalize="sentences" enterkeyhint="next"', true)
             : (count($ops) <= 3 && max(array_map('strlen', $ops)) <= 24
                 ? $tarjetas($k, $et, array_combine($ops, $ops), count($ops) === 3 ? '' : 'ext-dos')
                 : $lista($k, $et, array_combine($ops, $ops), '', true));
+        // La condicional, plegada hasta que se contesta aquello (sin JavaScript se ve siempre).
+        $si = $q['solo_si'] ?? null;
+        if (is_array($si)) {
+            $de = 'x_propia_' . (int) ($si['pregunta'] ?? 0);
+            $es = (string) ($si['es'] ?? '');
+            $una = '<div class="span-2 ext-sub' . ($val($de) === $es ? ' is-abierto' : '') . '" data-cuando="' . $de . '" data-es="' . esc_attr($es) . '">' . $una . '</div>';
+        }
+        $cuerpo .= $una;
     }
     if ($cuerpo !== '') {
         $h .= $seccion('propias', 'Para esta actividad', '<div class="form-grid">' . $cuerpo . '</div>');

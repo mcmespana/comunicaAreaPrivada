@@ -178,6 +178,28 @@ class FormularioEventoTest extends TestCase
         $this->assertContains(array('stic_Payment_Commitments', 'stic_payment_commitments_contacts_1'), $crm->links);
     }
 
+    public function test_la_pregunta_condicional_solo_se_pide_y_se_guarda_si_toca(): void
+    {
+        $preguntas = array(
+            array('texto' => '¿Vas a actuar?', 'opciones' => array('Sí', 'No'), 'obligatoria' => true),
+            array('texto' => '¿Picnic?', 'opciones' => array('Sí', 'No'), 'obligatoria' => false),
+            array('texto' => '¿Con qué grupo?', 'opciones' => array(), 'obligatoria' => true, 'solo_si' => array('pregunta' => 1, 'es' => 'Sí')),
+        );
+        $cfg = $this->cfg(array('propias' => $preguntas));
+
+        // No actúa: ni falta el grupo ni se guarda lo que venga escrito.
+        list($d, $err) = $this->parse($this->in(array('x_propia_1' => 'No', 'x_propia_3' => 'Los de siempre')), $cfg);
+        $this->assertArrayNotHasKey('x_propia_3', $err);
+        $this->assertSame(array(), $d['completo']['respuestas']);
+
+        // Actúa: el grupo es obligatorio y se guarda.
+        list(, $err) = $this->parse($this->in(array('x_propia_1' => 'Sí')), $cfg);
+        $this->assertArrayHasKey('x_propia_3', $err);
+        list($d, $err) = $this->parse($this->in(array('x_propia_1' => 'Sí', 'x_propia_3' => 'Los de siempre')), $cfg);
+        $this->assertArrayNotHasKey('x_propia_3', $err);
+        $this->assertSame(array('¿Con qué grupo? → Los de siempre'), $d['completo']['respuestas']);
+    }
+
     public function test_de_la_tercera_pregunta_propia_en_adelante_la_respuesta_va_a_la_descripcion(): void
     {
         $preguntas = array();
