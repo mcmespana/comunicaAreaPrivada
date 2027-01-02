@@ -803,6 +803,7 @@ function sticpa_events_list_html($events, $statusMap = array(), $mine = array())
 {
     $mias = array();
     $resto = array();
+    $pagos = 0;
     foreach ((array) $events as $row) {
         $nvl = $row->name_value_list ?? null;
         if (!$nvl) {
@@ -816,6 +817,7 @@ function sticpa_events_list_html($events, $statusMap = array(), $mine = array())
         if (isset($mine[$model['id']])) {
             $model['registration_id'] = (string) $mine[$model['id']];
             $mias[] = $model;
+            $pagos = max($pagos, sticpa_events_pay_level($nvl));
         } else {
             $resto[] = $model;
         }
@@ -840,7 +842,7 @@ function sticpa_events_list_html($events, $statusMap = array(), $mine = array())
     // «Para apuntarte» va PRIMERO (08/10/2026): es a lo que se viene a esta
     // pantalla. Lo que ya tienes, debajo. Los títulos solo hacen falta si hay
     // dos bloques que distinguir.
-    $html = '';
+    $html = $pagos === 2 ? sticpa_events_pay_html(true) : '';
     if (!empty($resto)) {
         if (!empty($mias)) {
             $html .= "<h4 class='stic-rec-group-title'>" . esc_html__('Para apuntarte', 'sticpa') . "</h4>";
@@ -850,8 +852,35 @@ function sticpa_events_list_html($events, $statusMap = array(), $mine = array())
     if (!empty($mias)) {
         $html .= "<h4 class='stic-rec-group-title'>" . esc_html__('Te has apuntado', 'sticpa') . "</h4>";
         $html .= sticpa_record_list_html(sticpa_events_cards($mias, $statusMap));
+        $html .= $pagos === 1 ? sticpa_events_pay_html(false) : '';
     }
     return $html;
+}
+
+/**
+ * CUÁNTO SE VE «PAGOS PENDIENTES» por un evento al que ya te has apuntado: 0,
+ * si es gratis; 1, un botón discreto debajo; 2, arriba y con una frase, desde
+ * seis días antes de que cierre la inscripción, que es cuando vence el primer
+ * pago (en el Camino, del 25 de enero en adelante; pedido por el propietario).
+ * No se mira si debes algo de verdad: serían viajes al CRM en cada visita, y
+ * eso ya lo dice Pagos.
+ */
+function sticpa_events_pay_level($nvl, $hoy = null)
+{
+    if (sticpa_event_price($nvl) <= 0) {
+        return 0;
+    }
+    $fin = strtotime(substr((string) ($nvl->ajmcm_end_inscripcion_c->value ?? ''), 0, 10));
+    return $fin && ($hoy === null ? time() : strtotime($hoy)) >= $fin - 6 * DAY_IN_SECONDS ? 2 : 1;
+}
+
+function sticpa_events_pay_html($grande)
+{
+    $boton = sticpa_record_action_html(array('label' => __('Pagos pendientes', 'sticpa'), 'url' => '?internalpage=list_stic_payments', 'primary' => $grande));
+    return $grande
+        ? sticpa_record_note_html(array('tone' => 'info', 'icon' => 'card', 'text' => __('Mira si te queda algo por pagar de lo que te has apuntado.', 'sticpa')))
+            . "<p class='stic-events-pay'>" . $boton . '</p>'
+        : "<p class='stic-events-pay'>" . $boton . '</p>';
 }
 
 /** Las tarjetas de una lista de eventos (modelos de sticpa_event_view_model()). */

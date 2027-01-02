@@ -145,6 +145,29 @@ function sticpa_ext_pay_money($importe)
     return ($n === floor($n) ? (string) (int) $n : number_format($n, 2, ',', '')) . ' €';
 }
 
+/** Lo que se le manda al formulario de tarjeta del CRM. `$volver`: la página a la que devuelve el banco. */
+function sticpa_ext_pay_values(array $ctx, $volver)
+{
+    if ($ctx['sustituye'] !== '') {
+        $volver = add_query_arg('pago', $ctx['sustituye'], $volver);
+    }
+    return array(
+        'ok' => add_query_arg('vuelta', 'ok', $volver),
+        'ko' => add_query_arg('vuelta', 'ko', $volver),
+        'dueno' => $ctx['dueno'],
+        'tipo' => $ctx['tipo'],
+        'descripcion' => sprintf('Pago con tarjeta de «%s», desde el formulario del evento.%s %s', $ctx['concepto'],
+            $ctx['sustituye'] !== '' ? ' Sustituye al pago ' . $ctx['sustituye'] . '.' : '', $ctx['marca']),
+        'concepto' => $ctx['concepto'],
+        'nombre' => $ctx['paga']['nombre'],
+        'apellidos' => $ctx['paga']['apellidos'],
+        'correo' => $ctx['paga']['correo'],
+        'doc' => $ctx['paga']['doc'],
+        'para' => $ctx['paga']['para'],
+        'importe' => $ctx['importe'],
+    );
+}
+
 /**
  * El botón de pagar (o en qué estado está). `$vuelta`: '' | 'ok' | 'ko', a la
  * vuelta del banco. `$boton`: la clase del botón según la pantalla. `$pagoVuelto`:
@@ -172,25 +195,7 @@ function sticpa_ext_pay_html($ctx, array $event, $regId, $vuelta, $boton, $pagoV
         // El aviso del banco llega a veces después que la persona: no se ofrece pagar otra vez.
         return $p('<b>Gracias.</b> El banco todavía no lo ha confirmado. En cuanto lo haga quedará como pagado; no vuelvas a pagar.');
     }
-    $volver = sticpa_ext_pay_url($event['id'], $regId, $event);
-    if ($ctx['sustituye'] !== '') {
-        $volver = add_query_arg('pago', $ctx['sustituye'], $volver);
-    }
-    $campos = sticpa_card_form_fields(array(
-        'ok' => add_query_arg('vuelta', 'ok', $volver),
-        'ko' => add_query_arg('vuelta', 'ko', $volver),
-        'dueno' => $ctx['dueno'],
-        'tipo' => $ctx['tipo'],
-        'descripcion' => sprintf('Pago con tarjeta de «%s», desde el formulario del evento.%s %s', $ctx['concepto'],
-            $ctx['sustituye'] !== '' ? ' Sustituye al pago ' . $ctx['sustituye'] . '.' : '', $ctx['marca']),
-        'concepto' => $ctx['concepto'],
-        'nombre' => $ctx['paga']['nombre'],
-        'apellidos' => $ctx['paga']['apellidos'],
-        'correo' => $ctx['paga']['correo'],
-        'doc' => $ctx['paga']['doc'],
-        'para' => $ctx['paga']['para'],
-        'importe' => $ctx['importe'],
-    ));
+    $campos = sticpa_card_form_fields(sticpa_ext_pay_values($ctx, sticpa_ext_pay_url($event['id'], $regId, $event)));
     $host = (string) get_option('sticpa_scp_host_url');
     // `target="_top"`: la pasarela del banco no se deja abrir dentro del iframe de otra web.
     return ($vuelta === 'ko' ? $p('El pago no ha salido. Puedes intentarlo otra vez.') : '')

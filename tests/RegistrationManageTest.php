@@ -1001,6 +1001,15 @@ class RegistrationManageTest extends TestCase
         $this->assertMatchesRegularExpression('/id="stic-pay-otro-toggle" hidden/', $html);
     }
 
+    /** El plazo ya cobrado con tarjeta queda anulado: no es un recibo devuelto, y se ofrece el siguiente. */
+    public function test_a_plazos_el_ya_pagado_no_se_vuelve_a_ofrecer()
+    {
+        $this->aPlazos(array(array('id' => 'pay-card', 'status' => 'paid', 'amount' => '100.00', 'payment_date' => '2027-01-31')));
+        $this->crm->paymentsOfCommitment['pc-orig'][1]['status'] = 'cancelled';
+        $e = sticpa_registration_payment_state($this->crm, 'reg-1', 320.0);
+        $this->assertSame(array('pendiente', 'p-2'), array($e['estado'], $e['pago_id']));
+    }
+
     /** Las sustituciones que se quedaron a medias (`[pagado:…]`) se terminan al entrar en Pagos. */
     public function test_pagos_termina_una_sustitucion_a_medias()
     {
