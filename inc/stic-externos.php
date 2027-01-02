@@ -804,7 +804,7 @@ function sticpa_ext_route()
     }
 
     $state = array('values' => array(), 'errors' => array(), 'msg' => '', 'done' => isset($_GET['ok']),
-        'inside' => isset($_GET['ok']) && $_GET['ok'] === '2', 'cfg' => $cfg);
+        'inside' => isset($_GET['ok']) && $_GET['ok'] === '2', 'menor' => isset($_GET['menor']), 'cfg' => $cfg);
     // El mismo formulario con el aspecto del festival (inc/stic-formulario-samuel.php).
     $samuel = sticpa_samuel_es($cfg);
     if ($samuel) {
@@ -854,6 +854,9 @@ function sticpa_ext_route()
                 $res = sticpa_ext_register($objSCP, $event, $data, $today, $time);
                 if ($res['ok']) {
                     $q = array('ok' => empty($res['inside']) ? '1' : '2');
+                    if (!empty($data['autoriza_despues'])) {
+                        $q['menor'] = '1';
+                    }
                     $metodo = (string) ($data['completo']['pago']['metodo'] ?? '');
                     if ($cfg && $res['id'] !== '' && ($metodo === 'card' || $metodo === 'transfer_received')) {
                         $q['pago'] = $metodo === 'card' ? 'tarjeta' : 'transferencia';
@@ -862,7 +865,7 @@ function sticpa_ext_route()
                             $q['pagar'] = sticpa_ext_pay_token($event['id'], $res['id']);
                         }
                         if (($metodo === 'card' || $samuel)
-                            && sticpa_ext_pay_mail($objSCP, $event, $res['id'], array('metodo' => $metodo) + $cfg, $samuel)) {
+                            && sticpa_ext_pay_mail($objSCP, $event, $res['id'], array('metodo' => $metodo, 'menor' => !empty($data['autoriza_despues'])) + $cfg, $samuel)) {
                             $q['correo'] = '1';
                         }
                     }

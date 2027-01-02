@@ -208,7 +208,7 @@ function sticpa_samuel_page_html(array $event, array $view, array $state)
             . '<div class="s-sube">' . sticpa_samuel_pez('', 8) . '</div>'
             . '<h2>¡Estás dentro!</h2>'
             . '<p class="s-sub">' . (empty($state['inside']) ? 'Ya tenemos tus datos.' : 'Te hemos apuntado con tu ficha de Comunica.')
-            . ' Si eres menor, tu familia tendrá que firmar la autorización.</p>'
+            . (empty($state['menor']) ? '' : ' Como eres menor, a tu familia le llegará la autorización para firmarla.') . '</p>'
             . '<div class="s-entrada"><div class="s-entrada-cabeza"><b>' . esc_html($lema) . '</b><span>' . esc_html($view['titulo']) . '</span></div>'
             . ($filas !== '' ? '<div class="s-entrada-datos">' . $filas . '</div>' : '') . '</div>'
             . (isset($state['pagar']) ? $state['pagar'] : '')

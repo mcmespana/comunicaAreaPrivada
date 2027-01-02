@@ -217,6 +217,7 @@ function sticpa_ext_pay_mail($objSCP, array $event, $regId, array $cfg, $samuel)
             ? '<p><a href="' . esc_url(sticpa_ext_pay_url($event['id'], $regId)) . '" style="display:inline-block;padding:14px 24px;border-radius:99px;background:#0e3358;color:#fff;font-weight:600;text-decoration:none">Pagar con tarjeta</a></p>'
                 . '<p>El enlace sirve para pagar ahora o más adelante. No lo reenvíes a quien no tenga que pagar.</p>'
             : '<p>' . nl2br(esc_html($texto !== '' ? $texto : 'Te mandaremos el número de cuenta y el concepto.')) . '</p>')
+        . (empty($cfg['menor']) ? '' : '<p>Como es la inscripción de alguien menor de edad, más adelante llegará otro correo para firmar la autorización.</p>')
         . '</div>';
     return (bool) wp_mail($ctx['paga']['correo'], $titulo . ': falta el pago', $cuerpo, array(
         'Content-Type: text/html; charset=UTF-8',

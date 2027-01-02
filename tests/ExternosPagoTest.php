@@ -164,6 +164,15 @@ class ExternosPagoTest extends TestCase
         $this->assertStringContainsString('Reply-To: Festival Samuel <contacto@festivalsamuel.com>', implode("\n", $c['headers']));
     }
 
+    public function test_el_correo_de_un_menor_avisa_de_la_autorizacion(): void
+    {
+        $cfg = array('metodo' => 'transfer_received', 'textos' => array('pago' => ''));
+        $this->assertTrue(sticpa_ext_pay_mail(new FakePagoCrm(), $this->event(), self::REG, $cfg, true));
+        $this->assertStringNotContainsString('autorización', $GLOBALS['__stic_mails'][0]['body']);
+        $this->assertTrue(sticpa_ext_pay_mail(new FakePagoCrm(), $this->event(), self::REG, array('menor' => true) + $cfg, true));
+        $this->assertStringContainsString('autorización', $GLOBALS['__stic_mails'][1]['body']);
+    }
+
     public function test_quien_ya_estaba_paga_desde_su_correo_y_no_en_pantalla(): void
     {
         $h = sticpa_ext_pay_done_html(new FakePagoCrm(), $this->event(), array('textos' => array('pago' => '')), array('pago' => 'tarjeta', 'correo' => '1'), 'x');
